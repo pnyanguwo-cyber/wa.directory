@@ -22,6 +22,7 @@ import {
   Send,
   Sprout,
   UserRound,
+  Volume2,
   X,
 } from 'lucide-react'
 import {
@@ -510,8 +511,9 @@ export default function ChatWorkspace({
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data?.error || 'Could not update the hold')
+      setThreads(prev => prev.map(thread => (thread.phone === phone ? { ...thread, held: !held } : thread)))
       await loadDetail(phone)
-      setToast(held ? 'Hold released' : 'Session held — the bot will pause for this contact')
+      setToast(held ? 'Hold released — the bot answers again' : 'On hold — the bot is paused for this contact')
     } catch (err) {
       setToast(err instanceof Error ? err.message : 'Could not update the hold')
     } finally {
@@ -574,7 +576,7 @@ export default function ChatWorkspace({
   )
 
   const selectedThread = detail?.thread || threads.find(thread => thread.phone === selectedPhone) || null
-  const held = detail?.insights.some(insight => insight.label === 'Session hold') || false
+  const held = selectedThread?.held ?? false
   const visibleMessages = detail ? detail.messages.slice(Math.max(0, detail.messages.length - visibleCount)) : []
   const hasEarlier = detail ? detail.messages.length > visibleCount || detail.hasMore : false
 
@@ -608,6 +610,11 @@ export default function ChatWorkspace({
           </div>
           <div className="mt-2 flex flex-wrap gap-1.5">
             <StatusPill status={selectedThread.status} />
+            {held && (
+              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 ring-1 ring-amber-300">
+                ⏸ On hold
+              </span>
+            )}
             {selectedThread.blocked && (
               <span className="rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-700">Blocked</span>
             )}
@@ -677,6 +684,16 @@ export default function ChatWorkspace({
             <button type="button" onClick={() => openMap(selectedThread.location || '', selectedThread.phone)} className="action-button">
               <MapPin className="h-3.5 w-3.5" /> Map
             </button>
+            <button
+              type="button"
+              onClick={() => toggleHold(selectedThread.phone, held)}
+              disabled={!!busy}
+              className={`action-button col-span-2 ${
+                held ? 'text-amber-800 hover:bg-amber-50' : 'text-text-secondary'
+              }`}
+            >
+              <Clock3 className="h-3.5 w-3.5" /> {held ? 'Release hold' : 'Put on hold'}
+            </button>
           </div>
           {onHarvest && (
             <button
@@ -744,7 +761,20 @@ export default function ChatWorkspace({
             }`}
           >
             {muted ? <BellOff className="h-3.5 w-3.5" /> : <Bell className="h-3.5 w-3.5" />}
-            <span className="hidden sm:inline">{muted ? 'Muted' : 'Alerts'}</span>
+            <span className="hidden sm:inline">{muted ? 'Sound off' : 'Alerts'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              unlockChatAudio()
+              playChatChime()
+              setToast('Alert sound played — if you heard nothing, check the device volume')
+            }}
+            title="Play the alert sound"
+            aria-label="Test alert sound"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 bg-white text-text-secondary transition-colors hover:bg-surface"
+          >
+            <Volume2 className="h-3.5 w-3.5" />
           </button>
           <button onClick={() => loadThreads()} className="btn-secondary h-8 px-3 text-[11px] font-semibold">
             Refresh
@@ -856,7 +886,9 @@ export default function ChatWorkspace({
                     className={`relative flex w-full items-start gap-2.5 border-b border-gray-200/50 px-3 py-3 text-left transition-colors ${
                       active
                         ? 'bg-white shadow-[inset_3px_0_0_0_#128c7e]'
-                        : 'hover:bg-white/80'
+                        : thread.held
+                          ? 'bg-amber-50/70 hover:bg-amber-50'
+                          : 'hover:bg-white/80'
                     }`}
                   >
                     <div
@@ -909,6 +941,11 @@ export default function ChatWorkspace({
                         {thread.status === 'resolved' && (
                           <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-emerald-700">
                             Resolved
+                          </span>
+                        )}
+                        {thread.held && (
+                          <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-amber-800 ring-1 ring-amber-300">
+                            ⏸ On hold
                           </span>
                         )}
                         {thread.blocked && (
@@ -981,7 +1018,11 @@ export default function ChatWorkspace({
                     {selectedThread.name || formatPhone(selectedThread.phone)}
                   </p>
                   <p className="truncate text-[11px] text-text-secondary">
-                    {selectedThread.channel === 'bot' ? 'WhatsApp bot conversation' : 'Directory bot conversation'}
+                    {held ? (
+                      <span className="font-bold text-amber-700">⏸ On hold — bot paused</span>
+                    ) : (
+                      <>{selectedThread.channel === 'bot' ? 'WhatsApp bot conversation' : 'Directory bot conversation'}</>
+                    )}
                     {selectedThread.foundVia ? ` · found via ${selectedThread.foundVia}` : ''}
                   </p>
                 </div>
@@ -1098,6 +1139,23 @@ export default function ChatWorkspace({
                   </div>
                 </div>
               </header>
+
+              {held && (
+                <div className="flex items-center gap-2 border-b border-amber-200 bg-amber-50 px-3 py-2 sm:px-4">
+                  <Clock3 className="h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+                  <p className="min-w-0 flex-1 text-[11.5px] font-semibold leading-snug text-amber-900">
+                    On hold — the bot is paused for this contact, so only your replies reach them.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => toggleHold(selectedThread.phone, true)}
+                    disabled={busy === 'hold'}
+                    className="shrink-0 rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-bold text-amber-800 transition-colors hover:bg-amber-100 disabled:opacity-50"
+                  >
+                    {busy === 'hold' ? 'Releasing…' : 'Release'}
+                  </button>
+                </div>
+              )}
 
               <div ref={messagesRef} className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain px-3 py-4 sm:px-5">
                 {detailLoading && !detail ? (

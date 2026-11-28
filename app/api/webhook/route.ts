@@ -37,6 +37,8 @@ import {
   handleHelpCommand,
 } from '@/lib/bot-help'
 import { SITE_URL } from '@/lib/site-url'
+import { markDelivery, recordVerification, type DeliveryTarget } from '@/lib/verification-log'
+import { businessLinks } from '@/lib/business-links'
 
 export const dynamic = 'force-dynamic'
 
@@ -85,11 +87,73 @@ export async function POST(request: NextRequest) {
     for (const change of entry.changes || []) {
       if (change.field === 'messages') {
         await handleMessages(change.value)
+        // Delivery receipts arrive in the same `messages` field payload.
+        await handleStatuses(change.value)
       }
     }
   }
 
   return NextResponse.json({ status: 'ok' })
+}
+
+/**
+ * Delivery receipts for our own outbound messages: `delivered`, `read`, or
+ * `failed` with a reason (no WhatsApp on that number, blocked, expired...).
+ * Meta accepts a send even when the phone never gets it, so these receipts are
+ * the only proof a verification message actually landed. A failure is written
+ * against the verification row it belongs to and pushed to the admin line, so
+ * an owner who never heard anything is noticed instead of guessed at.
+ */
+async function handleStatuses(value: any) {
+  const statuses = value?.statuses
+  if (!Array.isArray(statuses)) return
+
+  for (const st of statuses) {
+    const status = String(st?.status || '')
+    const to = String(st?.recipient_id || '')
+    if (!to) continue
+    if (status === 'failed') {
+      const err = st?.errors?.[0]
+      const reason = err
+        ? `${err.code ? `${err.code}: ` : ''}${err.title || err.message || 'Meta could not deliver the message.'}`
+        : 'Meta reported the message was not delivered.'
+      const hit = await markDelivery(to, 'failed', reason)
+      if (hit) await alertUndelivered(hit, reason)
+    } else if (status === 'delivered' || status === 'read') {
+      await markDelivery(to, status)
+    }
+  }
+}
+
+/** Tell the admin line that a verification message never arrived, with links. */
+async function alertUndelivered(hit: DeliveryTarget, reason: string) {
+  const admin = (process.env.ADMIN_WHATSAPP || '').replace(/\D/g, '')
+  if (!admin) return
+  try {
+    const { data: biz } = await getSupabase()
+      .from('businesses')
+      .select('name, slug, username, phone')
+      .eq('id', hit.businessId || '')
+      .maybeSingle()
+    const links = businessLinks((biz || {}) as { slug?: string | null; username?: string | null })
+    await sendWhatsAppMessage(
+      admin,
+      [
+        '⚠️ *Verification message NOT delivered*',
+        '',
+        `${biz?.name || hit.businessName} · +${hit.phone}`,
+        `Reason: ${reason}`,
+        links.profile ? `Profile: ${links.profile}` : '',
+        links.website ? `Website: ${links.website}` : '',
+        '',
+        `Relay it from Admin → Verifications, or run *verify message ${biz?.name || hit.businessName}* in the bot.`,
+      ]
+        .filter(Boolean)
+        .join('\n')
+    )
+  } catch (e) {
+    console.error('[webhook] undelivered alert failed:', e)
+  }
 }
 
 /**
@@ -534,7 +598,7 @@ async function handlePackageSelection(phone: string, text: string, context: any)
   await sendPackageSelectionList(phone, context)
 }
 
-async function sendPackageSelectionList(phone: string, context: any) {
+async function sendPackageSelectionList(phone: string, context: any): Promise<boolean> {
   const businessName = context.businessName || 'your business'
 
   // Needed so the pkg_* button reply is accepted during renewal as well as
@@ -547,7 +611,7 @@ async function sendPackageSelectionList(phone: string, context: any) {
     description: `${plan.days} days of verified listing`,
   }))
 
-  await sendInteractiveList(
+  return sendInteractiveList(
     phone,
     `📦 *Choose a Plan for ${businessName}*\n\nSelect a subscription plan to activate your listing:`,
     rows,
@@ -1027,16 +1091,32 @@ export async function notifyAdminApproval(
         trialExpiresAt: activated.trialExpiresAt,
         subscriptionType: 'trial',
       })
-      await sendWhatsAppMessage(
-        phone,
+      const trialBody =
         `🎉 *Your listing is approved and live!*\n\n` +
-          `*${business.name}* is now published on WA Directory.\n\n` +
-          `🆓 *${TRIAL_PLAN_LABEL} started on approval.*\n` +
-          `📅 ${new Date().toISOString().slice(0, 10)} → ${activated.trialExpiresAt.slice(0, 10)} (90 days)\n\n` +
-          `No payment is required and you will not be charged automatically. ` +
-          `We will remind you 7 days and 3 days before it ends.\n\n` +
-          `Profile: ${SITE_URL}/business/${business.slug || business.username || ''}`
-      )
+        `*${business.name}* is now published on WA Directory.\n\n` +
+        `🆓 *${TRIAL_PLAN_LABEL} started on approval.*\n` +
+        `📅 ${new Date().toISOString().slice(0, 10)} → ${activated.trialExpiresAt.slice(0, 10)} (90 days)\n\n` +
+        `No payment is required and you will not be charged automatically. ` +
+        `We will remind you 7 days and 3 days before it ends.\n\n` +
+        `Profile: ${SITE_URL}/business/${business.slug || business.username || ''}`
+      const trialSent = await sendWhatsAppMessage(phone, trialBody)
+
+      await recordVerification({
+        businessId: business.id,
+        businessName: business.name,
+        phone,
+        action: 'trial_activated',
+        actor: 'dashboard',
+        reason: adminNote || 'Trial fulfilled on approval',
+        trialExpiresAt: activated.trialExpiresAt,
+        notify: {
+          channel: 'text',
+          ok: trialSent,
+          to: phone,
+          body: trialBody,
+          error: trialSent ? '' : 'Meta did not accept the approval message (24h window closed or send failure).',
+        },
+      })
       return true
     }
 
@@ -1079,9 +1159,31 @@ export async function notifyAdminApproval(
   })
 
   // Send trial vs payment selection
-  await sendTrialOrPackageSelection(phone, {
+  const selectionSent = await sendTrialOrPackageSelection(phone, {
     businessName: business.name,
     trialOffered: isEligibleForTrial,
+  })
+
+  // Approval is the verification event; the exact selection text lives in the
+  // chat transcript, so the trail links the two rather than duplicating it.
+  // `ok` is the real send result — claiming success here is what hid owners
+  // who were never actually told to choose a plan.
+  await recordVerification({
+    businessId: business.id,
+    businessName: business.name,
+    phone,
+    action: 'approved',
+    actor: 'dashboard',
+    reason: adminNote || '',
+    notify: {
+      channel: 'text',
+      ok: selectionSent,
+      to: phone,
+      body: `🎉 Welcome, ${business.name}! Your listing is verified. Choose how to activate: ${
+        isEligibleForTrial ? 'free trial or a paid package' : 'a paid package'
+      }.`,
+      error: selectionSent ? '' : 'Meta did not accept the activation-choice message (24h window closed or send failure).',
+    },
   })
 
   // Send category-specific educational image after verification confirmation
@@ -1098,7 +1200,7 @@ export async function notifyAdminApproval(
 async function sendTrialOrPackageSelection(
   phone: string,
   context: { businessName: string; trialOffered: boolean }
-) {
+): Promise<boolean> {
   const { sendInteractiveList } = await import('@/lib/whatsapp')
 
   const businessName = context.businessName
@@ -1122,16 +1224,15 @@ async function sendTrialOrPackageSelection(
       })),
     ]
 
-    await sendInteractiveList(
+    return sendInteractiveList(
       phone,
       `🎉 *Welcome, ${businessName}!*\n\nYour listing is verified. Choose how to activate:`,
       rows,
       'Activate Listing'
     )
-  } else {
-    // Not eligible for trial - show package selection only
-    await sendPackageSelectionList(phone, { businessName })
   }
+  // Not eligible for trial - show package selection only
+  return sendPackageSelectionList(phone, { businessName })
 }
 
 /**
@@ -1170,22 +1271,42 @@ export async function notifyTrialActivation(
     subscriptionType: 'trial',
   })
 
-  await sendWhatsAppMessage(
-    phone,
+  const trialBody =
     `🎉 *${TRIAL_PLAN_LABEL} activated!*\n\n` +
-      `Your business *${business.name}* is now live on WA Directory!\n\n` +
-      `📅 Trial period: ${new Date().toISOString().slice(0, 10)} to ${result.trialExpiresAt.slice(0, 10)}\n\n` +
-      `No payment required. At the end of 90 days, you'll receive a reminder to renew.\n\n` +
-      `*Your links:*\n` +
-      `• Profile: ${SITE_URL}/business/${business.slug || business.username}\n` +
-      `• QR codes: ${SITE_URL}/my-qr/${business.slug || business.username}\n\n` +
-      `Reply *help* anytime.`
-  )
+    `Your business *${business.name}* is now live on WA Directory!\n\n` +
+    `📅 Trial period: ${new Date().toISOString().slice(0, 10)} to ${result.trialExpiresAt.slice(0, 10)}\n\n` +
+    `No payment required. At the end of 90 days, you'll receive a reminder to renew.\n\n` +
+    `*Your links:*\n` +
+    `• Profile: ${SITE_URL}/business/${business.slug || business.username}\n` +
+    `• QR codes: ${SITE_URL}/my-qr/${business.slug || business.username}\n\n` +
+    `Reply *help* anytime.`
+  const trialSent = await sendWhatsAppMessage(phone, trialBody)
+
+  await recordVerification({
+    businessId,
+    businessName: business.name,
+    phone,
+    action: 'trial_activated',
+    actor: 'dashboard',
+    reason: adminNote || '90-day free trial activated',
+    trialExpiresAt: result.trialExpiresAt,
+    notify: {
+      channel: 'text',
+      ok: trialSent,
+      to: phone,
+      body: trialBody,
+      error: trialSent ? '' : 'Meta did not accept the trial activation message (24h window closed or send failure).',
+    },
+  })
 
   return true
 }
 
-export async function notifyRejection(businessId: string, reason: string) {
+export async function notifyRejection(
+  businessId: string,
+  reason: string,
+  action: 'rejected' | 'unverified' = 'rejected'
+) {
   const { getSupabaseAdmin } = await import('@/lib/supabase-server')
   const { sendWhatsAppMessage } = await import('@/lib/whatsapp')
   const { setConversationState } = await import('@/lib/bot-state')
@@ -1211,13 +1332,28 @@ export async function notifyRejection(businessId: string, reason: string) {
     rejectionReason: reason,
   })
 
-  await sendWhatsAppMessage(
-    business.phone,
+  const rejectionBody =
     `❌ *Listing Not Approved*\n\n` +
     `We couldn't approve your listing for *${business.name}* at this time.\n\n` +
     `Reason: ${reason}\n\n` +
     `You can type *resubmit* to submit a corrected listing, or contact support for help.`
-  )
+  const rejectionSent = await sendWhatsAppMessage(business.phone, rejectionBody)
+
+  await recordVerification({
+    businessId: business.id,
+    businessName: business.name,
+    phone: business.phone,
+    action,
+    actor: 'dashboard',
+    reason,
+    notify: {
+      channel: 'text',
+      ok: rejectionSent,
+      to: business.phone,
+      body: rejectionBody,
+      error: rejectionSent ? '' : 'Meta did not accept the notice (24h window closed or send failure).',
+    },
+  })
 
   return true
 }

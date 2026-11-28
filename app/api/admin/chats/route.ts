@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { adminGuard } from '@/lib/admin-auth'
 import { getAdminChat, listAdminChats, sendAdminReply, updateChat, type ChatAction } from '@/lib/chat-server'
+import { openHandoverCount } from '@/lib/support-handover'
+import { undeliveredCount } from '@/lib/verification-log'
 
 const ACTIONS: ChatAction[] = [
   'read',
@@ -24,6 +26,13 @@ export async function GET(request: Request) {
       return NextResponse.json({
         unread: threads.reduce((total, thread) => total + (thread.unreadCount || 0), 0),
         chats: threads.filter(thread => thread.unread).length,
+        // Handovers are the other thing that needs a person right now, so the
+        // same 10s poll drives their badge and chime.
+        handovers: await openHandoverCount(),
+        held: threads.filter(thread => thread.held).length,
+        // Verification messages Meta never delivered: relay-worthy work, so it
+        // rides the same 10s poll as unread chats and handovers.
+        undelivered: await undeliveredCount(),
       })
     }
     const phone = params.get('phone') || ''

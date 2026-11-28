@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { LogOut } from 'lucide-react'
 import PortalShell, { type ShellNavGroup } from '@/components/portal/shell'
 import AdminListings from '@/components/admin/admin-listings'
+import AdminVerifications from '@/components/admin/admin-verifications'
 import AdminCategories from '@/components/admin/admin-categories'
 import AdminAreas from '@/components/admin/admin-areas'
 import AdminRequests from '@/components/admin/admin-requests'
@@ -22,6 +23,7 @@ import AdminPaymentEvents from '@/components/admin/admin-payment-events'
 import AdminOrganizations from '@/components/admin/admin-organizations'
 import AdminNeeds from '@/components/admin/admin-needs'
 import AdminTranscripts from '@/components/admin/admin-transcripts'
+import AdminSupport from '@/components/admin/admin-support'
 import AdminSettings from '@/components/admin/admin-settings'
 import AdminHelp from '@/components/admin/admin-help'
 import AdminAiUsage from '@/components/admin/admin-ai-usage'
@@ -36,6 +38,7 @@ type Tab =
   | 'ai-usage'
   | 'ai-controls'
   | 'listings'
+  | 'verifications'
   | 'categories'
   | 'areas'
   | 'requests'
@@ -51,6 +54,7 @@ type Tab =
   | 'chats'
   | 'harvest'
   | 'transcripts'
+  | 'support'
   | 'needs'
   | 'settings'
   | 'help'
@@ -71,6 +75,7 @@ const NAV: ShellNavGroup[] = [
     defaultOpen: true,
     items: [
       { id: 'listings', label: 'Listings', icon: 'listings' },
+      { id: 'verifications', label: 'Verifications', icon: 'verifications' },
       { id: 'categories', label: 'Categories', icon: 'categories' },
       { id: 'areas', label: 'Areas', icon: 'areas' },
       { id: 'requests', label: 'Requests', icon: 'requests' },
@@ -87,6 +92,7 @@ const NAV: ShellNavGroup[] = [
       { id: 'chats', label: 'Chats', icon: 'chats' },
       { id: 'harvest', label: 'Harvest Data', icon: 'harvest' },
       { id: 'transcripts', label: 'Transcripts', icon: 'transcripts' },
+      { id: 'support', label: 'Handovers', icon: 'requests' },
     ],
   },
   {
@@ -125,11 +131,54 @@ const FLUSH_TABS: Tab[] = ['chats', 'harvest', 'analytics', 'ai-usage']
 
 export default function AdminPage() {
   const router = useRouter()
-  const [tab, setTab] = useState<Tab>('stats')
+  // Chats is where nearly all admin work happens, so it opens first.
+  const [tab, setTab] = useState<Tab>('chats')
   const [harvestPhone, setHarvestPhone] = useState('')
   const [loggingOut, setLoggingOut] = useState(false)
   const [unreadChats, setUnreadChats] = useState(0)
   const unreadRef = useRef(0)
+  const [openHandovers, setOpenHandovers] = useState(0)
+  const handoverRef = useRef(0)
+  const [undelivered, setUndelivered] = useState(0)
+  const undeliveredRef = useRef(0)
+  // Who is at the keyboard: the dashboard has one shared password, so the
+  // admin numbers the bot trusts are the identity every trail row is stamped
+  // with. Without this, an approval cannot name the person who made it.
+  const [operators, setOperators] = useState<{ phone: string; name: string; superAdmin: boolean }[]>([])
+  const [actor, setActor] = useState('')
+
+  useEffect(() => {
+    let stopped = false
+    async function loadActor() {
+      try {
+        const res = await fetch('/api/admin/actor', { cache: 'no-store' })
+        if (!res.ok) return
+        const data = await res.json()
+        if (stopped) return
+        setOperators(Array.isArray(data?.operators) ? data.operators : [])
+        setActor(String(data?.current || ''))
+      } catch {
+        // Offline: the picker stays empty and trail rows are unattributed.
+      }
+    }
+    loadActor()
+    return () => {
+      stopped = true
+    }
+  }, [])
+
+  async function pickActor(phone: string) {
+    setActor(phone)
+    try {
+      await fetch('/api/admin/actor', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone }),
+      })
+    } catch {
+      // The select already moved; a failed save just leaves the old cookie.
+    }
+  }
 
   // The chime needs one user gesture before the browser will let audio play.
   useEffect(() => {
@@ -155,12 +204,21 @@ export default function AdminPage() {
         if (!res.ok) return
         const data = await res.json()
         const next = Number(data?.unread) || 0
+        const handovers = Number(data?.handovers) || 0
+        const notDelivered = Number(data?.undelivered) || 0
         if (stopped) return
         // The first poll only sets the baseline; it must not chirp.
-        if (baseline && next > unreadRef.current && !isChatMuted()) playChatChime()
+        const newChat = next > unreadRef.current
+        const newHandover = handovers > handoverRef.current
+        const newUndelivered = notDelivered > undeliveredRef.current
+        if (baseline && (newChat || newHandover || newUndelivered) && !isChatMuted()) playChatChime()
         baseline = true
         unreadRef.current = next
+        handoverRef.current = handovers
+        undeliveredRef.current = notDelivered
         setUnreadChats(next)
+        setOpenHandovers(handovers)
+        setUndelivered(notDelivered)
       } catch {
         // Offline or a flaky request: keep the last known count.
       }
@@ -191,14 +249,25 @@ export default function AdminPage() {
   }, [unreadChats])
 
   const nav = useMemo<ShellNavGroup[]>(() => {
-    if (!unreadChats) return NAV
+    if (!unreadChats && !openHandovers && !undelivered) return NAV
     return NAV.map(group => ({
       ...group,
-      items: group.items.map(item =>
-        item.id === 'chats' ? { ...item, badge: unreadChats, badgeTone: 'red' as const } : item
-      ),
+      items: group.items.map(item => {
+        if (item.id === 'chats' && unreadChats) {
+          return { ...item, badge: unreadChats, badgeTone: 'red' as const }
+        }
+        if (item.id === 'support' && openHandovers) {
+          return { ...item, badge: openHandovers, badgeTone: 'amber' as const }
+        }
+        // A verification message Meta never delivered is work: the owner has
+        // to be told by hand.
+        if (item.id === 'verifications' && undelivered) {
+          return { ...item, badge: undelivered, badgeTone: 'red' as const }
+        }
+        return item
+      }),
     }))
-  }, [unreadChats])
+  }, [unreadChats, openHandovers, undelivered])
 
   async function logout() {
     if (loggingOut) return
@@ -219,22 +288,41 @@ export default function AdminPage() {
         fullBleed={FLUSH_TABS.includes(tab)}
         flush={FLUSH_TABS.includes(tab)}
         actions={
-          <button
-            type="button"
-            onClick={logout}
-            disabled={loggingOut}
-            className="btn-secondary flex h-8 items-center gap-1.5 px-2.5 text-[11px] font-semibold"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Logout</span>
-          </button>
+          <div className="flex items-center gap-1.5">
+            {operators.length > 0 && (
+              <select
+                value={actor}
+                onChange={event => pickActor(event.target.value)}
+                aria-label="Acting as"
+                className="h-8 max-w-[10.5rem] rounded-lg border border-gray-200 bg-white px-1.5 text-[11px] font-semibold text-text-primary"
+              >
+                <option value="">Acting as…</option>
+                {operators.map(operator => (
+                  <option key={operator.phone} value={operator.phone}>
+                    {operator.name ? `${operator.name} · ${operator.phone}` : operator.phone}
+                  </option>
+                ))}
+              </select>
+            )}
+            <button
+              type="button"
+              onClick={logout}
+              disabled={loggingOut}
+              className="btn-secondary flex h-8 items-center gap-1.5 px-2.5 text-[11px] font-semibold"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Logout</span>
+            </button>
+          </div>
         }
         footer={
           <div className="flex items-center gap-2 rounded-lg bg-whatsapp-50/80 px-2.5 py-2">
             <span className="h-1.5 w-1.5 rounded-full bg-whatsapp-500" />
             <div className="min-w-0">
               <p className="text-[10px] font-bold text-whatsapp-800">Logged in</p>
-              <p className="truncate text-[9.5px] text-text-secondary">Admin session</p>
+              <p className="truncate text-[9.5px] text-text-secondary">
+                {actor ? `Acting as +${actor}` : 'Pick an admin to sign the log'}
+              </p>
             </div>
           </div>
         }
@@ -250,6 +338,7 @@ export default function AdminPage() {
         {tab === 'ai-usage' && <AdminAiUsage />}
         {tab === 'ai-controls' && <AdminAiControls />}
         {tab === 'listings' && <AdminListings />}
+        {tab === 'verifications' && <AdminVerifications />}
         {tab === 'rankings' && <AdminRankings />}
         {tab === 'payments' && <AdminPaymentEvents />}
         {tab === 'subscriptions' && <AdminSubscriptions />}
@@ -272,6 +361,7 @@ export default function AdminPage() {
         {tab === 'harvest' && <AdminHarvest initialPhone={harvestPhone || undefined} />}
         {tab === 'needs' && <AdminNeeds />}
         {tab === 'transcripts' && <AdminTranscripts />}
+        {tab === 'support' && <AdminSupport />}
         {tab === 'settings' && <AdminSettings />}
         {tab === 'contests' && <AdminNameContests />}
         {tab === 'help' && <AdminHelp onGo={id => setTab(id as Tab)} />}

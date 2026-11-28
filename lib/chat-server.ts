@@ -205,6 +205,7 @@ export async function listAdminChats(): Promise<ChatThread[]> {
     const updatedAt =
       lastAny?.at || session?.updated_at || contact?.last_seen || log?.at || null
     const status = flag?.status || 'active'
+    const held = !!(session?.data && typeof session.data === 'object' && (session.data as Record<string, unknown>).held)
     const lastDir = lastAny?.dir || ''
     const lastText =
       lastTextByPhone.get(phone) ||
@@ -221,6 +222,7 @@ export async function listAdminChats(): Promise<ChatThread[]> {
       firstAt: contact?.first_seen || session?.updated_at || null,
       status,
       blocked: !!flag?.blocked,
+      held,
       unread: !!unreadByPhone.get(phone),
       unreadCount: unreadByPhone.get(phone) || 0,
       messageCount: Number(contact?.message_count || recentCount.get(phone) || 0),
@@ -359,6 +361,7 @@ export async function getAdminChat(phone: string, before = ''): Promise<ChatDeta
   const held = session?.data && typeof session.data === 'object'
     ? (session.data as Record<string, unknown>).held
     : null
+  thread.held = !!held
   if (held) insights.push({ label: 'Session hold', value: 'Held by admin' })
 
   const lastInboundAt = [...messages].reverse().find(message => message.direction === 'in')?.at

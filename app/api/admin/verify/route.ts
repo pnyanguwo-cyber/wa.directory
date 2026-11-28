@@ -21,7 +21,7 @@ export async function POST(request: Request) {
 
     const { data: business } = await supabase
       .from('businesses')
-      .select('id, name, phone, slug, username, edit_token, payment_status, category')
+      .select('id, name, phone, slug, username, edit_token, payment_status, category, verified')
       .eq('id', id)
       .single()
 
@@ -47,14 +47,17 @@ export async function POST(request: Request) {
           return NextResponse.json({ error: grant.error }, { status: 500 })
         }
 
-        await notifyBusinessLive({
-          name: business.name,
-          phone: business.phone,
-          slug: business.slug,
-          id: String(id),
-          username: business.username ?? null,
-          editToken: business.edit_token ?? null,
-        })
+        await notifyBusinessLive(
+          {
+            name: business.name,
+            phone: business.phone,
+            slug: business.slug,
+            id: String(id),
+            username: business.username ?? null,
+            editToken: business.edit_token ?? null,
+          },
+          { actor: 'dashboard', reason }
+        )
       } else if (reason?.toLowerCase().includes('trial')) {
         // Admin explicitly approved as trial
         await notifyTrialActivation(business.id, reason)
@@ -71,10 +74,20 @@ export async function POST(request: Request) {
         }
       }
     } else {
-      // Rejection flow
-      await notifyRejection(business.id, reason || 'Your listing was not approved')
+      // Toggling a live listing off is an unverify; anything else is a
+      // rejection. The trail keeps the distinction either way.
+      const action = business.verified ? 'unverified' : 'rejected'
 
-      // Update business record
+      // Rejection flow
+      await notifyRejection(
+        business.id,
+        reason || 'Your listing was not approved',
+        action === 'unverified' ? 'unverified' : 'rejected'
+      )
+
+      // Update business record. notifyRejection already wrote the trail row
+      // for both the rejection and the unverify — recording it a second time
+      // here is what made one decision look like two.
       await supabase
         .from('businesses')
         .update({ verified: false, payment_status: 'rejected', rejection_reason: reason })

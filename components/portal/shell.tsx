@@ -52,6 +52,7 @@ export type ShellIcon =
   | 'card'
   | 'site'
   | 'listings'
+  | 'verifications'
   | 'organizations'
   | 'categories'
   | 'areas'
@@ -81,6 +82,7 @@ const ICONS: Record<ShellIcon, LucideIcon> = {
   card: QrCode,
   site: Globe2,
   listings: Inbox,
+  verifications: ShieldCheck,
   organizations: Landmark,
   categories: FolderTree,
   areas: MapPin,

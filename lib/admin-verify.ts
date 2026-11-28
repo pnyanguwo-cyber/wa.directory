@@ -6,6 +6,7 @@ import { digitsOnly } from '@/lib/phone'
 import { getBotSetting } from '@/lib/bot-settings'
 import { renderChannelPitch } from '@/lib/bot-templates'
 import { portalAccessLines } from '@/lib/portal-invite'
+import { recordVerification } from '@/lib/verification-log'
 
 // Shared admin-verify engine: the WhatsApp bot and the dashboard mirror the
 // same rules here — fuzzy name lookup, day-based grants, and the "you are
@@ -177,15 +178,29 @@ export async function activateListingForDays(
 // verify command: approved template (works outside the 24h window) followed
 // by a best-effort links message — profile, auto-generated website, portal —
 // plus the channel pitch. The website link lands here, not just on payment.
-export async function notifyBusinessLive(biz: {
-  name: string
-  phone: string | null
-  slug: string | null
-  id: string
-  username?: string | null
-  editToken?: string | null
-}): Promise<void> {
-  if (!biz.phone) return
+export async function notifyBusinessLive(
+  biz: {
+    name: string
+    phone: string | null
+    slug: string | null
+    id: string
+    username?: string | null
+    editToken?: string | null
+  },
+  opts: { actor?: 'dashboard' | 'bot'; reason?: string | null } = {}
+): Promise<void> {
+  if (!biz.phone) {
+    await recordVerification({
+      businessId: biz.id,
+      businessName: biz.name,
+      phone: null,
+      action: 'approved',
+      actor: opts.actor || 'dashboard',
+      reason: opts.reason || '',
+      notify: { channel: 'none', ok: false, error: 'The listing has no phone number to notify.' },
+    })
+    return
+  }
   const to = '+' + digitsOnly(biz.phone)
   const slug = biz.slug || biz.id
 
@@ -220,8 +235,11 @@ export async function notifyBusinessLive(biz: {
   //
   // Serverless freezes the function the instant the last awaited task ends,
   // killing any send still in flight — so every send here is awaited.
-  const sent = await sendWhatsAppMessage(to, details)
+  let channel: 'text' | 'template' = 'text'
+  let deliverError = ''
+  let sent = await sendWhatsAppMessage(to, details)
   if (!sent) {
+    channel = 'template'
     let templateOk = false
     try {
       templateOk = await sendWhatsAppTemplate(
@@ -231,8 +249,12 @@ export async function notifyBusinessLive(biz: {
       )
     } catch (e) {
       console.error('[admin-verify] go-live template failed:', e)
+      deliverError = String((e as Error)?.message || e)
     }
+    sent = templateOk
     if (!templateOk) {
+      deliverError =
+        'Free-form text was refused (24h window closed) and the approved template did not send.'
       const admin = (process.env.ADMIN_WHATSAPP || '').replace(/\D/g, '')
       if (admin) {
         try {
@@ -252,6 +274,24 @@ export async function notifyBusinessLive(biz: {
       }
     }
   }
+
+  // The trail keeps the exact go-live text, so an owner who never received it
+  // can still be read out from the portal.
+  await recordVerification({
+    businessId: biz.id,
+    businessName: biz.name,
+    phone: digitsOnly(biz.phone),
+    action: 'approved',
+    actor: opts.actor || 'dashboard',
+    reason: opts.reason || '',
+    notify: {
+      channel,
+      ok: sent,
+      to: digitsOnly(biz.phone),
+      body: details,
+      error: deliverError,
+    },
+  })
 
   const chOverride = await getBotSetting('channel_link')
   const chLink = (chOverride || process.env.CHANNEL_LINK || '').trim()

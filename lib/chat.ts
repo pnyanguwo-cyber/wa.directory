@@ -47,6 +47,8 @@ export interface ChatThread {
   firstAt: string | null
   status: 'active' | 'resolved' | 'archived'
   blocked: boolean
+  /** An admin took this contact over; the bot stays silent until released. */
+  held?: boolean
   unread: boolean
   /** Inbound messages that arrived after the admin last read this chat. */
   unreadCount?: number

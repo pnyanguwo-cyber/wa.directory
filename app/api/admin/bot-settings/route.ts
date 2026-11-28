@@ -95,6 +95,12 @@ export async function GET() {
     root: root ? `+${root}` : '',
     allowlist: await readAllowlist(),
     channelLink: { override, env: envLink },
+    // Portal switch for the bot's "can you make me a website" reply, so this
+    // no longer needs a code change. Missing keys mean on + built-in wording.
+    websiteReply: {
+      enabled: ((await getBotSetting('website_reply_enabled')) || 'on').trim() !== 'off',
+      pitch: (await getBotSetting('website_pitch_text')) || '',
+    },
     // AI Controls
     ai_global_paused: aiGlobalPaused,
     ai_feature_controls: aiFeatureControls,
@@ -147,6 +153,14 @@ export async function POST(request: Request) {
       }
       await setBotSetting('admin_allowlist', JSON.stringify(next))
       return NextResponse.json({ ok: true, allowlist: next })
+    }
+
+    if (action === 'website_reply_set') {
+      const enabled = body?.enabled !== false
+      const pitch = String(body?.pitch || '').slice(0, 800)
+      await setBotSetting('website_reply_enabled', enabled ? 'on' : 'off')
+      await setBotSetting('website_pitch_text', pitch)
+      return NextResponse.json({ ok: true, enabled, pitch })
     }
 
     if (action === 'channel_set') {

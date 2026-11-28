@@ -56,12 +56,22 @@ function tone(ctx: AudioContext, frequency: number, start: number, duration: num
   oscillator.stop(start + duration + 0.02)
 }
 
-/** Two-note WhatsApp-ish chime. Silently does nothing without audio support. */
+/** Three-note WhatsApp-ish chime. Silently does nothing without audio support. */
 export function playChatChime() {
   const ctx = audioContext()
   if (!ctx) return
-  if (ctx.state === 'suspended') void ctx.resume().catch(() => {})
-  const now = ctx.currentTime + 0.02
-  tone(ctx, 880, now, 0.16, 0.18)
-  tone(ctx, 1174.66, now + 0.13, 0.26, 0.16)
+  const play = () => {
+    const now = ctx.currentTime + 0.03
+    tone(ctx, 880, now, 0.18, 0.3)
+    tone(ctx, 1174.66, now + 0.14, 0.3, 0.26)
+    tone(ctx, 1567.98, now + 0.3, 0.2, 0.18)
+  }
+  if (ctx.state === 'running') {
+    play()
+    return
+  }
+  // A browser suspends an idle audio context. Tones scheduled on a suspended
+  // context play in the past once it resumes — i.e. they are never heard — so
+  // wait for the resume before scheduling anything.
+  void ctx.resume().then(play).catch(() => {})
 }

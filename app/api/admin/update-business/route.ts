@@ -3,6 +3,34 @@ import { getSupabase } from '@/lib/supabase-server'
 import { isAdmin } from '@/lib/admin-auth'
 import { adminGuard } from '@/lib/admin-auth'
 import { dedupeCategories } from '@/lib/utils'
+import { logAdminAction } from '@/lib/verification-log'
+import { actingAdminPhone } from '@/lib/admin-actor'
+
+// Readable field names for the audit line ("website: — → https://…").
+const FIELD_LABELS: Record<string, string> = {
+  name: 'name',
+  phone: 'phone',
+  whatsapp_username: 'WhatsApp username',
+  category: 'categories',
+  areas: 'areas',
+  city: 'city',
+  bio: 'description',
+  price_range: 'price range',
+  catalog_link: 'catalog link',
+  logo_url: 'logo',
+  website: 'website',
+  verified: 'verified',
+  payment_status: 'payment status',
+  address: 'address',
+  requested_category: 'requested category',
+}
+
+function flat(value: unknown): string {
+  if (value == null) return ''
+  if (Array.isArray(value)) return value.filter(Boolean).join(', ')
+  if (typeof value === 'boolean') return value ? 'yes' : 'no'
+  return String(value).trim()
+}
 
 export async function POST(request: Request) {
   const denied = adminGuard()
@@ -22,18 +50,22 @@ export async function POST(request: Request) {
     const areaList = Array.isArray(areas) ? areas.filter(Boolean) : []
     const primaryArea = areaList[0] || (area || '')
 
+    // The current row is read for two reasons: the pending-category rename
+    // below, and the before/after line the audit log keeps for every edit.
+    const { data: current } = await supabase
+      .from('businesses')
+      .select('name, phone, whatsapp_username, category, areas, city, bio, price_range, catalog_link, logo_url, website, verified, payment_status, address, requested_category')
+      .eq('id', id)
+      .maybeSingle()
+    const before = (current || {}) as Record<string, unknown>
+
     // Keep the owner's pending category request in step with a spelling fix,
     // otherwise approving it later would restore the misspelled name and leave
     // the "Other" placeholder on the listing forever.
     let pendingRename: { from: string; to: string } | null = null
     if (typeof requested_category === 'string') {
       const nextRequested = requested_category.trim()
-      const { data: current } = await supabase
-        .from('businesses')
-        .select('requested_category')
-        .eq('id', id)
-        .maybeSingle()
-      const previous = String((current as { requested_category?: string | null } | null)?.requested_category || '').trim()
+      const previous = String((before.requested_category as string | null | undefined) || '').trim()
       if (previous && previous.toLowerCase() !== nextRequested.toLowerCase() && nextRequested) {
         pendingRename = { from: previous, to: nextRequested }
       }
@@ -69,6 +101,49 @@ export async function POST(request: Request) {
       .eq('id', id)
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+    // One audit row per save: who changed what, on which listing. Toggling
+    // `verified` from the editor is a decision in its own right, so it is
+    // called out by name rather than buried in a field list.
+    const changes: string[] = []
+    const after: Record<string, unknown> = {
+      name: String(name).trim(),
+      phone: fullPhone,
+      whatsapp_username: whatsapp_username || '',
+      category: dedupeCategories(category),
+      areas: areaList,
+      city: city || '',
+      bio: bio || '',
+      price_range: price_range || '',
+      catalog_link: catalog_link || '',
+      logo_url: logo_url || '',
+      website: website || '',
+      verified: !!verified,
+      payment_status: typeof payment_status === 'string' ? payment_status : before.payment_status,
+      address: address || '',
+      requested_category: typeof requested_category === 'string' ? requested_category.trim() : before.requested_category,
+    }
+    for (const [field, label] of Object.entries(FIELD_LABELS)) {
+      const from = flat(before[field])
+      const to = flat(after[field])
+      if (from === to) continue
+      if (field === 'verified') {
+        changes.push(to === 'yes' ? 'verified: off → on (no owner message sent)' : 'verified: on → off (no owner message sent)')
+      } else if (field === 'requested_category') {
+        continue
+      } else {
+        changes.push(`${label}: ${from || '—'} → ${to || '—'}`)
+      }
+    }
+    if (changes.length) {
+      await logAdminAction({
+        action: 'edit',
+        businessId: String(id),
+        businessName: String(name).trim(),
+        detail: changes.join(' · ').slice(0, 1800),
+        actorPhone: actingAdminPhone(),
+      })
+    }
 
     if (pendingRename) {
       const { data: requests } = await supabase

@@ -15,6 +15,9 @@ export default function AdminSettings() {
   const [chEnv, setChEnv] = useState('')
   const [chInput, setChInput] = useState('')
   const [chMsg, setChMsg] = useState('')
+  const [websiteEnabled, setWebsiteEnabled] = useState(true)
+  const [websitePitch, setWebsitePitch] = useState('')
+  const [websiteMsg, setWebsiteMsg] = useState('')
   const [launchAt, setLaunchAt] = useState<string | null>(null)
   const [launchMsg, setLaunchMsg] = useState('')
   const [launchConfirm, setLaunchConfirm] = useState(false)
@@ -36,6 +39,8 @@ export default function AdminSettings() {
     setAllowlist(Array.isArray(data?.allowlist) ? data.allowlist : [])
     setChOverride(data?.channelLink?.override || '')
     setChEnv(data?.channelLink?.env || '')
+    setWebsiteEnabled(data?.websiteReply?.enabled !== false)
+    setWebsitePitch(data?.websiteReply?.pitch || '')
     setLaunchAt(data?.launchAt || null)
     setCountAt(data?.countAt || null)
     setLoading(false)
@@ -83,6 +88,25 @@ export default function AdminSettings() {
     }
     setChInput('')
     setChMsg(action === 'channel_set' ? 'Channel link saved.' : 'Cleared — using the env link again.')
+    load()
+  }
+
+  async function saveWebsiteReply(nextEnabled: boolean) {
+    setWebsiteMsg('')
+    const { ok, data } = await adminFetch('/api/admin/bot-settings', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'website_reply_set', enabled: nextEnabled, pitch: websitePitch }),
+    })
+    if (!ok) {
+      setWebsiteMsg(`Failed: ${data?.error || 'unknown'}`)
+      return
+    }
+    setWebsiteEnabled(nextEnabled)
+    setWebsiteMsg(
+      nextEnabled
+        ? 'Saved — website requests get the listing/site answer.'
+        : 'Saved — website requests fall back to a normal search.'
+    )
     load()
   }
 
@@ -368,6 +392,48 @@ export default function AdminSettings() {
             )}
           </div>
           {chMsg && <p className="text-xs font-semibold text-whatsapp-700">{chMsg}</p>}
+        </div>
+      )}
+
+      {!loading && (
+        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold text-text-primary">🌐 Website requests</h3>
+              <p className="text-xs text-text-secondary mt-1">
+                When someone asks the bot for a website, it answers from their listing: owners get their live
+                site link, pending owners hear it comes with their listing, everyone else gets the listing pitch.
+                Turn this off and the phrase is treated as an ordinary search again.
+              </p>
+            </div>
+            <button
+              onClick={() => saveWebsiteReply(!websiteEnabled)}
+              className={`shrink-0 h-8 px-3 rounded-xl text-xs font-bold ${
+                websiteEnabled ? 'bg-whatsapp-500 text-white' : 'bg-gray-100 text-text-secondary'
+              }`}
+            >
+              {websiteEnabled ? 'ON' : 'OFF'}
+            </button>
+          </div>
+          <label className="block">
+            <span className="text-xs font-semibold text-text-secondary">
+              Pitch for people with no listing (optional — leave empty for the built-in wording)
+            </span>
+            <textarea
+              value={websitePitch}
+              onChange={e => setWebsitePitch(e.target.value)}
+              rows={4}
+              maxLength={800}
+              placeholder="Your website is included free when you list your business. It takes about 3 minutes…"
+              className="mt-1 w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm outline-none focus:border-whatsapp-400"
+            />
+          </label>
+          <div className="flex flex-wrap items-center gap-2">
+            <button onClick={() => saveWebsiteReply(websiteEnabled)} className="btn-secondary h-9 px-4 text-xs font-semibold">
+              Save wording
+            </button>
+            {websiteMsg && <span className="text-xs font-semibold text-whatsapp-700">{websiteMsg}</span>}
+          </div>
         </div>
       )}
 

@@ -16,6 +16,36 @@ const MAX_BULK = 10
 type SortOption = 'newest' | 'oldest' | 'name-asc' | 'name-desc' | 'rating-desc' | 'reviews-desc'
 type SubscriptionFilter = 'all' | 'premium' | 'basic'
 
+/** Latest verification decision for a listing, from verification_log. */
+interface VerificationInfo {
+  actor: string
+  action: string
+  notify_ok: boolean
+  notify_channel: string
+  created_at: string
+}
+
+const ACTION_LABELS: Record<string, string> = {
+  approved: 'approved',
+  trial_activated: 'trial started',
+  paid_activated: 'paid & live',
+  unverified: 'unverified',
+  rejected: 'rejected',
+}
+
+function shortDate(iso: string): string {
+  try {
+    return new Date(iso).toLocaleDateString('en-GB', {
+      timeZone: 'Africa/Harare',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    })
+  } catch {
+    return iso
+  }
+}
+
 interface EditForm {
   name: string
   phone: string
@@ -93,6 +123,7 @@ export default function AdminListings() {
   const [bulkDeleting, setBulkDeleting] = useState(false)
   const [payBusyId, setPayBusyId] = useState<string | null>(null)
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false)
+  const [verifications, setVerifications] = useState<Record<string, VerificationInfo>>({})
 
   useEffect(() => {
     refresh()
@@ -115,6 +146,20 @@ export default function AdminListings() {
       Array.from(merged.entries()).map(([name, icon]) => ({ value: name, label: `${icon} ${name}` }))
     )
     setSubscriptionIds(new Set<string>(data.premiumIds || []))
+    const trail: Record<string, VerificationInfo> = {}
+    for (const row of (data.verifications || []) as (VerificationInfo & { business_id?: string | null })[]) {
+      // Newest-first, so the first row seen is the latest decision.
+      if (row.business_id && !trail[row.business_id]) {
+        trail[row.business_id] = {
+          actor: row.actor,
+          action: row.action,
+          notify_ok: row.notify_ok,
+          notify_channel: row.notify_channel,
+          created_at: row.created_at,
+        }
+      }
+    }
+    setVerifications(trail)
     setSelectedIds(new Set())
     setDataLoading(false)
   }
@@ -264,6 +309,9 @@ export default function AdminListings() {
     setTogglingId(null)
     if (res.ok) {
       setBusinesses(prev => prev.map(b => b.id === id ? { ...b, verified: !current } : b))
+      // The trail (who, when, was the message accepted) is written server-side;
+      // pull it back so the row shows this decision, not the previous one.
+      refresh()
     } else if (res.status === 401) {
       router.push('/admin-login')
     }
@@ -865,6 +913,30 @@ export default function AdminListings() {
                   {(b as { username?: string }).username && (
                     <span className="truncate max-w-[9rem] sm:max-w-none">@{(b as { username: string }).username}</span>
                   )}
+                  {/* Who made the last verification decision, and whether Meta
+                      accepted the WhatsApp message that told the owner. */}
+                  {verifications[b.id] && (() => {
+                    const v = verifications[b.id]
+                    const delivery =
+                      v.notify_channel === 'none'
+                        ? 'no message sent'
+                        : v.notify_channel === 'unknown'
+                          ? 'delivery not recorded'
+                          : v.notify_ok
+                            ? 'message ✓'
+                            : 'message failed'
+                    const negative = v.action === 'unverified' || v.action === 'rejected'
+                    return (
+                      <span
+                        title={`${ACTION_LABELS[v.action] || v.action} by ${v.actor} on ${shortDate(v.created_at)} — WhatsApp: ${delivery}`}
+                        className={`inline-flex max-w-full items-center gap-1 truncate rounded-full px-1.5 py-0.5 font-semibold ${
+                          negative ? 'bg-amber-50 text-amber-700' : 'bg-whatsapp-50 text-whatsapp-800'
+                        }`}
+                      >
+                        {ACTION_LABELS[v.action] || v.action} by {v.actor || 'admin'} · {shortDate(v.created_at)} · {delivery}
+                      </span>
+                    )
+                  })()}
                   {/* Payment status: inline override so the admin can make a stuck
                       listing live without hunting through Subscriptions. */}
                   <span className="relative inline-flex items-center">

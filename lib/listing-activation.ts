@@ -14,6 +14,7 @@ import { renderChannelPitch } from '@/lib/bot-templates'
 import { portalAccessLines } from '@/lib/portal-invite'
 import { clearConversationState } from '@/lib/bot-state'
 import { PLAN_CONFIG, formatUsd, type PlanType } from '@/types'
+import { recordVerification } from '@/lib/verification-log'
 
 export async function activateListingSubscription(
   supabase: NonNullable<ReturnType<typeof import('@/lib/supabase-server').getSupabase>>,
@@ -115,31 +116,52 @@ export async function activateListingSubscription(
       // Serverless freezes the function the instant the last awaited task ends,
       // killing any send still in flight — so every send here is awaited. Each
       // is wrapped so one failure never blocks the next.
+      const paymentBody = [
+        '🎉 *Payment received — you are live!*',
+        '',
+        `${business.name} (@${business.username || 'N/A'}) is now visible on WA Directory.`,
+        `Plan: ${planLabel}`,
+        `Active until ${expiresAt.toISOString().slice(0, 10)}.`,
+        '',
+        ...links,
+        '',
+        ...(editToken
+          ? [`📱 Your QR codes (chat + portal) — print them for customers: ${siteUrl}/my-qr/${bizSlug}`, '']
+          : []),
+        `Renew anytime: ${siteUrl}/pay`,
+        '',
+        'Your listing is live! Customers can now find you in search.',
+        '',
+        'Reply *help* anytime.',
+      ].join('\n')
+
+      let paymentSent = false
       try {
-        await sendWhatsAppMessage(
-          business.phone,
-          [
-            '🎉 *Payment received — you are live!*',
-            '',
-            `${business.name} (@${business.username || 'N/A'}) is now visible on WA Directory.`,
-            `Plan: ${planLabel}`,
-            `Active until ${expiresAt.toISOString().slice(0, 10)}.`,
-            '',
-            ...links,
-            '',
-            ...(editToken
-              ? [`📱 Your QR codes (chat + portal) — print them for customers: ${siteUrl}/my-qr/${bizSlug}`, '']
-              : []),
-            `Renew anytime: ${siteUrl}/pay`,
-            '',
-            'Your listing is live! Customers can now find you in search.',
-            '',
-            'Reply *help* anytime.',
-          ].join('\n')
-        )
+        paymentSent = await sendWhatsAppMessage(business.phone, paymentBody)
       } catch (e) {
         console.error('[listing-activation] confirmation message failed:', e)
       }
+
+      // Money landing is a verification event too: record who was told and
+      // whether Meta accepted the message.
+      await recordVerification({
+        businessId: sub.business_id,
+        businessName: business.name,
+        phone: business.phone,
+        action: 'paid_activated',
+        actor: 'payment',
+        reason: `Payment confirmed — ${planLabel}`,
+        trialExpiresAt: expiresAt.toISOString(),
+        notify: {
+          channel: 'text',
+          ok: paymentSent,
+          to: business.phone,
+          body: paymentBody,
+          error: paymentSent
+            ? ''
+            : 'Meta did not accept the payment confirmation (24h window closed or send failure).',
+        },
+      })
 
       // Send category-specific educational image (post-submission onboarding)
       try {

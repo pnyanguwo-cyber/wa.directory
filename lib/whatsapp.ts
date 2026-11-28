@@ -281,7 +281,7 @@ export async function sendInteractiveList(
     description: r.description ? clip(r.description, 72) : undefined,
   }))
 
-  await postInteractive(
+  return postInteractive(
     to,
     'list',
     {
@@ -310,11 +310,10 @@ export async function sendInteractiveButtons(
   }))
 
   if (safeButtons.length === 0) {
-    await sendWhatsAppMessage(to, clip(body, 4096))
-    return
+    return sendWhatsAppMessage(to, clip(body, 4096))
   }
 
-  await postInteractive(
+  return postInteractive(
     to,
     'button',
     {
