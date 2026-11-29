@@ -209,6 +209,7 @@ body:has(.mono-root) {
 
 .mono-section__title {
   font-size: clamp(2.2rem, 4.2vw, 3.6rem);
+  overflow-wrap: anywhere;
   font-weight: 900;
   letter-spacing: -0.035em;
   text-transform: uppercase;
@@ -583,15 +584,20 @@ body:has(.mono-root) {
 
 .mono-hero__stage {
   display: grid;
-  grid-template-columns: 1fr auto;
+  /* minmax(0, …) keeps a single long business name from widening the grid
+     past the phone screen. */
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: flex-end;
   gap: 3rem;
+  min-width: 0;
 }
 
 .mono-hero__copy {
   display: grid;
   gap: 1.25rem;
   max-width: 820px;
+  min-width: 0;
+  width: 100%;
 }
 
 .mono-hero__meta {
@@ -611,6 +617,8 @@ body:has(.mono-root) {
 
 .mono-hero__title {
   font-size: clamp(2.8rem, 7.5vw, 6.2rem);
+  max-width: 100%;
+  overflow-wrap: anywhere;
   font-weight: 950;
   letter-spacing: -0.04em;
   line-height: 0.95;
@@ -1594,6 +1602,7 @@ body:has(.mono-root) {
 .mono-contact-val {
   font-family: var(--mono-head, sans-serif);
   font-size: 1.15rem;
+  overflow-wrap: anywhere;
   font-weight: 800;
   color: #ffffff;
 }
@@ -1941,7 +1950,7 @@ body:has(.mono-root) {
    -------------------------------------------------------------------------- */
 @media (max-width: 960px) {
   .mono-hero__stage {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .mono-rolling-seal {
@@ -2041,6 +2050,8 @@ body:has(.mono-root) {
 
   .mono-btn {
     width: 100%;
+    max-width: 100%;
+    white-space: normal;
   }
 
   .mono-hero__bottom-inner {

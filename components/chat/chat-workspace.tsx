@@ -314,12 +314,35 @@ export default function ChatWorkspace({
     }
   }, [selectedPhone, loadThreads, loadDetail])
 
+  // Opening a chat must land on the newest message, so the last thing said is
+  // what the agent sees first. The extra frames cover layout that settles after
+  // the first paint (fonts, link previews, wrapped bubbles).
   useEffect(() => {
     if (!selectedPhone || !detail) return
     const list = messagesRef.current
     if (!list) return
-    list.scrollTop = list.scrollHeight
-  }, [selectedPhone, latestMessageAt])
+    const jump = () => {
+      list.scrollTop = list.scrollHeight
+    }
+    jump()
+    const first = requestAnimationFrame(() => {
+      jump()
+      requestAnimationFrame(jump)
+    })
+    return () => cancelAnimationFrame(first)
+  }, [selectedPhone, detail?.thread.phone, latestMessageAt])
+
+  // On phones the open conversation takes over the screen, so the page behind
+  // it must not scroll while the transcript does.
+  useEffect(() => {
+    if (!selectedPhone || typeof window === 'undefined') return
+    if (!window.matchMedia('(max-width: 1023px)').matches) return
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = previous
+    }
+  }, [selectedPhone])
 
   useEffect(() => {
     if (!toast) return
@@ -788,7 +811,16 @@ export default function ChatWorkspace({
         </div>
       )}
 
-      <div className="relative flex max-lg:h-[calc(100dvh-12rem)] max-lg:min-h-[460px] flex-1 overflow-hidden rounded-2xl border border-gray-200/80 bg-white shadow-[0_10px_36px_-12px_rgba(11,20,26,0.18)] ring-1 ring-black/[0.02] lg:min-h-0 lg:grid lg:grid-cols-[minmax(250px,30fr)_minmax(0,70fr)] lg:grid-rows-[minmax(0,1fr)] xl:grid-cols-[minmax(240px,27fr)_minmax(0,50fr)_minmax(244px,23fr)]">
+      <div
+        className={`relative flex flex-1 overflow-hidden bg-white lg:min-h-0 lg:grid lg:grid-cols-[minmax(250px,30fr)_minmax(0,70fr)] lg:grid-rows-[minmax(0,1fr)] xl:grid-cols-[minmax(240px,27fr)_minmax(0,50fr)_minmax(244px,23fr)] ${
+          selectedPhone
+            ? // A phone has no room for the inbox and the chat side by side: the
+              // open conversation fills the screen, with the header at the top
+              // and the composer pinned to the bottom.
+              'max-lg:fixed max-lg:inset-0 max-lg:z-40 max-lg:h-[100dvh]'
+            : 'max-lg:h-[calc(100dvh-11rem)] max-lg:min-h-[420px] max-lg:rounded-2xl max-lg:border max-lg:border-gray-200/80 max-lg:shadow-[0_10px_36px_-12px_rgba(11,20,26,0.18)] max-lg:ring-1 max-lg:ring-black/[0.02]'
+        }`}
+      >
         {/* Left: inbox */}
         <aside
           className={`${selectedPhone ? 'hidden lg:flex' : 'flex'} w-full min-h-0 min-w-0 flex-col overflow-hidden border-r border-gray-200/70 bg-[#f8faf9] lg:w-auto`}

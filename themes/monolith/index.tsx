@@ -41,6 +41,7 @@ import {
   whatsappOrderHref,
 } from './lib';
 import type { ThemeItem, ThemeProps } from './types';
+import { siteWording } from '@/lib/site-copy';
 
 const FALLBACK_INK = '#FFFFFF';
 
@@ -455,7 +456,7 @@ function GalleryLightbox({
         <img
           className="mono-lightbox__img"
           src={photos[activeIndex]}
-          alt={`${siteName} visual plate ${activeIndex + 1}`}
+          alt={`${siteName} photo ${activeIndex + 1}`}
         />
         <div className="mono-lightbox__caption">
           <span>// {siteName.toUpperCase()} ARCHIVE</span>
@@ -677,6 +678,39 @@ export default function MonolithTheme({
     }
   }, []);
 
+  /* Marquee words come from the listing itself: a plumber must never read
+   * another business's demo copy. */
+  const marqueeWords = useMemo(() => {
+    const place = site.area || site.city || 'Zimbabwe';
+    return [
+      site.name.toUpperCase(),
+      site.category ? `${site.category.toUpperCase()} SERVICES` : 'LOCAL SERVICES',
+      place.toUpperCase(),
+      site.voiceOnly ? 'DIRECT CALL DESK' : 'DIRECT WHATSAPP DESK',
+      'VERIFIED DIRECTORY LISTING',
+      'TRUSTED LOCAL BUSINESS',
+    ];
+  }, [site.name, site.category, site.area, site.city, site.voiceOnly]);
+
+  const marqueeLine = useMemo(() => {
+    const parts = [
+      site.name,
+      site.category ? `${site.category} services` : 'local services',
+      site.area || site.city,
+      site.voiceOnly ? 'call the desk' : 'direct WhatsApp desk',
+      'verified on WA Directory',
+    ];
+    return `— ${parts.filter(Boolean).join(' — ').toUpperCase()} —`;
+  }, [site.name, site.category, site.area, site.city, site.voiceOnly]);
+
+  /* Long single-word trading names need a smaller hero headline so the whole
+   * name fits on one line instead of breaking mid-word. */
+  const titleChars = Math.max(6, site.name.length);
+  const heroTitleSize = `clamp(1.85rem, ${Math.min(9.5, 138 / titleChars).toFixed(2)}vw, ${Math.min(6.2, 800 / (10.2 * titleChars)).toFixed(2)}rem)`;
+
+  /* Template copy follows the listing's trade, never a demo business. */
+  const wording = siteWording(site.category, site.city);
+
   /* Navigation Items */
   const navItems = useMemo(() => {
     return [
@@ -823,7 +857,9 @@ export default function MonolithTheme({
                 </span>
               </div>
 
-              <h1 className="mono-hero__title">{site.name}</h1>
+              <h1 className="mono-hero__title" style={{ fontSize: heroTitleSize }}>
+                {site.name}
+              </h1>
 
               {site.tagline ? <p className="mono-hero__lede">{site.tagline}</p> : null}
 
@@ -967,56 +1003,20 @@ export default function MonolithTheme({
         {/* Track 1 (Rolling Left) */}
         <div className="mono-rolling-track-wrap">
           <div className="mono-rolling-track mono-rolling-track--left">
-            <span className="mono-rolling-item">
-              <span className="mono-rolling-item__dot">✦</span> {site.name.toUpperCase()}
-            </span>
-            <span className="mono-rolling-item">
-              <span className="mono-rolling-item__dot">✦</span> SMALL-BATCH COFFEE ROASTERY
-            </span>
-            <span className="mono-rolling-item">
-              <span className="mono-rolling-item__dot">✦</span> AVONDALE HARARE
-            </span>
-            <span className="mono-rolling-item">
-              <span className="mono-rolling-item__dot">✦</span> MORNING BAKES AT SUNRISE
-            </span>
-            <span className="mono-rolling-item">
-              <span className="mono-rolling-item__dot">✦</span> NOSTALGIC COMFORT FOOD
-            </span>
-            <span className="mono-rolling-item">
-              <span className="mono-rolling-item__dot">✦</span> DIRECT WHATSAPP DESK
-            </span>
-
-            {/* Duplicate for seamless infinite loop */}
-            <span className="mono-rolling-item">
-              <span className="mono-rolling-item__dot">✦</span> {site.name.toUpperCase()}
-            </span>
-            <span className="mono-rolling-item">
-              <span className="mono-rolling-item__dot">✦</span> SMALL-BATCH COFFEE ROASTERY
-            </span>
-            <span className="mono-rolling-item">
-              <span className="mono-rolling-item__dot">✦</span> AVONDALE HARARE
-            </span>
-            <span className="mono-rolling-item">
-              <span className="mono-rolling-item__dot">✦</span> MORNING BAKES AT SUNRISE
-            </span>
-            <span className="mono-rolling-item">
-              <span className="mono-rolling-item__dot">✦</span> NOSTALGIC COMFORT FOOD
-            </span>
-            <span className="mono-rolling-item">
-              <span className="mono-rolling-item__dot">✦</span> DIRECT WHATSAPP DESK
-            </span>
+            {/* The list runs twice so the loop has no seam. */}
+            {[...marqueeWords, ...marqueeWords].map((word, index) => (
+              <span className="mono-rolling-item" key={`${word}-${index}`}>
+                <span className="mono-rolling-item__dot">✦</span> {word}
+              </span>
+            ))}
           </div>
         </div>
 
         {/* Track 2 (Rolling Right) */}
         <div className="mono-rolling-track-wrap mono-rolling-track-wrap--reverse">
           <div className="mono-rolling-track mono-rolling-track--right">
-            <span className="mono-rolling-item mono-rolling-item--alt">
-              — 12 KING GEORGE ROAD AVONDALE — SLOW MORNINGS & HONEST PLATES — WOOD-FIRED ROASTS — ARTISANAL PRESERVES & BLENDS — ESTABLISHED 2023 —
-            </span>
-            <span className="mono-rolling-item mono-rolling-item--alt">
-              — 12 KING GEORGE ROAD AVONDALE — SLOW MORNINGS & HONEST PLATES — WOOD-FIRED ROASTS — ARTISANAL PRESERVES & BLENDS — ESTABLISHED 2023 —
-            </span>
+            <span className="mono-rolling-item mono-rolling-item--alt">{marqueeLine}</span>
+            <span className="mono-rolling-item mono-rolling-item--alt">{marqueeLine}</span>
           </div>
         </div>
       </div>
@@ -1052,8 +1052,8 @@ export default function MonolithTheme({
             <SectionHead
               idx="01"
               eyebrow="Specialized Capabilities"
-              title="Roastery & Kitchen Services"
-              lede="Every plate prepared with honest craftsmanship, from morning dough to custom event platters."
+              title={wording.servicesTitle}
+              lede={wording.servicesLede}
             />
             <div className="mono-services-grid">
               {site.menuServices.map((service, index) => (
@@ -1078,9 +1078,9 @@ export default function MonolithTheme({
           <div className="mono-container">
             <SectionHead
               idx="02"
-              eyebrow="Provision Inventory"
-              title="Catalogue & Roastery Store"
-              lede="Browse our small-batch blends, fresh morning bakes, and house provisions."
+              eyebrow={wording.catalogueEyebrow}
+              title={wording.catalogueTitle}
+              lede={wording.catalogueLede}
             />
 
             {/* Catalogue Console */}
@@ -1090,10 +1090,10 @@ export default function MonolithTheme({
                   <input
                     type="text"
                     className="mono-search-box__input"
-                    placeholder="SEARCH COFFEE, BAKES, PRESERVES..."
+                    placeholder={wording.searchPlaceholder}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    aria-label="Search provisions"
+                    aria-label="Search the catalogue"
                   />
                   {searchQuery ? (
                     <button
@@ -1113,7 +1113,7 @@ export default function MonolithTheme({
                     className="mono-sort-box__select"
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value as any)}
-                    aria-label="Sort provisions"
+                    aria-label="Sort the catalogue"
                   >
                     <option value="featured">Featured Archive</option>
                     <option value="price-asc">Price: Ascending</option>
@@ -1125,7 +1125,7 @@ export default function MonolithTheme({
 
               {/* Sharp Rectangular Category Index Tabs (NO PILLS) */}
               {categories.length > 0 ? (
-                <div className="mono-categories" role="tablist" aria-label="Provision Categories">
+                <div className="mono-categories" role="tablist" aria-label="Item Categories">
                   <button
                     type="button"
                     className={`mono-cat-tab${selectedCategory === 'ALL' ? ' mono-cat-tab--active' : ''}`}
@@ -1133,7 +1133,7 @@ export default function MonolithTheme({
                     role="tab"
                     aria-selected={selectedCategory === 'ALL'}
                   >
-                    <span>[ 00 // ALL PROVISIONS ]</span>
+                    <span>[ 00 // ALL ITEMS ]</span>
                     <span className="mono-cat-tab__count">({site.items.length})</span>
                   </button>
 
@@ -1176,7 +1176,7 @@ export default function MonolithTheme({
               <div style={{ textAlign: 'center', padding: '4rem 1.5rem', border: '1px dashed var(--mono-hairline-bright)', background: 'var(--mono-surface)' }}>
                 <span style={{ fontFamily: 'ui-monospace, monospace', fontSize: '1.25rem', color: 'var(--mono-accent)' }}>[ ZERO MATCHES FOUND ]</span>
                 <p style={{ marginTop: '0.75rem', color: 'var(--mono-ink-muted)' }}>
-                  No archive provisions match &quot;{searchQuery}&quot;.
+                  Nothing in the catalogue matches &quot;{searchQuery}&quot;.
                 </p>
                 <button
                   type="button"
@@ -1204,8 +1204,8 @@ export default function MonolithTheme({
             <SectionHead
               idx="03"
               eyebrow="Visual Documentation"
-              title="Avondale Roastery & Garden Plates"
-              lede="A documentary glimpse of morning preparations, courtyard seating, and oven pulls."
+              title={wording.galleryTitle}
+              lede={wording.galleryLede}
             />
             <div className="mono-gallery-grid">
               {site.gallery.map((photo, index) => (
@@ -1239,9 +1239,9 @@ export default function MonolithTheme({
           <div className="mono-container">
             <SectionHead
               idx="04"
-              eyebrow="Patron Endorsements"
-              title="What Harare Says"
-              lede="Word of mouth from our regulars across Harare."
+              eyebrow="Customer Endorsements"
+              title={wording.reviewsTitle}
+              lede={wording.reviewsLede}
             />
             <div className="mono-reviews-grid">
               {site.testimonials.map((review) => (
@@ -1274,8 +1274,8 @@ export default function MonolithTheme({
             <SectionHead
               idx="05"
               eyebrow="Common Inquiries"
-              title="Orders, Catering & Parking"
-              lede="Everything you need to know before visiting or messaging our counter."
+              title={wording.faqTitle}
+              lede={wording.faqLede}
             />
             <div className="mono-faq-list">
               {site.faq.map((entry) => (
@@ -1304,7 +1304,7 @@ export default function MonolithTheme({
               idx="06"
               eyebrow="Operational Calendar"
               title="Service Hours"
-              lede="Join us at King George Road during our active service hours."
+              lede={site.address ? `Find us at ${site.address} during the hours below.` : 'Our live hours, shown in Zimbabwe time.'}
             />
             <div className="mono-hours-block">
               <div className="mono-hours-head">
@@ -1349,8 +1349,8 @@ export default function MonolithTheme({
           <SectionHead
             idx="07"
             eyebrow="Direct Concierge"
-            title="Dispatch & Inquiries"
-            lede="Pre-order counter pickups, private event menus, or bulk roasted beans."
+            title={wording.contactTitle}
+            lede={wording.contactLede}
           />
           <div className="mono-contact-card">
             <div className="mono-contact-rows">

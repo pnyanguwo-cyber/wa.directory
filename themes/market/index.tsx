@@ -42,6 +42,7 @@ import {
 } from './lib';
 import { CartProvider, AddToCartButton, CartBar, CartDrawer, useCart } from './cart';
 import type { ThemeItem, ThemeProps } from './types';
+import { siteWording } from '@/lib/site-copy';
 
 const FALLBACK_INK = '#FFFFFF';
 
@@ -170,9 +171,9 @@ const CALL_ICON =
 /* Visual Atoms                                                        */
 /* ------------------------------------------------------------------ */
 
-function VerifiedBadge(): ReactNode {
+function VerifiedBadge({ title = 'Verified Business' }: { title?: string }): ReactNode {
   return (
-    <span className="market-verified" title="Verified Emporium">
+    <span className="market-verified" title={title}>
       <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
         <circle className="market-verified__bg" cx="10" cy="10" r="10" />
         <path
@@ -559,6 +560,8 @@ export default function MarketTheme({
   const orient = orientation === 'stacked' ? 'stacked' : 'catalogue';
   const orderHref = whatsappOrderHref(site);
   const openStatus = getOpenStatus(site.hours);
+  /* Template copy follows the listing's trade, never a demo store. */
+  const wording = siteWording(site.category, site.city);
 
   /* Scroll depth & sticky header state */
   const [scrollProgress, setScrollProgress] = useState(0);
@@ -840,7 +843,7 @@ export default function MarketTheme({
                 <span className="market-eyebrow">
                   {[site.category, site.city].filter(Boolean).join(' · ')}
                 </span>
-                {site.verified ? <VerifiedBadge /> : null}
+                {site.verified ? <VerifiedBadge title={wording.verifiedTitle} /> : null}
                 {openStatus ? (
                   <span className="market-telemetry">
                     <span className="market-telemetry__dot" />
@@ -988,9 +991,9 @@ export default function MarketTheme({
                 }`}
               >
                 <SectionHead
-                  eyebrow="The Curated Collection"
-                  title="From the Shelves"
-                  lede="Select items to add to your order basket for seamless WhatsApp checkout."
+                  eyebrow={wording.catalogueEyebrow}
+                  title={wording.catalogueTitle}
+                  lede={wording.catalogueLede}
                 />
 
                 {/* Dynamic Catalogue Console (Search, Categories, Sort) */}
@@ -1001,7 +1004,7 @@ export default function MarketTheme({
                       <input
                         type="text"
                         className="market-search-box__input"
-                        placeholder="Search power tools, paint, tiles, hardware..."
+                        placeholder={wording.searchPlaceholder}
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         aria-label="Search catalogue"
@@ -1155,8 +1158,8 @@ export default function MarketTheme({
           <section id="gallery" className="market-section market-section--gallery">
             <SectionHead
               eyebrow="Storefront Visuals"
-              title="Inside the Emporium"
-              lede="A glimpse of our space, fresh inventory, and daily craftsmanship. Click any frame to enlarge."
+              title={wording.galleryTitle}
+              lede={wording.galleryLede}
             />
             <div className="market-gallery">
               {site.gallery.map((photo, index) => (
@@ -1187,8 +1190,8 @@ export default function MarketTheme({
           <section id="reviews" className="market-section market-section--reviews">
             <SectionHead
               eyebrow="Client Testimonials"
-              title="What Customers Say"
-              lede="Genuine reviews from patrons shopping in-store and over WhatsApp."
+              title={wording.reviewsTitle}
+              lede={wording.reviewsLede}
             />
             <div className="market-reviews">
               {site.testimonials.map((review) => (
@@ -1215,9 +1218,9 @@ export default function MarketTheme({
         {site.faq.length > 0 ? (
           <section id="faq" className="market-section market-section--faq">
             <SectionHead
-              eyebrow="Store Inquiries"
-              title="Frequently Asked Questions"
-              lede="Ordering on WhatsApp, delivery rates, and in-person store visits."
+              eyebrow="Common Inquiries"
+              title={wording.faqTitle}
+              lede={wording.faqLede}
             />
             <div className="market-faq">
               {site.faq.map((entry) => (
@@ -1286,8 +1289,8 @@ export default function MarketTheme({
         <section id="contact" className="market-section market-section--contact">
           <SectionHead
             eyebrow="Get In Touch"
-            title="Direct Concierge"
-            lede="Questions about catalogue items, quotes, or bulk deliveries? Reach out directly."
+            title={wording.contactTitle}
+            lede={wording.contactLede}
           />
           <div className="market-contact__card">
             <ul className="market-contact__rows">

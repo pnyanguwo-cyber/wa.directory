@@ -40,6 +40,7 @@ import {
   whatsappOrderHref,
 } from './lib'
 import type { ThemeItem, ThemeProps } from './types'
+import { siteWording } from '@/lib/site-copy'
 
 const FALLBACK_INK = '#E6EDF3'
 
@@ -185,9 +186,9 @@ function ChevronDownIcon(): ReactNode {
 /* Visual Atoms                                                        */
 /* ------------------------------------------------------------------ */
 
-function VerifiedBadge(): ReactNode {
+function VerifiedBadge({ title = 'Verified Business' }: { title?: string }): ReactNode {
   return (
-    <span className="atlas-verified" title="Verified Hardware Merchant">
+    <span className="atlas-verified" title={title}>
       <svg className="atlas-verified__svg" viewBox="0 0 24 24" aria-hidden="true">
         <path
           className="atlas-verified__shield"
@@ -411,7 +412,7 @@ function HardwareInspectModal({
         {/* Modal Header */}
         <div className="atlas-modal__head">
           <div className="atlas-modal__meta">
-            <span className="atlas-tech-code">HARDWARE SPECIFICATION HUD</span>
+            <span className="atlas-tech-code">ITEM SPECIFICATION</span>
             <span className="atlas-chip atlas-chip--tech">
               SYS-ID: {item.id.slice(-8).toUpperCase()}
             </span>
@@ -468,28 +469,28 @@ function HardwareInspectModal({
 
             {item.description ? (
               <div className="atlas-modal__section">
-                <h4 className="atlas-modal__section-title">ENGINEERING OVERVIEW</h4>
+                <h4 className="atlas-modal__section-title">ITEM DETAILS</h4>
                 <p className="atlas-modal__desc">{item.description}</p>
               </div>
             ) : null}
 
-            {/* Hardware Telemetry Spec Grid */}
+            {/* Listing facts */}
             <div className="atlas-modal__specs">
               <div className="atlas-spec-item">
-                <span className="atlas-spec-item__label">AUTHENTICITY</span>
-                <span className="atlas-spec-item__val">100% Genuine Sealed</span>
+                <span className="atlas-spec-item__label">LISTED BY</span>
+                <span className="atlas-spec-item__val">Verified business</span>
               </div>
               <div className="atlas-spec-item">
-                <span className="atlas-spec-item__label">VERIFICATION</span>
-                <span className="atlas-spec-item__val">Bench Tested in Lab</span>
+                <span className="atlas-spec-item__label">AVAILABILITY</span>
+                <span className="atlas-spec-item__val">Confirmed on WhatsApp</span>
               </div>
               <div className="atlas-spec-item">
-                <span className="atlas-spec-item__label">FULFILLMENT</span>
-                <span className="atlas-spec-item__val">Express Courier or Pickup</span>
+                <span className="atlas-spec-item__label">COLLECTION</span>
+                <span className="atlas-spec-item__val">Pickup or delivery</span>
               </div>
               <div className="atlas-spec-item">
-                <span className="atlas-spec-item__label">TECH SUPPORT</span>
-                <span className="atlas-spec-item__val">Direct WhatsApp Concierge</span>
+                <span className="atlas-spec-item__label">SUPPORT</span>
+                <span className="atlas-spec-item__val">Direct WhatsApp line</span>
               </div>
             </div>
 
@@ -716,15 +717,21 @@ export default function AtlasTheme({
   const openStatus = getOpenStatus(site.hours)
   const openTone = openStatus.startsWith('Open') ? 'ok' : 'off'
 
+  /* The shell is a template: labels follow the listing's trade, so a plumber
+   * never reads hardware copy. */
+  const wording = siteWording(site.category, site.city)
+
+  const catalogueLabel = wording.kind === 'food' ? 'Menu' : wording.kind === 'shop' ? 'Shop' : 'Catalogue'
+
   /* Section anchors */
   const nav = [
-    site.items.length > 0 ? { href: '#shop', label: 'Gadgets' } : null,
-    site.menuServices.length > 0 ? { href: '#services', label: 'Lab Services' } : null,
-    site.gallery.length > 0 ? { href: '#gallery', label: 'Hardware Lab' } : null,
-    site.testimonials.length > 0 ? { href: '#reviews', label: 'Telemetry' } : null,
-    site.faq.length > 0 ? { href: '#faq', label: 'Tech FAQ' } : null,
+    site.items.length > 0 ? { href: '#shop', label: catalogueLabel } : null,
+    site.menuServices.length > 0 ? { href: '#services', label: 'Services' } : null,
+    site.gallery.length > 0 ? { href: '#gallery', label: 'Gallery' } : null,
+    site.testimonials.length > 0 ? { href: '#reviews', label: 'Reviews' } : null,
+    site.faq.length > 0 ? { href: '#faq', label: 'FAQ' } : null,
     site.hours && site.hours.length > 0 ? { href: '#hours', label: 'Hours' } : null,
-    { href: '#contact', label: 'Dispatch Desk' },
+    { href: '#contact', label: 'Contact' },
   ].filter(Boolean) as { href: string; label: string }[]
 
   const themeVars = {
@@ -769,27 +776,27 @@ export default function AtlasTheme({
             <span className="atlas-led-dot atlas-led-dot--live" /> STORE STATUS:{' '}
             {openStatus || 'ONLINE & DISPATCHING'}
           </span>
-          <span className="atlas-hud-ticker-item">⚡ 100% AUTHENTIC GUARANTEED</span>
-          <span className="atlas-hud-ticker-item">🛡️ 12-MONTH LOCAL HARDWARE WARRANTY</span>
-          <span className="atlas-hud-ticker-item">📦 SAME-DAY HARARE EXPRESS DISPATCH</span>
-          <span className="atlas-hud-ticker-item">💬 DIRECT WHATSAPP TECH CONCIERGE</span>
-          <span className="atlas-hud-ticker-item">🔧 BENCH-TESTED BEFORE DISPATCH</span>
+          <span className="atlas-hud-ticker-item">⚡ VERIFIED DIRECTORY LISTING</span>
+          <span className="atlas-hud-ticker-item">🛡️ LOCALLY OWNED &amp; OPERATED</span>
+          <span className="atlas-hud-ticker-item">📦 PICKUP OR DELIVERY ARRANGED</span>
+          <span className="atlas-hud-ticker-item">💬 DIRECT WHATSAPP LINE</span>
+          <span className="atlas-hud-ticker-item">🔧 QUOTES ON REQUEST</span>
           {/* Loop duplicates for smooth infinite ticker */}
           <span className="atlas-hud-ticker-item" aria-hidden="true">
             <span className="atlas-led-dot atlas-led-dot--live" /> STORE STATUS:{' '}
             {openStatus || 'ONLINE & DISPATCHING'}
           </span>
           <span className="atlas-hud-ticker-item" aria-hidden="true">
-            ⚡ 100% AUTHENTIC GUARANTEED
+            ⚡ VERIFIED DIRECTORY LISTING
           </span>
           <span className="atlas-hud-ticker-item" aria-hidden="true">
-            🛡️ 12-MONTH LOCAL HARDWARE WARRANTY
+            🛡️ LOCALLY OWNED &amp; OPERATED
           </span>
           <span className="atlas-hud-ticker-item" aria-hidden="true">
-            📦 SAME-DAY HARARE EXPRESS DISPATCH
+            📦 PICKUP OR DELIVERY ARRANGED
           </span>
           <span className="atlas-hud-ticker-item" aria-hidden="true">
-            💬 DIRECT WHATSAPP TECH CONCIERGE
+            💬 DIRECT WHATSAPP LINE
           </span>
         </div>
       </div>
@@ -811,9 +818,9 @@ export default function AtlasTheme({
             )}
             <div className="atlas-brand__text">
               <span className="atlas-brand__name">{site.name}</span>
-              <span className="atlas-brand__tag">HARDWARE LAB & STORE</span>
+              <span className="atlas-brand__tag">{wording.headerTag}</span>
             </div>
-            {site.verified ? <VerifiedBadge /> : null}
+            {site.verified ? <VerifiedBadge title={wording.verifiedTitle} /> : null}
           </a>
 
           <nav className="atlas-nav" aria-label="Primary Navigation">
@@ -863,7 +870,7 @@ export default function AtlasTheme({
             <div className="atlas-hero__meta">
               <span className="atlas-hero__meta-signal" aria-hidden="true" />
               <span className="atlas-hero__meta-category">
-                {site.category || 'GADGETS'}
+                {site.category || 'LOCAL BUSINESS'}
               </span>
               {site.city ? (
                 <>
@@ -877,7 +884,7 @@ export default function AtlasTheme({
 
             <h1 className="atlas-hero__title">
               {site.name}
-              {site.verified ? <VerifiedBadge /> : null}
+              {site.verified ? <VerifiedBadge title={wording.verifiedTitle} /> : null}
             </h1>
 
             {site.tagline ? <p className="atlas-hero__lede">{site.tagline}</p> : null}
@@ -896,7 +903,7 @@ export default function AtlasTheme({
               {site.items.length > 0 ? (
                 <a className="atlas-btn atlas-btn--cta" href="#shop">
                   <BoltIcon />
-                  <span>Browse Gadgets</span>
+                  <span>{wording.kind === 'food' ? 'Browse the Menu' : wording.kind === 'shop' ? 'Browse the Shop' : 'View the Catalogue'}</span>
                 </a>
               ) : null}
               {orderHref ? (
@@ -925,15 +932,15 @@ export default function AtlasTheme({
             <div className="atlas-hero__guarantees">
               <div className="atlas-guarantee-pill">
                 <ShieldCheckIcon />
-                <span>12M Local Warranty</span>
+                <span>Verified listing</span>
               </div>
               <div className="atlas-guarantee-pill">
                 <BoltIcon />
-                <span>Same-Day Dispatch</span>
+                <span>Fast WhatsApp reply</span>
               </div>
               <div className="atlas-guarantee-pill">
                 <ChipIcon />
-                <span>Bench Tested</span>
+                <span>Local business</span>
               </div>
             </div>
           </div>
@@ -963,8 +970,8 @@ export default function AtlasTheme({
                 <ChipIcon />
               </span>
               <div className="atlas-hud-tag__info">
-                <span className="atlas-hud-tag__label">AUTHENTIC HARDWARE</span>
-                <span className="atlas-hud-tag__sub">SEALED INVENTORY</span>
+                <span className="atlas-hud-tag__label">VERIFIED BUSINESS</span>
+                <span className="atlas-hud-tag__sub">{wording.tradeUpper || 'LOCAL LISTING'}</span>
               </div>
             </div>
           </div>
@@ -1002,10 +1009,10 @@ export default function AtlasTheme({
         >
           <div className="atlas-shop-header-row">
             <SectionHead
-              eyebrow="GADGET CATALOG"
+              eyebrow={wording.catalogueEyebrow}
               code="SYS.INVENTORY"
-              title="Explore Hardware & Gear"
-              lede="Every device is individually inspected and ready for instant WhatsApp order."
+              title={wording.catalogueTitle}
+              lede={wording.catalogueLede}
             />
 
             {/* Reactive Filter & Search Console */}
@@ -1016,10 +1023,10 @@ export default function AtlasTheme({
                 <input
                   type="text"
                   className="atlas-search-input"
-                  placeholder="Search gadgets, specs, gear..."
+                  placeholder={wording.searchPlaceholder}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  aria-label="Filter gadgets by keyword"
+                  aria-label="Filter the catalogue by keyword"
                 />
                 {searchQuery ? (
                   <button
@@ -1065,7 +1072,7 @@ export default function AtlasTheme({
           {/* Results Telemetry Counter */}
           <div className="atlas-results-bar">
             <span className="atlas-results-text">
-              SHOWING <strong>{filteredItems.length}</strong> OF {site.items.length} HARDWARE ITEMS
+              SHOWING <strong>{filteredItems.length}</strong> OF {site.items.length} ITEMS
             </span>
             {searchQuery || selectedCategory !== 'ALL' ? (
               <button
@@ -1098,7 +1105,7 @@ export default function AtlasTheme({
           ) : (
             <div className="atlas-empty-filter">
               <ChipIcon />
-              <h3>No Gadgets Match Criteria</h3>
+              <h3>Nothing Matches That Search</h3>
               <p>Try resetting the search query or selecting a different category.</p>
               <button
                 type="button"
@@ -1124,13 +1131,13 @@ export default function AtlasTheme({
       ) : (
         <section id="shop" className="atlas-section atlas-section--shop">
           <SectionHead
-            eyebrow="INVENTORY"
+            eyebrow={wording.catalogueEyebrow}
             code="OFFLINE"
-            title="Custom Hardware On Demand"
-            lede="Currently accepting custom orders through our direct tech hotline."
+            title={wording.catalogueTitle}
+            lede={wording.emptyShopLede}
           />
           <div className="atlas-empty-card">
-            <p>Call or message our desk with your required hardware specifications.</p>
+            <p>Call or message our desk with what you need and we will quote it.</p>
             {orderHref ? (
               <a className="atlas-btn atlas-btn--cta" href={orderHref}>
                 {site.voiceOnly ? 'Call Tech Desk' : 'Inquire on WhatsApp'}
@@ -1148,8 +1155,8 @@ export default function AtlasTheme({
           <SectionHead
             eyebrow="CAPABILITIES"
             code="LAB.SERVICES"
-            title={`Technical Services by ${site.name}`}
-            lede="Full-lifecycle tech concierge, diagnostics, warranty assurance and fast fulfillment."
+            title={`Services by ${site.name}`}
+            lede={wording.servicesLede}
           />
           <ul className="atlas-services">
             {site.menuServices.map((service, index) => (
@@ -1175,10 +1182,10 @@ export default function AtlasTheme({
       {site.gallery.length > 0 ? (
         <section id="gallery" className="atlas-section">
           <SectionHead
-            eyebrow="HARDWARE LAB"
+            eyebrow="GALLERY"
             code="MEDIA.TELEMETRY"
-            title="Inside the Studio & Gear Vault"
-            lede="Click any capture to inspect high-resolution hardware photography."
+            title={wording.galleryTitle}
+            lede={wording.galleryLede}
           />
           <div className="atlas-gallery">
             {site.gallery.map((photo, index) => (
@@ -1196,7 +1203,7 @@ export default function AtlasTheme({
                 }}
                 title={`Inspect photo ${index + 1}`}
               >
-                <img src={photo} alt={`${site.name} hardware photo ${index + 1}`} loading="lazy" />
+                <img src={photo} alt={`${site.name} photo ${index + 1}`} loading="lazy" />
                 <div className="atlas-gallery__overlay">
                   <span className="atlas-tech-code">FRAME 0{index + 1} // VIEW</span>
                 </div>
@@ -1214,8 +1221,8 @@ export default function AtlasTheme({
           <SectionHead
             eyebrow="COMMUNITY"
             code="REVIEWS.FEED"
-            title="Verified Buyer Telemetry"
-            lede="Real feedback from tech enthusiasts and clients ordering directly via WhatsApp."
+            title={wording.reviewsTitle}
+            lede={wording.reviewsLede}
           />
           <div className="atlas-reviews">
             {site.testimonials.map((review) => (
@@ -1246,7 +1253,7 @@ export default function AtlasTheme({
             eyebrow="DOCUMENTATION"
             code="TECH.FAQ"
             title="Frequently Asked Questions"
-            lede="Warranty details, payment methods, delivery schedules, and WhatsApp ordering."
+            lede={wording.faqLede}
           />
           <div className="atlas-faq">
             {site.faq.map((entry) => (
@@ -1312,7 +1319,7 @@ export default function AtlasTheme({
           eyebrow="COMMUNICATIONS"
           code="DIRECT.DESK"
           title={`Connect with ${site.name}`}
-          lede="Reach our hardware technicians directly for orders, tech advice, or courier tracking."
+          lede={wording.contactLede}
         />
         <div className="atlas-contact__card">
           <span className="atlas-crosshair atlas-crosshair--tl" aria-hidden="true" />
@@ -1362,7 +1369,7 @@ export default function AtlasTheme({
 
             {site.showLocation && site.address ? (
               <li className="atlas-contact__row">
-                <span className="atlas-contact__label">Lab Location</span>
+                <span className="atlas-contact__label">Location</span>
                 <a
                   className="atlas-contact__value"
                   href={site.mapsHref}
@@ -1436,7 +1443,7 @@ export default function AtlasTheme({
           <div className="atlas-footer__brand">
             <span className="atlas-footer__name">{site.name}</span>
             <span className="atlas-footer__meta">
-              {[site.category, site.city].filter(Boolean).join(' · ')} // HARDWARE DIRECTORY
+              {[site.category, site.city].filter(Boolean).join(' · ')} // WA DIRECTORY
             </span>
           </div>
 
@@ -1450,7 +1457,7 @@ export default function AtlasTheme({
 
           <div className="atlas-footer__legal">
             <span>
-              © {new Date().getFullYear()} {site.name}. All hardware specifications verified.
+              © {new Date().getFullYear()} {site.name}. Verified on WA Directory.
             </span>
             <span className="atlas-footer__badge">POWERED BY WA.DIRECTORY</span>
           </div>
