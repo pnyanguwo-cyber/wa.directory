@@ -207,14 +207,14 @@ export default function PortalShell({
               <button
                 type="button"
                 onClick={() => group.title && setCollapsedGroups(prev => ({ ...prev, [group.title!]: !prev[group.title!] }))}
-                className="flex w-full items-center justify-between px-2.5 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-gray-400 hover:text-text-secondary"
+                className="flex w-full items-center justify-between px-2.5 pb-1 text-[11px] font-bold uppercase tracking-[0.14em] text-gray-400 hover:text-text-secondary"
                 aria-expanded={!isCollapsed}
               >
                 <span>{group.title}</span>
                 <ChevronDown className={`h-3 w-3 transition-transform ${isCollapsed ? '-rotate-90' : ''}`} />
               </button>
             ) : (
-              <p className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-gray-400">
+              <p className="px-2.5 pb-1 text-[11px] font-bold uppercase tracking-[0.14em] text-gray-400">
                 {group.title}
               </p>
             )
@@ -305,7 +305,7 @@ export default function PortalShell({
             </svg>
           </button>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[10px] font-bold uppercase tracking-[0.12em] text-whatsapp-700">{eyebrow}</p>
+            <p className="truncate text-[11px] font-bold uppercase tracking-[0.12em] text-whatsapp-700">{eyebrow}</p>
             <p className="truncate text-sm font-extrabold leading-tight text-text-primary">{brand}</p>
           </div>
           {actions}
@@ -324,7 +324,7 @@ export default function PortalShell({
   )}
 </div>
               <div className="min-w-0">
-                <p className="truncate text-[9.5px] font-bold uppercase tracking-[0.12em] text-whatsapp-700">{eyebrow}</p>
+                <p className="truncate text-[11px] font-bold uppercase tracking-[0.12em] text-whatsapp-700">{eyebrow}</p>
                 <p className="truncate text-[13px] font-extrabold leading-tight text-text-primary">{brand}</p>
               </div>
             </div>
@@ -352,7 +352,7 @@ export default function PortalShell({
   )}
 </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[9.5px] font-bold uppercase tracking-[0.12em] text-whatsapp-700">{eyebrow}</p>
+                    <p className="truncate text-[11px] font-bold uppercase tracking-[0.12em] text-whatsapp-700">{eyebrow}</p>
                     <p className="truncate text-[13px] font-extrabold leading-tight text-text-primary">{brand}</p>
                   </div>
                   <button
@@ -377,7 +377,7 @@ export default function PortalShell({
               <div className="mb-3 hidden items-center justify-between gap-3 lg:flex">
                 <div className="min-w-0">
                   <h1 className="truncate text-[17px] font-extrabold tracking-tight text-text-primary">{brand}</h1>
-                  {subtitle && <p className="truncate text-[11.5px] text-text-secondary">{subtitle}</p>}
+                  {subtitle && <p className="truncate text-[12.5px] text-text-secondary">{subtitle}</p>}
                 </div>
                 {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
               </div>

@@ -146,7 +146,7 @@ export default function AdminNameContests() {
                         {c.reason && (
                           <p className="text-xs text-text-secondary mt-1 italic">Reason: {c.reason}</p>
                         )}
-                        <p className="text-[10px] text-text-secondary mt-1">{formatHarareDateTime(c.created_at)}</p>
+                        <p className="text-[11.5px] text-text-secondary mt-1">{formatHarareDateTime(c.created_at)}</p>
                       </div>
                       <div className="flex items-center gap-2">
                         <button

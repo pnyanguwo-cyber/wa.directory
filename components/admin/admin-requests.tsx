@@ -129,7 +129,7 @@ export default function AdminRequests() {
               {categoryNames.map(name => <option key={name} value={name} />)}
             </datalist>
             {categoryNames.length > 0 && (
-              <p className="text-[10px] text-text-secondary">
+              <p className="text-[11.5px] text-text-secondary">
                 {categoryNames.length} approved categories available.
               </p>
             )}

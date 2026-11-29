@@ -255,7 +255,7 @@ export default function AdminAiUsage() {
               >
                 {summary.budget.allowed ? 'AI running' : summary.budget.quota_until ? 'Provider quota reached' : 'Daily cap reached'}
               </span>
-              <p className="text-[10px] text-text-secondary mt-1">
+              <p className="text-[11.5px] text-text-secondary mt-1">
                 {summary.budget.allowed
                   ? `Resets ${formatHarareDateTime(summary.budget.resets_at)}`
                   : summary.budget.quota_until
@@ -270,7 +270,7 @@ export default function AdminAiUsage() {
               style={{ width: `${Math.min(100, (summary.budget.spent / summary.budget.limit) * 100).toFixed(1)}%` }}
             />
           </div>
-          <p className="mt-2 text-[10px] text-text-secondary">
+          <p className="mt-2 text-[11.5px] text-text-secondary">
             At the cap, AI stops and every feature uses its non-AI fallback until midnight Harare. Change it with the AI_DAILY_BUDGET_USD env var.
           </p>
         </div>

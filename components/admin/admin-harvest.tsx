@@ -380,7 +380,7 @@ export default function AdminHarvest({ initialPhone }: { initialPhone?: string }
             <div className="p-8 text-center">
               <Sprout className="mx-auto h-7 w-7 text-gray-300" />
               <p className="mt-2 text-[12px] font-bold text-text-primary">Nothing here yet</p>
-              <p className="mt-0.5 text-[10.5px] text-text-secondary">
+              <p className="mt-0.5 text-[11.5px] text-text-secondary">
                 Load a conversation on the right and select exchanges to harvest.
               </p>
             </div>
@@ -410,11 +410,11 @@ export default function AdminHarvest({ initialPhone }: { initialPhone?: string }
                     </div>
 
                     <div className="mt-1.5 grid gap-1 sm:grid-cols-2">
-                      <p className={`rounded-lg bg-surface/70 px-2 py-1.5 text-[10.5px] leading-snug text-text-primary ${isOpen ? '' : 'line-clamp-3'}`}>
+                      <p className={`rounded-lg bg-surface/70 px-2 py-1.5 text-[11.5px] leading-snug text-text-primary ${isOpen ? '' : 'line-clamp-3'}`}>
                         <span className="mr-1 text-[9px] font-bold uppercase text-gray-400">Customer</span>
                         {example.user_message}
                       </p>
-                      <p className={`rounded-lg bg-whatsapp-50/50 px-2 py-1.5 text-[10.5px] leading-snug text-text-primary ${isOpen ? '' : 'line-clamp-3'}`}>
+                      <p className={`rounded-lg bg-whatsapp-50/50 px-2 py-1.5 text-[11.5px] leading-snug text-text-primary ${isOpen ? '' : 'line-clamp-3'}`}>
                         <span className="mr-1 text-[9px] font-bold uppercase text-whatsapp-700">Bot</span>
                         {example.assistant_message}
                       </p>
@@ -432,7 +432,7 @@ export default function AdminHarvest({ initialPhone }: { initialPhone?: string }
                     )}
 
                     {example.status === 'rejected' && example.rejection_reason && (
-                      <p className="mt-1 text-[9.5px] text-red-600">Reason: {example.rejection_reason}</p>
+                      <p className="mt-1 text-[12px] text-red-600">Reason: {example.rejection_reason}</p>
                     )}
 
                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -519,7 +519,7 @@ export default function AdminHarvest({ initialPhone }: { initialPhone?: string }
             <Sprout className="h-4 w-4 text-whatsapp-600" />
             <p className="text-[12px] font-bold text-text-primary">Harvest a conversation</p>
           </div>
-          <p className="mt-0.5 text-[10px] leading-relaxed text-text-secondary">
+          <p className="mt-0.5 text-[11.5px] leading-relaxed text-text-secondary">
             Select complete customer → bot exchanges. Only selected pairs are copied into the training set.
           </p>
 
@@ -555,7 +555,7 @@ export default function AdminHarvest({ initialPhone }: { initialPhone?: string }
           ) : exchanges.length > 0 ? (
             <>
               <div className="mt-2 flex items-center justify-between">
-                <p className="text-[10px] font-semibold text-text-secondary">
+                <p className="text-[11.5px] font-semibold text-text-secondary">
                   {exchanges.length} complete exchange{exchanges.length === 1 ? '' : 's'}
                 </p>
                 <button
@@ -599,7 +599,7 @@ export default function AdminHarvest({ initialPhone }: { initialPhone?: string }
               </div>
 
               <div className="mt-2 grid grid-cols-2 gap-1.5">
-                <label className="text-[9.5px] font-semibold text-text-secondary">
+                <label className="text-[12px] font-semibold text-text-secondary">
                   Category
                   <select
                     value={harvestCategory}
@@ -613,7 +613,7 @@ export default function AdminHarvest({ initialPhone }: { initialPhone?: string }
                     ))}
                   </select>
                 </label>
-                <label className="text-[9.5px] font-semibold text-text-secondary">
+                <label className="text-[12px] font-semibold text-text-secondary">
                   Tags
                   <input
                     value={harvestTags}
@@ -640,7 +640,7 @@ export default function AdminHarvest({ initialPhone }: { initialPhone?: string }
               {redact && preview && (
                 <div className="mt-1.5 rounded-lg border border-sky-100 bg-sky-50/60 p-1.5">
                   <p className="text-[9px] font-bold uppercase tracking-wide text-sky-700">Redacted preview</p>
-                  <p className="mt-0.5 line-clamp-2 text-[9.5px] text-text-primary">{redactPersonalData(preview.user)}</p>
+                  <p className="mt-0.5 line-clamp-2 text-[12px] text-text-primary">{redactPersonalData(preview.user)}</p>
                 </div>
               )}
 
@@ -658,7 +658,7 @@ export default function AdminHarvest({ initialPhone }: { initialPhone?: string }
               </p>
             </>
           ) : (
-            <p className="mt-2 rounded-lg bg-surface/60 p-2.5 text-[10px] leading-relaxed text-text-secondary">
+            <p className="mt-2 rounded-lg bg-surface/60 p-2.5 text-[11.5px] leading-relaxed text-text-secondary">
               Load a customer conversation to see its complete exchanges. You can also start from any chat in the Chats
               tab with “Harvest This Chat”.
             </p>
@@ -670,7 +670,7 @@ export default function AdminHarvest({ initialPhone }: { initialPhone?: string }
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-sm rounded-xl bg-white p-3.5 shadow-xl">
             <p className="text-[12px] font-bold text-text-primary">Reject this example?</p>
-            <p className="mt-0.5 text-[10.5px] text-text-secondary">
+            <p className="mt-0.5 text-[11.5px] text-text-secondary">
               The original conversation is untouched. Add an optional reason for the audit trail.
             </p>
             <textarea
@@ -700,7 +700,7 @@ export default function AdminHarvest({ initialPhone }: { initialPhone?: string }
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-sm rounded-xl bg-white p-3.5 shadow-xl">
             <p className="text-[12px] font-bold text-text-primary">Delete this training example?</p>
-            <p className="mt-0.5 text-[10.5px] text-text-secondary">
+            <p className="mt-0.5 text-[11.5px] text-text-secondary">
               This removes the harvested copy only. The source conversation remains in chat history.
             </p>
             <div className="mt-2 flex justify-end gap-1.5">
@@ -731,7 +731,7 @@ function Stat({ label, value, tone }: { label: string; value: number; tone: 'amb
   }
   return (
     <div className={`rounded-xl border p-2.5 shadow-card ${tones[tone]}`}>
-      <p className="text-[9.5px] font-bold uppercase tracking-wide opacity-70">{label}</p>
+      <p className="text-[12px] font-bold uppercase tracking-wide opacity-70">{label}</p>
       <p className="mt-0.5 text-lg font-extrabold leading-none">{value}</p>
     </div>
   )

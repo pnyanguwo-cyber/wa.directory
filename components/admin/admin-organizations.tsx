@@ -244,7 +244,7 @@ export default function AdminOrganizations() {
                         {b.name}
                         {b.is_hq && <span className="ml-1.5 text-[9px] font-extrabold uppercase bg-whatsapp-500 text-white rounded-full px-1.5 py-0.5">HQ</span>}
                       </p>
-                      <p className="text-[10px] text-text-secondary">
+                      <p className="text-[11.5px] text-text-secondary">
                         {[b.branch_label, b.area, b.city].filter(Boolean).join(' · ') || 'No label'} · {b.phone}
                       </p>
                     </div>

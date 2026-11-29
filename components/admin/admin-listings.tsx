@@ -13,6 +13,22 @@ const PAGE_SIZE = 15
 /** Most listings one bulk action may touch when picked one by one. */
 const MAX_BULK = 10
 
+/** Add the scheme owners usually leave out, so "shop.co.zw" saves as a link. */
+function normalizeHttpUrl(value: string): string {
+  const trimmed = value.trim()
+  if (!trimmed) return ''
+  return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`
+}
+
+function isValidHttpUrl(value: string): boolean {
+  try {
+    const url = new URL(normalizeHttpUrl(value))
+    return url.hostname.includes('.') && !/\s/.test(value)
+  } catch {
+    return false
+  }
+}
+
 type SortOption = 'newest' | 'oldest' | 'name-asc' | 'name-desc' | 'rating-desc' | 'reviews-desc'
 type SubscriptionFilter = 'all' | 'premium' | 'basic'
 
@@ -110,6 +126,9 @@ export default function AdminListings() {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
+  // Saving used to close the modal with no word of confirmation, so it was
+  // impossible to tell a save from a mis-click.
+  const [savedNote, setSavedNote] = useState('')
   const [categoryOptions, setCategoryOptions] = useState<{ value: string; label: string }[]>([])
   const [addForm, setAddForm] = useState({
     name: '', categories: [] as string[], phone: '', whatsapp_username: '', city: '', areas: [] as string[],
@@ -412,13 +431,35 @@ export default function AdminListings() {
     e.preventDefault()
     if (!editForm || !editingId) return
     setFormError('')
+
+    // Links are the easiest field to get wrong: accept a bare domain, but
+    // refuse anything that is not a real http(s) address.
+    for (const [label, value] of [
+      ['Website', editForm.website],
+      ['Catalog link', editForm.catalog_link],
+      ['Logo URL', editForm.logo_url],
+    ] as const) {
+      if (value.trim() && !isValidHttpUrl(value)) {
+        setFormError(`${label} must look like example.com or https://example.com`)
+        return
+      }
+    }
+
     setSaving(true)
+    const payload = {
+      ...editForm,
+      website: normalizeHttpUrl(editForm.website),
+      catalog_link: normalizeHttpUrl(editForm.catalog_link),
+      logo_url: normalizeHttpUrl(editForm.logo_url),
+    }
     const { ok, status, data } = await adminFetch('/api/admin/update-business', {
       method: 'POST',
-      body: JSON.stringify({ id: editingId, ...editForm }),
+      body: JSON.stringify({ id: editingId, ...payload }),
     })
     setSaving(false)
     if (ok) {
+      setSavedNote(`Saved ${payload.name}`)
+      setTimeout(() => setSavedNote(''), 3200)
       setEditingId(null)
       setEditForm(null)
       refresh()
@@ -431,6 +472,15 @@ export default function AdminListings() {
 
   return (
     <div className="space-y-6">
+      {savedNote && (
+        <div
+          role="status"
+          className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-gray-900 px-4 py-2 text-xs font-semibold text-white shadow-2xl animate-slide-up"
+        >
+          {savedNote}
+        </div>
+      )}
+
       {confirmDelete && (
         <ConfirmDialog
           message={`Delete "${businesses.find(b => b.id === confirmDelete)?.name || 'this business'}"? This action cannot be undone.`}
@@ -624,15 +674,42 @@ export default function AdminListings() {
                 </div>
                 <div>
                   <label className="text-xs font-medium text-text-secondary mb-1 block">Website</label>
-                  <input type="text" value={editForm.website} onChange={e => setEditForm(f => ({ ...f!, website: e.target.value }))} className="input-field text-sm" />
+                  <input
+                    type="text"
+                    inputMode="url"
+                    autoComplete="off"
+                    spellCheck={false}
+                    value={editForm.website}
+                    onChange={e => setEditForm(f => ({ ...f!, website: e.target.value }))}
+                    className="input-field text-sm"
+                    placeholder="e.g. example.co.zw"
+                  />
                 </div>
                 <div className="sm:col-span-2">
                   <label className="text-xs font-medium text-text-secondary mb-1 block">Catalog Link</label>
-                  <input type="text" value={editForm.catalog_link} onChange={e => setEditForm(f => ({ ...f!, catalog_link: e.target.value }))} className="input-field text-sm" />
+                  <input
+                    type="text"
+                    inputMode="url"
+                    autoComplete="off"
+                    spellCheck={false}
+                    value={editForm.catalog_link}
+                    onChange={e => setEditForm(f => ({ ...f!, catalog_link: e.target.value }))}
+                    className="input-field text-sm"
+                    placeholder="e.g. example.co.zw/catalogue"
+                  />
                 </div>
                 <div className="sm:col-span-2">
                   <label className="text-xs font-medium text-text-secondary mb-1 block">Logo URL</label>
-                  <input type="text" value={editForm.logo_url} onChange={e => setEditForm(f => ({ ...f!, logo_url: e.target.value }))} className="input-field text-sm" />
+                  <input
+                    type="text"
+                    inputMode="url"
+                    autoComplete="off"
+                    spellCheck={false}
+                    value={editForm.logo_url}
+                    onChange={e => setEditForm(f => ({ ...f!, logo_url: e.target.value }))}
+                    className="input-field text-sm"
+                    placeholder="e.g. example.co.zw/logo.png"
+                  />
                 </div>
                 <label className="sm:col-span-2 flex items-center gap-2 text-xs font-medium text-text-secondary">
                   <input
@@ -684,7 +761,7 @@ export default function AdminListings() {
               <div className="flex gap-2.5 justify-end pt-3 border-t border-gray-100">
                 <button type="button" onClick={() => { setEditingId(null); setEditForm(null) }} className="btn-secondary h-10 px-4 text-xs font-semibold">Cancel</button>
                 <button type="submit" disabled={saving} className="btn-primary h-10 px-5 text-xs font-semibold">
-                  {saving ? 'Saving...' : 'Save Changes'}
+                  {saving ? 'Saving…' : 'Save Changes'}
                 </button>
               </div>
             </form>
@@ -898,7 +975,7 @@ export default function AdminListings() {
                       {[b.category?.slice(0, 2).join(', '), b.city || b.location].filter(Boolean).join(' · ')}
                     </p>
                     {b.requested_category && (
-                      <p className="text-[10px] text-amber-700 truncate mt-0.5" title="What the owner typed — confirm or make it its own category">
+                      <p className="text-[11.5px] text-amber-700 truncate mt-0.5" title="What the owner typed — confirm or make it its own category">
                         Owner said: {b.requested_category}
                       </p>
                     )}

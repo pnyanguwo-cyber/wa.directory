@@ -93,7 +93,7 @@ export default function AdminTranscripts() {
             {messages.map((m, i) => (
               <div key={i} className={`rounded-xl px-3 py-2 text-xs max-w-[85%] ${m.dir === 'in' ? 'bg-white border border-gray-200' : 'bg-emerald-50 ml-auto'}`}>
                 <WhatsAppText text={m.body} />
-                <p className="text-[10px] text-text-secondary mt-1">
+                <p className="text-[11.5px] text-text-secondary mt-1">
                   {m.dir === 'in' ? '← them' : 'bot →'} {m.kind} · {fmtWhen(m.created_at)}
                 </p>
               </div>

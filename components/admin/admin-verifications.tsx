@@ -363,7 +363,7 @@ export default function AdminVerifications() {
                 </p>
                 {row.detail && <p className="mt-2 text-[11px] leading-relaxed text-text-primary">{row.detail}</p>}
                 {row.links && (
-                  <p className="mt-2 flex flex-wrap gap-3 text-[10px] font-semibold">
+                  <p className="mt-2 flex flex-wrap gap-3 text-[11.5px] font-semibold">
                     <a href={row.links.profile} target="_blank" rel="noreferrer" className="text-whatsapp-700 hover:underline">
                       Open profile ↗
                     </a>
@@ -476,7 +476,7 @@ export default function AdminVerifications() {
                     {row.notify_body || row.links ? (
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between">
-                          <p className="text-[10px] font-bold uppercase tracking-wide text-text-secondary">
+                          <p className="text-[11.5px] font-bold uppercase tracking-wide text-text-secondary">
                             Message + links (copy to relay)
                           </p>
                           <span className="flex items-center gap-3">

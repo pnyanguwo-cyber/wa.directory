@@ -207,19 +207,19 @@ export default function AdminStats() {
                 <ChartCard title="Payment Performance (This Month)">
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div className="bg-green-50 border border-green-200 rounded-xl p-3">
-                      <p className="text-[10px] font-semibold text-green-700">Successful</p>
+                      <p className="text-[11.5px] font-semibold text-green-700">Successful</p>
                       <p className="text-xl font-extrabold text-green-800 mt-0.5">{financial.payment_performance.success}</p>
                     </div>
                     <div className="bg-red-50 border border-red-200 rounded-xl p-3">
-                      <p className="text-[10px] font-semibold text-red-700">Failed</p>
+                      <p className="text-[11.5px] font-semibold text-red-700">Failed</p>
                       <p className="text-xl font-extrabold text-red-800 mt-0.5">{financial.payment_performance.failed}</p>
                     </div>
                     <div className="bg-amber-50 border border-amber-200 rounded-xl p-3">
-                      <p className="text-[10px] font-semibold text-amber-700">Pending</p>
+                      <p className="text-[11.5px] font-semibold text-amber-700">Pending</p>
                       <p className="text-xl font-extrabold text-amber-800 mt-0.5">{financial.payment_performance.pending}</p>
                     </div>
                     <div className="bg-blue-50 border border-blue-200 rounded-xl p-3">
-                      <p className="text-[10px] font-semibold text-blue-700">Total Amount</p>
+                      <p className="text-[11.5px] font-semibold text-blue-700">Total Amount</p>
                       <p className="text-xl font-extrabold text-blue-800 mt-0.5">${financial.payment_performance.total_amount.toFixed(2)}</p>
                     </div>
                   </div>

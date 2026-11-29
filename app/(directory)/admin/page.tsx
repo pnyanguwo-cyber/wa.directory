@@ -129,10 +129,66 @@ const NAV: ShellNavGroup[] = [
 
 const FLUSH_TABS: Tab[] = ['chats', 'harvest', 'analytics', 'ai-usage']
 
+const TAB_IDS: Tab[] = [
+  'stats',
+  'analytics',
+  'ai-usage',
+  'ai-controls',
+  'listings',
+  'verifications',
+  'categories',
+  'areas',
+  'requests',
+  'addresses',
+  'banners',
+  'rankings',
+  'payments',
+  'subscriptions',
+  'pricing',
+  'accounts',
+  'organizations',
+  'contests',
+  'chats',
+  'harvest',
+  'transcripts',
+  'support',
+  'needs',
+  'settings',
+  'help',
+]
+
+function readTab(value: string | null): Tab {
+  // Chats is where nearly all admin work happens, so it is the default screen.
+  if (!value) return 'chats'
+  return (TAB_IDS as string[]).includes(value) ? (value as Tab) : 'chats'
+}
+
 export default function AdminPage() {
   const router = useRouter()
-  // Chats is where nearly all admin work happens, so it opens first.
+  // The screen lives in the URL so refresh, back/forward and bookmarks keep
+  // the admin where they were instead of always dropping them on Chats. The URL
+  // is rewritten in place, so switching screens never costs a server round trip.
   const [tab, setTab] = useState<Tab>('chats')
+
+  function goToTab(next: Tab) {
+    setTab(next)
+    if (typeof window === 'undefined') return
+    const params = new URLSearchParams(window.location.search)
+    if (next === 'chats') params.delete('tab')
+    else params.set('tab', next)
+    const query = params.toString()
+    window.history.replaceState(null, '', `/admin${query ? `?${query}` : ''}`)
+  }
+
+  // Land on the screen named in the link, then follow back/forward.
+  useEffect(() => {
+    setTab(readTab(new URLSearchParams(window.location.search).get('tab')))
+    function onPop() {
+      setTab(readTab(new URLSearchParams(window.location.search).get('tab')))
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
   const [harvestPhone, setHarvestPhone] = useState('')
   const [loggingOut, setLoggingOut] = useState(false)
   const [unreadChats, setUnreadChats] = useState(0)
@@ -284,7 +340,7 @@ export default function AdminPage() {
         subtitle="Review listings, conversations and training data."
         nav={nav}
         activeId={tab}
-        onNavigate={id => setTab(id as Tab)}
+        onNavigate={id => goToTab(readTab(id))}
         fullBleed={FLUSH_TABS.includes(tab)}
         flush={FLUSH_TABS.includes(tab)}
         actions={
@@ -354,7 +410,7 @@ export default function AdminPage() {
           <AdminChats
             onHarvest={phone => {
               setHarvestPhone(phone)
-              setTab('harvest')
+              goToTab('harvest')
             }}
           />
         )}
@@ -364,7 +420,7 @@ export default function AdminPage() {
         {tab === 'support' && <AdminSupport />}
         {tab === 'settings' && <AdminSettings />}
         {tab === 'contests' && <AdminNameContests />}
-        {tab === 'help' && <AdminHelp onGo={id => setTab(id as Tab)} />}
+        {tab === 'help' && <AdminHelp onGo={id => goToTab(readTab(id))} />}
       </PortalShell>
     </>
   )

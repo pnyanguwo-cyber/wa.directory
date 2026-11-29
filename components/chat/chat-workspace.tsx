@@ -24,6 +24,7 @@ import {
   UserRound,
   Volume2,
   X,
+  Zap,
 } from 'lucide-react'
 import {
   formatDay,
@@ -39,6 +40,16 @@ import {
 } from '@/lib/chat'
 import { isChatMuted, playChatChime, setChatMuted, unlockChatAudio } from '@/lib/chat-notify'
 import WhatsAppText from './whatsapp-text'
+
+/* One-tap replies for the questions that come up all day. Inserted, not sent,
+ * so the agent can still edit before committing to the customer. */
+const QUICK_REPLIES = [
+  'Hi! Thanks for reaching out — how can I help?',
+  'We are open Monday to Friday, 8am–5pm, and Saturday 8am–1pm.',
+  'Could you send your location so I can point you to the nearest option?',
+  'Let me check on that and come straight back to you.',
+  'Thanks for your patience — all sorted on our side.',
+]
 
 function chatMessageKey(message: ChatMessage): string {
   return `${message.id}|${message.at || ''}|${message.direction}`
@@ -140,6 +151,8 @@ export default function ChatWorkspace({
   const [sending, setSending] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
   const [detailsOpen, setDetailsOpen] = useState(false)
+  const [quickOpen, setQuickOpen] = useState(false)
+  const replyRef = useRef<HTMLTextAreaElement | null>(null)
   const [confirm, setConfirm] = useState<ConfirmState | null>(null)
   const [toast, setToast] = useState('')
   const [muted, setMuted] = useState(false)
@@ -372,6 +385,7 @@ export default function ChatWorkspace({
     setSelectedPhone(phone)
     setReply('')
     setMoreOpen(false)
+    setQuickOpen(false)
     setDetail(null)
     setDetailsOpen(false)
     await loadDetail(phone)
@@ -1249,8 +1263,44 @@ export default function ChatWorkspace({
                     }}
                     className="space-y-1"
                   >
+                    {quickOpen && (
+                      <div className="mb-1.5 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-dropdown">
+                        <p className="border-b border-gray-100 px-3 py-1.5 text-[10.5px] font-bold uppercase tracking-wide text-gray-400">
+                          Quick replies
+                        </p>
+                        {QUICK_REPLIES.map(text => (
+                          <button
+                            key={text}
+                            type="button"
+                            onClick={() => {
+                              setReply(text)
+                              setQuickOpen(false)
+                              requestAnimationFrame(() => replyRef.current?.focus())
+                            }}
+                            className="block w-full px-3 py-2 text-left text-[12px] leading-snug text-text-primary transition-colors hover:bg-surface"
+                          >
+                            {text}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     <div className="flex items-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setQuickOpen(open => !open)}
+                        aria-expanded={quickOpen}
+                        aria-label="Insert a quick reply"
+                        title="Quick replies"
+                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                          quickOpen
+                            ? 'border-whatsapp-400 bg-whatsapp-50 text-whatsapp-700'
+                            : 'border-gray-200 text-text-secondary hover:bg-surface'
+                        }`}
+                      >
+                        <Zap className="h-4 w-4" />
+                      </button>
                       <textarea
+                        ref={replyRef}
                         rows={1}
                         value={reply}
                         onChange={event => setReply(event.target.value)}

@@ -140,7 +140,7 @@ export default function AdminAiControls() {
           <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-xl">
             <p className="text-xs text-red-700 font-medium">AI PAUSED</p>
             <p className="text-xs text-red-600 mt-0.5">{settings.ai_global_paused.reason || 'No reason provided'}</p>
-            <p className="text-[10px] text-red-500 mt-1">Paused: {settings.ai_global_paused.paused_at ? formatHarareDateTimeFull(settings.ai_global_paused.paused_at) : 'Unknown'} by {settings.ai_global_paused.paused_by || 'unknown'}</p>
+            <p className="text-[11.5px] text-red-500 mt-1">Paused: {settings.ai_global_paused.paused_at ? formatHarareDateTimeFull(settings.ai_global_paused.paused_at) : 'Unknown'} by {settings.ai_global_paused.paused_by || 'unknown'}</p>
           </div>
         )}
       </div>

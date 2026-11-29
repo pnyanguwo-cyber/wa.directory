@@ -29,7 +29,7 @@ export default function AdminHelp({ onGo }: { onGo: (id: string) => void }) {
             className="rounded-xl border border-gray-100 bg-white p-3 text-left shadow-card transition-colors hover:border-whatsapp-200 hover:bg-whatsapp-50/30"
           >
             <p className="text-[11.5px] font-bold text-text-primary">{section.label}</p>
-            <p className="mt-0.5 text-[10px] leading-relaxed text-text-secondary">{section.body}</p>
+            <p className="mt-0.5 text-[11.5px] leading-relaxed text-text-secondary">{section.body}</p>
           </button>
         ))}
       </div>
@@ -55,7 +55,7 @@ export default function AdminHelp({ onGo }: { onGo: (id: string) => void }) {
       <div className="flex flex-col items-start justify-between gap-2 rounded-xl border border-whatsapp-200 bg-whatsapp-50/70 p-3 sm:flex-row sm:items-center">
         <div>
           <p className="text-[12px] font-bold text-whatsapp-900">Need platform support?</p>
-          <p className="text-[10.5px] text-whatsapp-800">Message the WA Directory team on WhatsApp.</p>
+          <p className="text-[11.5px] text-whatsapp-800">Message the WA Directory team on WhatsApp.</p>
         </div>
         <a
           href={`https://wa.me/263773791864?text=${encodeURIComponent('Hi WA Directory, I need help with the admin dashboard.')}`}
@@ -67,7 +67,7 @@ export default function AdminHelp({ onGo }: { onGo: (id: string) => void }) {
         </a>
       </div>
 
-      <p className="text-[10px] text-text-secondary">
+      <p className="text-[11.5px] text-text-secondary">
         Migration 035 must be applied before chat status or harvesting can write. Until then those actions return a clear
         “not migrated” message and read-only viewing still works.
       </p>
@@ -90,7 +90,7 @@ function Card({
         <Icon className="h-3.5 w-3.5 text-whatsapp-600" />
         <p className="text-[11px] font-bold text-text-primary">{title}</p>
       </div>
-      <p className="mt-1 text-[10px] leading-relaxed text-text-secondary">{body}</p>
+      <p className="mt-1 text-[11.5px] leading-relaxed text-text-secondary">{body}</p>
     </div>
   )
 }
