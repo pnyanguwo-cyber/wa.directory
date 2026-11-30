@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import bcrypt from 'bcryptjs'
 import { setBusinessSession } from '@/lib/business-auth'
+import { logActivity } from '@/lib/activity-log'
 import { getSupabase } from '@/lib/supabase-server'
 import {
   findBusinessesByIdentifier,
@@ -100,6 +101,14 @@ export async function POST(request: Request) {
       .eq('business_id', business.id)
 
     setBusinessSession(business.id)
+    await logActivity({
+      kind: 'portal_login',
+      channel: 'portal',
+      actor: business.name,
+      businessId: business.id,
+      businessName: business.name,
+      summary: 'signed in to the owner portal with a one-time code',
+    })
     return NextResponse.json({
       success: true,
       business: { id: business.id, name: business.name, slug: business.slug },

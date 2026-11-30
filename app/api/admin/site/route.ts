@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { adminGuard } from '@/lib/admin-auth'
+import { actingAdminPhone } from '@/lib/admin-actor'
+import { logActivity } from '@/lib/activity-log'
 import { getSupabase } from '@/lib/supabase-server'
 import { parseSiteContent } from '@/lib/site-content'
 import { imageLuminanceFromUrl } from '@/lib/image-luminance'
@@ -89,6 +91,17 @@ export async function POST(request: Request) {
     revalidatePath(`/site/${slug}`)
     revalidatePath(`/site-preview/${slug}`)
     revalidatePath(`/business/${slug}`)
+
+    const admin = actingAdminPhone()
+    await logActivity({
+      kind: 'site_change',
+      channel: 'admin',
+      actor: admin ? `+${admin}` : 'Admin',
+      businessId: business.id,
+      businessName: business.name,
+      summary: 'website saved by an admin',
+      detail: { fields: Object.keys(updates) },
+    })
 
     return NextResponse.json({ success: true, site_content: finalContent })
   } catch {

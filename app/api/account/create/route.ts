@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getSupabase } from '@/lib/supabase-server'
 import bcrypt from 'bcryptjs'
 import { setBusinessSession, normalizePhone } from '@/lib/business-auth'
+import { logActivity } from '@/lib/activity-log'
 
 export async function POST(request: Request) {
   try {
@@ -29,7 +30,7 @@ export async function POST(request: Request) {
 
     const { data: business } = await supabase
       .from('businesses')
-      .select('id, phone')
+      .select('id, phone, name')
       .eq('edit_token', edit_token)
       .single()
 
@@ -71,6 +72,14 @@ export async function POST(request: Request) {
     }
 
     setBusinessSession(business.id)
+    await logActivity({
+      kind: 'portal_signup',
+      channel: 'portal',
+      actor: String(business.name || '').trim(),
+      businessId: business.id,
+      businessName: business.name,
+      summary: 'created a portal account and signed in',
+    })
     return NextResponse.json({ success: true })
   } catch {
     return NextResponse.json({ error: 'Invalid request' }, { status: 400 })

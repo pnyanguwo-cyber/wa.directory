@@ -1,0 +1,360 @@
+'use client'
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  Activity,
+  AlertTriangle,
+  ChevronDown,
+  Eye,
+  LogIn,
+  MessageCircle,
+  MousePointerClick,
+  Pause,
+  PencilLine,
+  Play,
+  QrCode,
+  Radio,
+  RefreshCw,
+  Search,
+  Share2,
+  X,
+} from 'lucide-react'
+
+// Floating, live activity stream for the admin dashboard: what buyers, owners
+// and the system are doing right now, in the bottom-right corner of every
+// admin screen. Polls a cursor so it only ever fetches what is new.
+
+interface ActivityEvent {
+  id: number
+  kind: string
+  channel: string
+  actor: string
+  business_id: string | null
+  business_name: string
+  summary: string
+  detail: Record<string, unknown> | null
+  created_at: string
+}
+
+const FILTERS: { id: string; label: string; kinds: string[] | null }[] = [
+  { id: 'all', label: 'All', kinds: null },
+  { id: 'visits', label: 'Visits', kinds: ['site_view', 'profile_view', 'qr_scan', 'chat_open'] },
+  { id: 'searches', label: 'Searches', kinds: ['search_web', 'search_whatsapp'] },
+  { id: 'clicks', label: 'Clicks', kinds: ['click_whatsapp', 'click_call', 'click_website', 'share'] },
+  { id: 'signins', label: 'Sign-ins', kinds: ['portal_login', 'portal_signup', 'admin_login', 'failed_login'] },
+  { id: 'changes', label: 'Changes', kinds: ['site_change', 'listing_change', 'payment'] },
+  { id: 'errors', label: 'Errors', kinds: ['error', 'failed_login'] },
+]
+
+const TONES: Record<string, { icon: typeof Eye; className: string }> = {
+  site_view: { icon: Eye, className: 'bg-whatsapp-50 text-whatsapp-700' },
+  profile_view: { icon: Eye, className: 'bg-whatsapp-50 text-whatsapp-700' },
+  qr_scan: { icon: QrCode, className: 'bg-whatsapp-50 text-whatsapp-700' },
+  chat_open: { icon: MessageCircle, className: 'bg-whatsapp-50 text-whatsapp-700' },
+  search_web: { icon: Search, className: 'bg-sky-50 text-sky-700' },
+  search_whatsapp: { icon: Search, className: 'bg-sky-50 text-sky-700' },
+  click_whatsapp: { icon: MousePointerClick, className: 'bg-indigo-50 text-indigo-700' },
+  click_call: { icon: MousePointerClick, className: 'bg-indigo-50 text-indigo-700' },
+  click_website: { icon: MousePointerClick, className: 'bg-indigo-50 text-indigo-700' },
+  share: { icon: Share2, className: 'bg-indigo-50 text-indigo-700' },
+  portal_login: { icon: LogIn, className: 'bg-amber-50 text-amber-700' },
+  portal_signup: { icon: LogIn, className: 'bg-amber-50 text-amber-700' },
+  admin_login: { icon: LogIn, className: 'bg-amber-50 text-amber-700' },
+  failed_login: { icon: AlertTriangle, className: 'bg-red-50 text-red-600' },
+  error: { icon: AlertTriangle, className: 'bg-red-50 text-red-600' },
+  site_change: { icon: PencilLine, className: 'bg-violet-50 text-violet-700' },
+  listing_change: { icon: PencilLine, className: 'bg-violet-50 text-violet-700' },
+  payment: { icon: PencilLine, className: 'bg-violet-50 text-violet-700' },
+}
+
+function timeAgo(iso: string, now: number): string {
+  const at = new Date(iso).getTime()
+  if (!Number.isFinite(at)) return ''
+  const seconds = Math.max(0, Math.round((now - at) / 1000))
+  if (seconds < 10) return 'just now'
+  if (seconds < 60) return `${seconds}s ago`
+  const minutes = Math.round(seconds / 60)
+  if (minutes < 60) return `${minutes}m ago`
+  const hours = Math.round(minutes / 60)
+  if (hours < 24) return `${hours}h ago`
+  return `${Math.round(hours / 24)}d ago`
+}
+
+function channelLabel(channel: string): string {
+  if (channel === 'whatsapp') return 'WhatsApp'
+  if (channel === 'portal') return 'Owner portal'
+  if (channel === 'admin') return 'Admin'
+  if (channel === 'web') return 'Website'
+  return ''
+}
+
+export default function ActivityFeed() {
+  const [open, setOpen] = useState(false)
+  const [paused, setPaused] = useState(false)
+  const [filter, setFilter] = useState('all')
+  const [events, setEvents] = useState<ActivityEvent[]>([])
+  const [unread, setUnread] = useState(0)
+  const [connected, setConnected] = useState(true)
+  const [now, setNow] = useState(() => Date.now())
+  const [expanded, setExpanded] = useState<number | null>(null)
+  const cursor = useRef(0)
+  const openRef = useRef(open)
+  openRef.current = open
+  const eventsRef = useRef<ActivityEvent[]>([])
+  eventsRef.current = events
+
+  const load = useCallback(async (initial: boolean) => {
+    try {
+      const after = initial ? 0 : cursor.current
+      const res = await fetch(`/api/admin/activity?after=${after}&limit=60`, { cache: 'no-store' })
+      if (!res.ok) {
+        setConnected(false)
+        return
+      }
+      const data = await res.json()
+      setConnected(true)
+      const incoming: ActivityEvent[] = Array.isArray(data?.events) ? data.events : []
+      const nextCursor = Number(data?.cursor) || cursor.current
+      cursor.current = Math.max(cursor.current, nextCursor)
+      if (incoming.length === 0) return
+      const seen = new Set(eventsRef.current.map(event => event.id))
+      const fresh = incoming.filter(event => !seen.has(event.id))
+      if (fresh.length === 0) return
+      // Only badge while the panel is closed, so the count always means
+      // "things that arrived since you last looked".
+      if (!initial && !openRef.current) setUnread(count => count + fresh.length)
+      setEvents(previous => [...fresh, ...previous].slice(0, 200))
+    } catch {
+      setConnected(false)
+    }
+  }, [])
+
+  // First page, then a slow poll. Polling stops while paused so the admin can
+  // read a run of events without the list moving under them.
+  useEffect(() => {
+    if (paused) return
+    let stopped = false
+    load(true)
+    const timer = setInterval(() => {
+      if (stopped) return
+      if (document.visibilityState === 'hidden') return
+      load(false)
+    }, 5000)
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') load(false)
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      stopped = true
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [paused, load])
+
+  // "12s ago" has to keep counting even when no new events arrive.
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 15_000)
+    return () => clearInterval(timer)
+  }, [])
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem('admin-activity-collapsed') === '1') return
+      setOpen(true)
+    } catch {
+      // Storage blocked: start open.
+      setOpen(true)
+    }
+  }, [])
+
+  function toggle() {
+    setOpen(value => {
+      const next = !value
+      if (next) setUnread(0)
+      try {
+        localStorage.setItem('admin-activity-collapsed', next ? '0' : '1')
+      } catch {
+        // Preference is not worth failing over.
+      }
+      return next
+    })
+  }
+
+  const activeKinds = useMemo(
+    () => FILTERS.find(entry => entry.id === filter)?.kinds || null,
+    [filter]
+  )
+  const visible = useMemo(
+    () => (activeKinds ? events.filter(event => activeKinds.includes(event.kind)) : events),
+    [events, activeKinds]
+  )
+
+  return (
+    <div className="fixed bottom-4 right-4 z-40 flex w-[min(23rem,calc(100vw-2rem))] flex-col items-end gap-2 print:hidden">
+      {open && (
+        <div className="w-full overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-dropdown">
+          <div className="flex items-center gap-2 border-b border-gray-100 bg-gradient-to-r from-white to-whatsapp-50/60 px-3 py-2.5">
+            <span
+              className={`h-2 w-2 shrink-0 rounded-full ${
+                paused ? 'bg-gray-300' : connected ? 'animate-pulse bg-whatsapp-500' : 'bg-amber-400'
+              }`}
+            />
+            <div className="min-w-0 flex-1">
+              <p className="text-[12px] font-bold leading-tight text-text-primary">Live activity</p>
+              <p className="truncate text-[10px] leading-tight text-text-secondary">
+                {paused
+                  ? 'Paused — the list will not move'
+                  : connected
+                    ? 'Views, searches, sign-ins and changes'
+                    : 'Reconnecting…'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPaused(value => !value)}
+              title={paused ? 'Resume live updates' : 'Pause live updates'}
+              aria-label={paused ? 'Resume live updates' : 'Pause live updates'}
+              className="rounded-md p-1 text-text-secondary hover:bg-gray-100 hover:text-text-primary"
+            >
+              {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => load(false)}
+              title="Refresh now"
+              aria-label="Refresh now"
+              className="rounded-md p-1 text-text-secondary hover:bg-gray-100 hover:text-text-primary"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={toggle}
+              title="Hide activity"
+              aria-label="Hide activity"
+              className="rounded-md p-1 text-text-secondary hover:bg-gray-100 hover:text-text-primary"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          <div className="flex flex-wrap gap-1 border-b border-gray-100 px-2.5 py-1.5">
+            {FILTERS.map(entry => (
+              <button
+                key={entry.id}
+                type="button"
+                onClick={() => setFilter(entry.id)}
+                className={`rounded-full px-2 py-0.5 text-[10px] font-semibold transition ${
+                  filter === entry.id
+                    ? 'bg-text-primary text-white'
+                    : 'bg-gray-100 text-text-secondary hover:bg-gray-200'
+                }`}
+              >
+                {entry.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="max-h-[46vh] min-h-[7rem] overflow-y-auto">
+            {visible.length === 0 ? (
+              <div className="flex flex-col items-center justify-center gap-1 px-4 py-8 text-center">
+                <Radio className="h-4 w-4 text-gray-300" />
+                <p className="text-[11px] text-text-secondary">
+                  {events.length === 0 ? 'Listening for activity…' : 'Nothing in this filter yet.'}
+                </p>
+              </div>
+            ) : (
+              <ul className="divide-y divide-gray-50">
+                {visible.map(event => {
+                  const tone = TONES[event.kind] || {
+                    icon: Activity,
+                    className: 'bg-gray-100 text-text-secondary',
+                  }
+                  const Icon = tone.icon
+                  const channel = channelLabel(event.channel)
+                  return (
+                    <li key={event.id} className="animate-[activityIn_0.35s_ease-out]">
+                      <button
+                        type="button"
+                        onClick={() => setExpanded(value => (value === event.id ? null : event.id))}
+                        className="flex w-full items-start gap-2 px-3 py-2 text-left hover:bg-surface/60"
+                      >
+                        <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg ${tone.className}`}>
+                          <Icon className="h-3 w-3" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-baseline gap-1.5">
+                            <span className="truncate text-[11.5px] font-semibold text-text-primary">
+                              {event.business_name || event.actor || 'Visitor'}
+                            </span>
+                            <span className="shrink-0 text-[9.5px] text-text-secondary">
+                              {timeAgo(event.created_at, now)}
+                            </span>
+                          </span>
+                          <span className="block truncate text-[11px] text-text-secondary">{event.summary}</span>
+                          {event.detail && expanded === event.id && (
+                            <span className="mt-1 block break-words rounded-md bg-surface px-1.5 py-1 font-mono text-[10px] text-text-secondary">
+                              {Object.entries(event.detail)
+                                .map(([key, value]) => `${key}: ${String(value)}`)
+                                .join(' · ')}
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                      {channel && (
+                        <p className="-mt-1 pb-1.5 pl-11 text-[9.5px] uppercase tracking-eyebrow text-gray-400">
+                          {channel}
+                          {event.actor ? ` · ${event.actor}` : ''}
+                        </p>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </div>
+
+          <div className="flex items-center justify-between border-t border-gray-100 px-3 py-1.5">
+            <p className="text-[9.5px] text-text-secondary">
+              {paused ? 'Paused' : 'Updating every 5s'} · {events.length} recent
+            </p>
+            <button
+              type="button"
+              onClick={toggle}
+              className="text-[9.5px] font-semibold text-whatsapp-700 hover:underline"
+            >
+              Hide
+            </button>
+          </div>
+        </div>
+      )}
+
+      <button
+        type="button"
+        onClick={toggle}
+        className="flex items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-2 shadow-card hover:shadow-card-hover"
+        aria-expanded={open}
+      >
+        <span className="relative flex h-2 w-2">
+          <span
+            className={`absolute inline-flex h-full w-full rounded-full ${
+              paused ? '' : 'animate-ping bg-whatsapp-400 opacity-60'
+            }`}
+          />
+          <span className={`relative inline-flex h-2 w-2 rounded-full ${paused ? 'bg-gray-400' : 'bg-whatsapp-500'}`} />
+        </span>
+        <span className="text-[11px] font-bold text-text-primary">Activity</span>
+        {unread > 0 && (
+          <span className="rounded-full bg-whatsapp-500 px-1.5 text-[10px] font-bold leading-4 text-white">
+            {unread > 99 ? '99+' : unread}
+          </span>
+        )}
+        {open ? (
+          <ChevronDown className="h-3.5 w-3.5 text-text-secondary" />
+        ) : (
+          <Activity className="h-3.5 w-3.5 text-text-secondary" />
+        )}
+      </button>
+    </div>
+  )
+}

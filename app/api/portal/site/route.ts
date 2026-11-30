@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { getActingPortalBusiness } from '@/lib/portal'
 import { getSupabase } from '@/lib/supabase-server'
+import { logActivity } from '@/lib/activity-log'
 import { parseSiteContent, generateSiteSections, generateSiteDesign } from '@/lib/site-content'
 import { imageLuminanceFromUrl } from '@/lib/image-luminance'
 import { contentEmpty, parseSiteSocials, parseSiteTheme, readSiteText, THEME_KEYS, SOCIAL_KEYS } from '@/lib/site-settings'
@@ -105,6 +106,16 @@ export async function POST(request: Request) {
     const slug = business.slug || business.id
     revalidatePath(`/site/${slug}`)
     revalidatePath(`/business/${slug}`)
+
+    await logActivity({
+      kind: 'site_change',
+      channel: 'portal',
+      actor: business.name,
+      businessId: business.id,
+      businessName: business.name,
+      summary: 'saved website changes',
+      detail: { fields: Object.keys(updates) },
+    })
 
     return NextResponse.json({ success: true, site_content: finalContent })
   } catch {

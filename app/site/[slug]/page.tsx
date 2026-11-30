@@ -8,6 +8,7 @@ import { buildSiteView, type ThemeProps } from '@/lib/site-view'
 import type { ComponentType } from 'react'
 
 import ClassicSiteView from '@/components/site/classic-site'
+import StatsPing from '@/components/stats-ping'
 
 export const revalidate = 3600
 export const dynamicParams = true
@@ -92,20 +93,37 @@ export default async function BusinessSitePage({ params }: { params: { slug: str
     }
     if (Theme) {
       return (
-        <Theme
-          site={site}
-          orientation={site.theme.orientation || themeEntry.meta.defaultOrientation}
-          mode="live"
-        />
+        <>
+          {/* Views of the generated site, as opposed to the directory profile. */}
+          <StatsPing
+            businessId={business.id}
+            type="site_view"
+            category={business.category?.[0]}
+            city={business.city}
+          />
+          <Theme
+            site={site}
+            orientation={site.theme.orientation || themeEntry.meta.defaultOrientation}
+            mode="live"
+          />
+        </>
       )
     }
   }
 
   return (
-    <ClassicSiteView
-      business={business}
-      itemList={itemList}
-      testimonials={testimonials}
-    />
+    <>
+      <StatsPing
+        businessId={business.id}
+        type="site_view"
+        category={business.category?.[0]}
+        city={business.city}
+      />
+      <ClassicSiteView
+        business={business}
+        itemList={itemList}
+        testimonials={testimonials}
+      />
+    </>
   )
 }

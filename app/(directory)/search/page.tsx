@@ -1,6 +1,8 @@
 import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { headers } from 'next/headers'
+import { logActivity } from '@/lib/activity-log'
 import { getSupabase } from '@/lib/supabase-server'
 import { BUSINESS_CARD_COLUMNS } from '@/lib/business-select'
 import BusinessCard from '@/components/business-card'
@@ -287,6 +289,29 @@ export default async function SearchPage({
   const page = Math.max(Number.parseInt(searchParams.page || '1', 10) || 1, 1)
   const category = searchParams.category || ''
   const availability = searchParams.availability || ''
+
+  // Live activity: what buyers actually type into directory search. Only the
+  // first page of a real visit — pagination and crawlers would swamp the feed.
+  if (q.trim() && page === 1) {
+    try {
+      const ua = headers().get('user-agent') || ''
+      if (!/bot|crawl|spider|slurp|preview|headless/i.test(ua)) {
+        await logActivity({
+          kind: 'search_web',
+          channel: 'web',
+          actor: 'Buyer',
+          summary: `searched \u201c${q.trim().slice(0, 80)}\u201d`,
+          detail: {
+            query: q.trim().slice(0, 200),
+            mode,
+            ...(category ? { category } : {}),
+          },
+        })
+      }
+    } catch {
+      // The feed must never block a search.
+    }
+  }
 
   const modeHref = (next: 'all' | 'products' | 'services') => {
     const params = new URLSearchParams()

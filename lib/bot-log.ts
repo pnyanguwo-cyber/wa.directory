@@ -1,4 +1,5 @@
 import { getSupabase } from './supabase-server'
+import { logActivity } from './activity-log'
 
 // ── S16 logging engines ──────────────────────────────────────────────────
 // bot_messages: word-for-word bot conversation transcripts (60-day trim
@@ -30,6 +31,14 @@ export async function logBotSearch(phone: string, term: string, city: string | n
   } catch {
     // best-effort
   }
+  // Mirror onto the admin's live feed: WhatsApp demand as it happens.
+  logActivity({
+    kind: 'search_whatsapp',
+    channel: 'whatsapp',
+    actor: phone ? `+${phone}` : 'WhatsApp user',
+    summary: `searched \u201c${(term || '').slice(0, 80)}\u201d${city ? ` in ${city}` : ''}`,
+    detail: { query: (term || '').slice(0, 200), city: city || '' },
+  }).catch(() => {})
 }
 
 export async function pruneBotMessages() {

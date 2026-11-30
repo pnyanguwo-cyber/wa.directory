@@ -5,6 +5,7 @@ import { CEREMONY_IDLE_HOURS, listNeedQuotes, fmtHarare } from '@/lib/needs'
 import { logBotMessage, pruneBotMessages } from '@/lib/bot-log'
 import { sweepStaleOrders } from '@/lib/orders'
 import { releaseDueCasts } from '@/lib/casts'
+import { pruneActivity } from '@/lib/activity-log'
 
 function authorized(request: Request): boolean {
   if (request.headers.get('x-vercel-cron') === '1') return true
@@ -124,6 +125,8 @@ export async function GET(request: Request) {
 
   // ── Transcript hygiene (60-day trim) ───────────────────────────────────
   await pruneBotMessages()
+  // The activity feed is an "is it alive right now" view, not an archive.
+  const activityPruned = await pruneActivity()
 
   return NextResponse.json({
     status: 'ok',
@@ -132,5 +135,6 @@ export async function GET(request: Request) {
     dealAsks,
     ordersSwept,
     castsAdvanced,
+    activityPruned,
   })
 }

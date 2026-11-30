@@ -9,6 +9,7 @@ export type StatsEventType =
   | 'bot_chat_open'
   | 'share_bot'
   | 'share_web'
+  | 'site_view'
 
 export const STAT_EVENT_LABELS: Record<StatsEventType, string> = {
   profile_view: 'Profile views',
@@ -21,6 +22,7 @@ export const STAT_EVENT_LABELS: Record<StatsEventType, string> = {
   bot_chat_open: 'Bot chat opens',
   share_bot: 'Bot shares',
   share_web: 'Web shares',
+  site_view: 'Website views',
 }
 
 export const STAT_EVENT_COLORS: Record<string, string> = {
@@ -34,6 +36,7 @@ export const STAT_EVENT_COLORS: Record<string, string> = {
   share_web: '#2a9d8f',
   share_bot: '#e9c46a',
   click_call: '#6d6875',
+  site_view: '#128c7e',
 }
 
 export function getEventLabel(type: string): string {

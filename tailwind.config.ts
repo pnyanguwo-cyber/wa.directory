@@ -59,6 +59,7 @@ const config: Config = {
         'pulse-slow': 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
         shimmer: 'shimmer 1.5s infinite',
         'float-slow': 'floatSlow 4s ease-in-out infinite',
+        activityIn: 'activityIn 0.35s ease-out',
       },
       keyframes: {
         shimmer: {
@@ -68,6 +69,11 @@ const config: Config = {
         floatSlow: {
           '0%, 100%': { transform: 'translateY(0)' },
           '50%': { transform: 'translateY(-6px)' },
+        },
+        // New rows in the admin activity feed slide in rather than popping.
+        activityIn: {
+          '0%': { opacity: '0', transform: 'translateY(-6px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
         },
       },
     },

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getSupabase } from '@/lib/supabase-server'
 import { toFullPhone, normalizeVoicePhone } from '@/lib/phone'
 import { slugify, dedupeCategories } from '@/lib/utils'
+import { logActivity } from '@/lib/activity-log'
 
 export const dynamic = 'force-dynamic'
 
@@ -89,6 +90,15 @@ export async function POST(request: Request) {
     if (updateError) {
       return NextResponse.json({ error: updateError.message }, { status: 500 })
     }
+
+    await logActivity({
+      kind: 'listing_change',
+      channel: 'web',
+      actor: String(name).trim(),
+      businessId: String(existing.id),
+      businessName: String(name).trim(),
+      summary: 'edited their listing details',
+    })
 
     return NextResponse.json({ success: true })
   } catch {

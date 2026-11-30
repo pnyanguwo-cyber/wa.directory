@@ -28,6 +28,7 @@ import AdminSettings from '@/components/admin/admin-settings'
 import AdminHelp from '@/components/admin/admin-help'
 import AdminAiUsage from '@/components/admin/admin-ai-usage'
 import AdminAiControls from '@/components/admin/admin-ai-controls'
+import ActivityFeed from '@/components/admin/activity-feed'
 import AnalyticsPanel from '@/components/portal/analytics-view'
 import Splash from '@/components/splash'
 import { isChatMuted, playChatChime, unlockChatAudio } from '@/lib/chat-notify'
@@ -422,6 +423,8 @@ export default function AdminPage() {
         {tab === 'contests' && <AdminNameContests />}
         {tab === 'help' && <AdminHelp onGo={id => goToTab(readTab(id))} />}
       </PortalShell>
+      {/* Floats over every admin screen, including the full-bleed chats view. */}
+      <ActivityFeed />
     </>
   )
 }

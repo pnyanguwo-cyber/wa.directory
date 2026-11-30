@@ -5,6 +5,7 @@ import { adminGuard } from '@/lib/admin-auth'
 import { dedupeCategories } from '@/lib/utils'
 import { logAdminAction } from '@/lib/verification-log'
 import { actingAdminPhone } from '@/lib/admin-actor'
+import { logActivity } from '@/lib/activity-log'
 
 // Readable field names for the audit line ("website: — → https://…").
 const FIELD_LABELS: Record<string, string> = {
@@ -142,6 +143,16 @@ export async function POST(request: Request) {
         businessName: String(name).trim(),
         detail: changes.join(' · ').slice(0, 1800),
         actorPhone: actingAdminPhone(),
+      })
+      const admin = actingAdminPhone()
+      await logActivity({
+        kind: 'listing_change',
+        channel: 'admin',
+        actor: admin ? `+${admin}` : 'Admin',
+        businessId: String(id),
+        businessName: String(name).trim(),
+        summary: `listing edited: ${changes.slice(0, 3).join(', ')}`,
+        detail: { changes: changes.join(' · ').slice(0, 1000) },
       })
     }
 
