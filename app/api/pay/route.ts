@@ -6,7 +6,7 @@ import { initiateEcoCashPayment, paynowConfigured } from '@/lib/paynow'
 import { logPaymentEvent } from '@/lib/payment-events'
 import { sendWhatsAppMessage } from '@/lib/whatsapp'
 import { PLAN_CONFIG, PERSONAL_PLAN_CONFIG } from '@/types'
-import { getPricing } from '@/lib/pricing'
+import { getPricing, pricingEnabled } from '@/lib/pricing'
 import type { PlanType } from '@/types'
 
 export const dynamic = 'force-dynamic'
@@ -37,6 +37,15 @@ export async function POST(request: Request) {
 
     if (!business_id || !payer_phone) {
       return NextResponse.json({ error: 'Business ID and payer phone are required' }, { status: 400 })
+    }
+
+    // Admin → Settings can switch charging off: the directory then runs free
+    // and no EcoCash prompt may start from any surface.
+    if (!(await pricingEnabled())) {
+      return NextResponse.json(
+        { error: 'Listing is free at the moment — no payment is needed.', free: true },
+        { status: 409 }
+      )
     }
 
     // Personal contacts ride the same plan keys/durations at the half-price

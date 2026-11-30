@@ -21,7 +21,7 @@ import {
 } from '@/lib/bot-registration'
 import { startTrialForBusiness, isTrialEligible } from '@/lib/trial-helpers'
 import { PLAN_CONFIG, formatUsd, TRIAL_PLAN_LABEL, type PlanType } from '@/types'
-import { getPricing } from '@/lib/pricing'
+import { getPricing, pricingEnabled } from '@/lib/pricing'
 import { logOnboarding, maskPhone } from '@/lib/onboarding-log'
 import { formatHarareDate, getHarareStartOfDay } from '@/lib/date-utils'
 import {
@@ -873,6 +873,17 @@ async function handleEcoCashNumber(phone: string, text: string, context: any) {
     await sendWhatsAppMessage(phone, '❌ Session error: no package selected. Please start over.')
     await setConversationState(phone, 'APPROVED_AWAITING_PACKAGE', context)
     await sendPackageSelectionList(phone, context)
+    return
+  }
+
+  // Charging can be switched off in Admin → Settings; the directory is free
+  // then, so never open an EcoCash prompt.
+  if (!(await pricingEnabled())) {
+    await sendWhatsAppMessage(
+      phone,
+      '💚 *Listing is free right now* — there is no payment to make.\n\n' +
+        'Our team will continue with your listing. Type *help* if you need anything.'
+    )
     return
   }
 

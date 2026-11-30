@@ -16,11 +16,11 @@ import AdminHarvest from '@/components/admin/admin-harvest'
 import AdminStats from '@/components/admin/admin-stats'
 import AdminRankings from '@/components/admin/admin-rankings'
 import AdminSubscriptions from '@/components/admin/admin-subscriptions'
-import AdminPricing from '@/components/admin/admin-pricing'
 import AdminAccounts from '@/components/admin/admin-accounts'
 import AdminNameContests from '@/components/admin/admin-name-contests'
 import AdminPaymentEvents from '@/components/admin/admin-payment-events'
 import AdminOrganizations from '@/components/admin/admin-organizations'
+import AdminTeam from '@/components/admin/admin-team'
 import AdminNeeds from '@/components/admin/admin-needs'
 import AdminTranscripts from '@/components/admin/admin-transcripts'
 import AdminSupport from '@/components/admin/admin-support'
@@ -47,9 +47,9 @@ type Tab =
   | 'rankings'
   | 'payments'
   | 'subscriptions'
-  | 'pricing'
   | 'accounts'
   | 'organizations'
+  | 'team'
   | 'contests'
   | 'chats'
   | 'harvest'
@@ -102,7 +102,6 @@ const NAV: ShellNavGroup[] = [
     items: [
       { id: 'payments', label: 'Payment Events', icon: 'payments' },
       { id: 'subscriptions', label: 'Subscriptions', icon: 'subscriptions' },
-      { id: 'pricing', label: 'Pricing', icon: 'payments' },
     ],
   },
   {
@@ -111,6 +110,7 @@ const NAV: ShellNavGroup[] = [
     defaultOpen: true,
     items: [
       { id: 'accounts', label: 'Accounts', icon: 'accounts' },
+      { id: 'team', label: 'Team Contributions', icon: 'analytics' },
       { id: 'organizations', label: 'Organizations', icon: 'organizations' },
       { id: 'contests', label: 'Name Contests', icon: 'contests' },
       { id: 'needs', label: 'Needs & Digest', icon: 'needs' },
@@ -144,9 +144,9 @@ const TAB_IDS: Tab[] = [
   'rankings',
   'payments',
   'subscriptions',
-  'pricing',
   'accounts',
   'organizations',
+  'team',
   'contests',
   'chats',
   'harvest',
@@ -433,8 +433,8 @@ export default function AdminPage() {
         {tab === 'rankings' && <AdminRankings />}
         {tab === 'payments' && <AdminPaymentEvents />}
         {tab === 'subscriptions' && <AdminSubscriptions />}
-        {tab === 'pricing' && <AdminPricing />}
         {tab === 'accounts' && <AdminAccounts />}
+        {tab === 'team' && <AdminTeam />}
         {tab === 'organizations' && <AdminOrganizations />}
         {tab === 'categories' && <AdminCategories />}
         {tab === 'areas' && <AdminAreas />}

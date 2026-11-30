@@ -8,6 +8,8 @@ import { generateSiteContent } from '@/lib/site-generation'
 import { SITE_URL } from '@/lib/site-url'
 import { slugify, dedupeCategories } from '@/lib/utils'
 import { setConversationState } from '@/lib/bot-state'
+import { selfRegistrationMessage } from '@/lib/registration-messages'
+import { getRegistrationRouting } from '@/lib/registration-routing'
 
 // Yellow Pages (special public-service) categories get a priority admin alert
 // so councils/police/fire listings are verified fast.
@@ -249,29 +251,32 @@ export async function createListing(body: Partial<ListingInput>): Promise<Listin
   const payLink = `${siteUrl}/pay`
   const notify = body.notify !== false
 
-  if (notify) {
-    if (isYellowPages && process.env.ADMIN_WHATSAPP) {
-      const { sendWhatsAppMessage } = await import('@/lib/whatsapp')
-      sendWhatsAppMessage(
-        process.env.ADMIN_WHATSAPP,
-        [
-          '🚨 *YELLOW PAGES SUBMISSION: VERIFY FAST*',
-          '',
-          'A public-service listing was just submitted and needs priority verification.',
-          '',
-          `Name: ${name.trim()}`,
-          `Category: ${cleanCategories.join(', ')}`,
-          `Location: ${location}`,
-          `Phone: ${fullPhone}`,
-          '',
-          `Profile: ${siteUrl}/business/${inserted.slug || inserted.id}`,
-          `Review: ${siteUrl}/admin`,
-          '',
-          'Verify ASAP so it appears in the Emergency & Essential Services strip and /yellow-pages.',
-        ].join('\n')
-      ).catch(() => {})
-    }
+  // Public-service listings are time sensitive, so the priority admin alert
+  // goes out even when the owner confirmation is suppressed (bot path sends
+  // its own copy to the person in the chat).
+  if (isYellowPages && process.env.ADMIN_WHATSAPP) {
+    const { sendWhatsAppMessage } = await import('@/lib/whatsapp')
+    sendWhatsAppMessage(
+      process.env.ADMIN_WHATSAPP,
+      [
+        '🚨 *YELLOW PAGES SUBMISSION: VERIFY FAST*',
+        '',
+        'A public-service listing was just submitted and needs priority verification.',
+        '',
+        `Name: ${name.trim()}`,
+        `Category: ${cleanCategories.join(', ')}`,
+        `Location: ${location}`,
+        `Phone: ${fullPhone}`,
+        '',
+        `Profile: ${siteUrl}/business/${inserted.slug || inserted.id}`,
+        `Review: ${siteUrl}/admin`,
+        '',
+        'Verify ASAP so it appears in the Emergency & Essential Services strip and /yellow-pages.',
+      ].join('\n')
+    ).catch(() => {})
+  }
 
+  if (notify) {
     const { sendWhatsAppMessage, sendWhatsAppTemplate } = await import('@/lib/whatsapp')
 
     // Set conversation state for onboarding flow (unless Yellow Pages which is auto-approved)
@@ -308,25 +313,16 @@ export async function createListing(body: Partial<ListingInput>): Promise<Listin
         ).catch(() => {})
       }
     } else {
-      // Standard onboarding flow - awaiting admin review
-      sendWhatsAppMessage(
-        fullPhone,
-        [
-          `✅ *LISTING SUBMITTED: ${name.trim()}*`,
-          '',
-          `Business ID: ${businessId}`,
-          `Username: @${normalizedUsername}`,
-          '',
-          `Status: ⏳ *Awaiting Admin Review*`,
-          '',
-          'Our team will review your listing within 24 hours.',
-          'Once approved, you\'ll receive a message to select a subscription plan',
-          'and complete payment via EcoCash.',
-          '',
-          'Edit your listing anytime with your private link:',
-          editLink,
-        ].join('\n')
-      ).catch(() => {})
+      // Self-registration confirmation. No EcoCash or subscription step: the
+      // listing is free, and approval unlocks the website, portal and product
+      // photo uploads. Settings → Registration messages can switch this off.
+      const routing = await getRegistrationRouting()
+      if (routing.confirmSelfRegistration) {
+        sendWhatsAppMessage(
+          fullPhone,
+          selfRegistrationMessage({ name: name.trim(), businessId, username: normalizedUsername })
+        ).catch(() => {})
+      }
     }
   }
 

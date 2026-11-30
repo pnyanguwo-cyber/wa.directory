@@ -14,6 +14,7 @@ const PLAN_LABELS: Record<string, string> = {
 export default function AdminPricing() {
   const router = useRouter()
   const [pricing, setPricing] = useState<PricingConfig | null>(null)
+  const [enabled, setEnabled] = useState(true)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -29,7 +30,13 @@ export default function AdminPricing() {
       return
     }
     setPricing(data.pricing)
+    setEnabled(data?.enabled !== false)
     setLoading(false)
+  }
+
+  function setEnabledLocal(next: boolean) {
+    setEnabled(next)
+    setMessage('')
   }
 
   async function save(e: React.FormEvent) {
@@ -39,7 +46,7 @@ export default function AdminPricing() {
     setMessage('')
     const { ok, data } = await adminFetch('/api/admin/pricing', {
       method: 'PATCH',
-      body: JSON.stringify({ pricing }),
+      body: JSON.stringify({ pricing, enabled }),
     })
     setBusy(false)
     if (!ok) {
@@ -47,7 +54,12 @@ export default function AdminPricing() {
       return
     }
     setPricing(data.pricing)
-    setMessage('Pricing saved. Paynow will use the new amounts immediately.')
+    setEnabled(data?.enabled !== false)
+    setMessage(
+      enabled
+        ? 'Saved. EcoCash prompts use the new amounts immediately.'
+        : 'Saved. Charging is OFF — listing is free and no EcoCash prompt will start.'
+    )
   }
 
   function setBusiness(plan: string, value: string) {
@@ -69,9 +81,27 @@ export default function AdminPricing() {
 
   return (
     <div className="space-y-6">
-      <AdminSectionHeader title="Pricing" subtitle="Edit Paynow charges. Changes take effect immediately for new payments." />
+      <AdminSectionHeader title="Pricing & activation" subtitle="Switch charging on or off and edit Paynow amounts. Changes take effect immediately for new payments." />
       {message && <p className="text-xs text-whatsapp-700 bg-whatsapp-50 border border-whatsapp-200 rounded-xl px-4 py-2.5">{message}</p>}
       <form onSubmit={save} className="neo-card p-4 space-y-5">
+        <div className="flex items-start justify-between gap-3 rounded-xl border border-gray-200/80 bg-gray-50 p-3">
+          <div>
+            <h3 className="text-sm font-bold text-text-primary">Listing charges</h3>
+            <p className="text-xs text-text-secondary mt-1">
+              {enabled
+                ? 'ON — approved owners are asked to pay a plan before their listing goes live. Amounts below apply to new payments.'
+                : 'OFF — the directory runs free. Amounts are kept for later, but no EcoCash prompt starts from the website or the bot.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setEnabledLocal(!enabled)}
+            aria-pressed={enabled}
+            className={`shrink-0 h-8 px-3 rounded-xl text-xs font-bold ${enabled ? 'bg-whatsapp-500 text-white' : 'bg-gray-200 text-text-secondary'}`}
+          >
+            {enabled ? 'ACTIVE' : 'FREE'}
+          </button>
+        </div>
         <div>
           <h3 className="text-sm font-bold text-text-primary mb-2">Business listings</h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

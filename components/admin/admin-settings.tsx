@@ -2,6 +2,21 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { AdminSectionHeader, adminFetch } from './shared'
+import AdminPricing from './admin-pricing'
+
+type Routing = {
+  forwardTo: string[]
+  forwardOnAdminAdd: boolean
+  confirmSelfRegistration: boolean
+  agentReceipt: boolean
+}
+
+const DEFAULT_ROUTING: Routing = {
+  forwardTo: [],
+  forwardOnAdminAdd: true,
+  confirmSelfRegistration: true,
+  agentReceipt: true,
+}
 
 export default function AdminSettings() {
   const [enabled, setEnabled] = useState(false)
@@ -15,9 +30,15 @@ export default function AdminSettings() {
   const [chEnv, setChEnv] = useState('')
   const [chInput, setChInput] = useState('')
   const [chMsg, setChMsg] = useState('')
+  const [activityPublic, setActivityPublic] = useState(false)
+  const [activityMsg, setActivityMsg] = useState('')
   const [websiteEnabled, setWebsiteEnabled] = useState(true)
   const [websitePitch, setWebsitePitch] = useState('')
   const [websiteMsg, setWebsiteMsg] = useState('')
+  const [routing, setRouting] = useState<Routing>(DEFAULT_ROUTING)
+  const [newForward, setNewForward] = useState('')
+  const [routingMsg, setRoutingMsg] = useState('')
+  const [routingBusy, setRoutingBusy] = useState(false)
   const [launchAt, setLaunchAt] = useState<string | null>(null)
   const [launchMsg, setLaunchMsg] = useState('')
   const [launchConfirm, setLaunchConfirm] = useState(false)
@@ -39,8 +60,15 @@ export default function AdminSettings() {
     setAllowlist(Array.isArray(data?.allowlist) ? data.allowlist : [])
     setChOverride(data?.channelLink?.override || '')
     setChEnv(data?.channelLink?.env || '')
+    setActivityPublic(data?.activityFeedPublic === true)
     setWebsiteEnabled(data?.websiteReply?.enabled !== false)
     setWebsitePitch(data?.websiteReply?.pitch || '')
+    setRouting({
+      forwardTo: Array.isArray(data?.registrationRouting?.forwardTo) ? data.registrationRouting.forwardTo : [],
+      forwardOnAdminAdd: data?.registrationRouting?.forwardOnAdminAdd !== false,
+      confirmSelfRegistration: data?.registrationRouting?.confirmSelfRegistration !== false,
+      agentReceipt: data?.registrationRouting?.agentReceipt !== false,
+    })
     setLaunchAt(data?.launchAt || null)
     setCountAt(data?.countAt || null)
     setLoading(false)
@@ -91,6 +119,24 @@ export default function AdminSettings() {
     load()
   }
 
+  async function saveActivityFeed(nextEnabled: boolean) {
+    setActivityMsg('')
+    const { ok, data } = await adminFetch('/api/admin/bot-settings', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'activity_feed_public_set', enabled: nextEnabled }),
+    })
+    if (!ok) {
+      setActivityMsg(`Failed: ${data?.error || 'unknown'}`)
+      return
+    }
+    setActivityPublic(nextEnabled)
+    setActivityMsg(
+      nextEnabled
+        ? 'Saved — the live activity feed now shows to every visitor.'
+        : 'Saved — the live activity feed is admin-only again.'
+    )
+  }
+
   async function saveWebsiteReply(nextEnabled: boolean) {
     setWebsiteMsg('')
     const { ok, data } = await adminFetch('/api/admin/bot-settings', {
@@ -108,6 +154,53 @@ export default function AdminSettings() {
         : 'Saved — website requests fall back to a normal search.'
     )
     load()
+  }
+
+  async function saveRouting(next: Routing = routing) {
+    setRoutingBusy(true)
+    setRoutingMsg('')
+    const { ok, data } = await adminFetch('/api/admin/bot-settings', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'registration_routing_set', ...next }),
+    })
+    setRoutingBusy(false)
+    if (!ok) {
+      setRoutingMsg(`Failed: ${data?.error || 'unknown'}`)
+      return
+    }
+    const saved = data?.registrationRouting
+    if (saved) {
+      setRouting({
+        forwardTo: Array.isArray(saved.forwardTo) ? saved.forwardTo : [],
+        forwardOnAdminAdd: saved.forwardOnAdminAdd !== false,
+        confirmSelfRegistration: saved.confirmSelfRegistration !== false,
+        agentReceipt: saved.agentReceipt !== false,
+      })
+    }
+    setRoutingMsg('Saved — new registrations follow these rules.')
+  }
+
+  function addForwardNumber() {
+    const digits = newForward.replace(/\D/g, '')
+    if (digits.length < 10) {
+      setRoutingMsg('Use a full number, e.g. 2637…')
+      return
+    }
+    if (routing.forwardTo.includes(digits)) {
+      setRoutingMsg('That number is already on the list.')
+      return
+    }
+    setNewForward('')
+    setRoutingMsg('')
+    saveRouting({ ...routing, forwardTo: [...routing.forwardTo, digits] })
+  }
+
+  function removeForwardNumber(number: string) {
+    saveRouting({ ...routing, forwardTo: routing.forwardTo.filter(n => n !== number) })
+  }
+
+  function toggleRouting(key: 'forwardOnAdminAdd' | 'confirmSelfRegistration' | 'agentReceipt') {
+    saveRouting({ ...routing, [key]: !routing[key] })
   }
 
   async function launchAction(action: 'launch_reset' | 'launch_clear') {
@@ -161,6 +254,31 @@ export default function AdminSettings() {
       <AdminSectionHeader title="Bot Settings" subtitle="Feature switches live here; dormant ones stay off until you flip them" />
 
       {loading && <p className="text-sm text-text-secondary">Loading…</p>}
+
+      {!loading && (
+        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold text-text-primary">📡 Live activity feed</h3>
+              <p className="text-xs text-text-secondary mt-1">
+                By default the floating activity feed only appears to a signed-in admin, on any page. Turn this
+                ON to publish it to every visitor — visits, clicks, shares and reviews only. Searches, chat
+                messages and sign-ins stay private either way.
+              </p>
+            </div>
+            <button
+              onClick={() => saveActivityFeed(!activityPublic)}
+              aria-pressed={activityPublic}
+              className={`shrink-0 h-8 px-3 rounded-xl text-xs font-bold ${
+                activityPublic ? 'bg-whatsapp-500 text-white' : 'bg-gray-100 text-text-secondary'
+              }`}
+            >
+              {activityPublic ? 'PUBLIC' : 'ADMIN ONLY'}
+            </button>
+          </div>
+          {activityMsg && <p className="text-xs font-semibold text-whatsapp-700">{activityMsg}</p>}
+        </div>
+      )}
 
       {!loading && (
         <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3">
@@ -437,14 +555,108 @@ export default function AdminSettings() {
         </div>
       )}
 
+      {!loading && (
+        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3">
+          <div>
+            <h3 className="text-sm font-bold text-text-primary">📨 Registration messages &amp; forwarding</h3>
+            <p className="text-xs text-text-secondary mt-1">
+              Nothing is charged for a listing, so every registration message is about the website link, the
+              portal link and shop photos. This decides who gets what and when.
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-gray-200/80 p-3 space-y-2">
+            <p className="text-xs font-semibold text-text-primary">
+              Admin / agent registrations go to these numbers for forwarding
+            </p>
+            <p className="text-xs text-text-secondary">
+              {routing.forwardTo.length === 0
+                ? 'Empty — every admin number (owner line + bot admins) receives the owner message.'
+                : 'The owner message is sent to these numbers only. The agent is told it went to admin.'}
+            </p>
+            <ul className="space-y-1.5">
+              {routing.forwardTo.map(number => (
+                <li key={number} className="flex items-center justify-between text-sm">
+                  <span className="font-medium text-text-primary">+{number}</span>
+                  <button
+                    onClick={() => removeForwardNumber(number)}
+                    className="text-xs font-semibold text-text-secondary hover:text-red-600"
+                  >
+                    Remove
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                value={newForward}
+                onChange={e => setNewForward(e.target.value)}
+                placeholder="2637… (full number)"
+                inputMode="numeric"
+                className="flex-1 h-10 px-3 rounded-xl border border-gray-200 bg-white text-sm outline-none focus:border-whatsapp-400"
+              />
+              <button
+                onClick={addForwardNumber}
+                disabled={!newForward.trim() || routingBusy}
+                className="h-10 px-4 rounded-xl bg-whatsapp-500 text-white text-xs font-bold disabled:opacity-50"
+              >
+                Add number
+              </button>
+            </div>
+          </div>
+
+          {([
+            {
+              key: 'forwardOnAdminAdd' as const,
+              title: 'Admin/agent registration → send to admin for forwarding',
+              hint: 'ON: the owner message lands on the admin numbers and the admin forwards it to the owner. OFF: the owner is messaged directly with their setup links.',
+            },
+            {
+              key: 'agentReceipt' as const,
+              title: 'Tell the agent it was sent to admin',
+              hint: 'The agent gets only “the message has been sent to admin for forwarding” — never the owner\'s number.',
+            },
+            {
+              key: 'confirmSelfRegistration' as const,
+              title: 'Owner registered themselves → confirm straight away',
+              hint: 'ON: the “submitted for review” message is sent as soon as they submit, with the website and portal links promised after approval.',
+            },
+          ]).map(row => (
+            <div key={row.key} className="flex items-start justify-between gap-3 rounded-xl border border-gray-200/80 p-3">
+              <div>
+                <p className="text-xs font-semibold text-text-primary">{row.title}</p>
+                <p className="text-xs text-text-secondary mt-1">{row.hint}</p>
+              </div>
+              <button
+                onClick={() => toggleRouting(row.key)}
+                aria-pressed={routing[row.key]}
+                disabled={routingBusy}
+                className={`shrink-0 h-8 px-3 rounded-xl text-xs font-bold disabled:opacity-60 ${
+                  routing[row.key] ? 'bg-whatsapp-500 text-white' : 'bg-gray-100 text-text-secondary'
+                }`}
+              >
+                {routing[row.key] ? 'ON' : 'OFF'}
+              </button>
+            </div>
+          ))}
+          {routingMsg && <p className="text-xs font-semibold text-whatsapp-700">{routingMsg}</p>}
+        </div>
+      )}
+
       <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-2">
         <h3 className="text-sm font-bold text-text-primary">Environment</h3>
         <p className="text-xs text-text-secondary">
           ADMIN_WHATSAPP (digest commands + instant need copies): <b>{adminSet ? 'set ✅' : 'not set — add it to the deployment env'}</b>
         </p>
         <p className="text-xs text-text-secondary">
-          WHATSAPP_BOT_NUMBER (wa.me deep links on channel posts): check .env — quoted posts show a placeholder when missing.
+          WHATSAPP_BOT_NUMBER (wa.me deep links on channel posts and the bot line in owner messages): check .env — quoted posts show a placeholder when missing.
         </p>
+      </div>
+
+      {/* Prices and the on/off switch for charging live here, with the other
+          portal settings, instead of a separate Revenue screen. */}
+      <div className="pt-2">
+        <AdminPricing />
       </div>
     </div>
   )

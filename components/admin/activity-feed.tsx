@@ -114,7 +114,10 @@ function channelLabel(channel: string): string {
   return ''
 }
 
+type FeedMode = 'admin' | 'public' | 'off'
+
 const UI_COOKIE = 'admin_ui'
+const PUBLIC_CACHE = 'activity-feed-public'
 
 // Cheap, request-free check: the admin login sets a readable `admin_ui` cookie
 // that carries no authority. Without it (and away from /admin) the feed never
@@ -147,8 +150,9 @@ function forgetAdminFlag() {
 }
 
 export default function ActivityFeed() {
-  // null = deciding, false = not an admin, true = show and poll.
-  const [enabled, setEnabled] = useState<boolean | null>(null)
+  // null = still deciding. 'admin' polls the guarded endpoint, 'public' polls
+  // the published one, 'off' renders nothing at all.
+  const [mode, setMode] = useState<FeedMode | null>(null)
   const [open, setOpen] = useState(false)
   const [paused, setPaused] = useState(false)
   const [filter, setFilter] = useState('all')
@@ -165,20 +169,25 @@ export default function ActivityFeed() {
   eventsRef.current = events
 
   const load = useCallback(async (initial: boolean) => {
+    if (!mode || mode === 'off') return
     try {
       const after = initial ? 0 : cursor.current
-      const res = await fetch(`/api/admin/activity?after=${after}&limit=60`, { cache: 'no-store' })
-      if (res.status === 401) {
-        // Signed out (or the session expired): stop polling everywhere.
-        setEnabled(false)
-        forgetAdminFlag()
+      const endpoint = mode === 'public' ? '/api/activity/public' : '/api/admin/activity'
+      const res = await fetch(`${endpoint}?after=${after}&limit=${mode === 'public' ? 30 : 60}`, {
+        cache: 'no-store',
+      })
+      if (res.status === 401 || res.status === 404) {
+        // Signed out, the session expired, or an admin just unpublished the
+        // feed. Stop polling and disappear without a trace.
+        if (mode === 'admin') forgetAdminFlag()
+        setMode('off')
         return
       }
       if (!res.ok) {
         setConnected(false)
         return
       }
-      rememberAdminFlag()
+      if (mode === 'admin') rememberAdminFlag()
       const data = await res.json()
       setConnected(true)
       const incoming: ActivityEvent[] = Array.isArray(data?.events) ? data.events : []
@@ -195,28 +204,64 @@ export default function ActivityFeed() {
     } catch {
       setConnected(false)
     }
-  }, [])
+  }, [mode])
 
-  // Decide whether this browser is an admin before doing any network work.
+  // Decide whether this browser may see the feed at all before doing any
+  // network work. A signed-in admin always can. Everyone else is asked once
+  // per tab session whether an admin has published the feed — no event data
+  // ever moves until that answer is yes.
   useEffect(() => {
     if (adminFlagPresent() || window.location.pathname.startsWith('/admin')) {
-      setEnabled(true)
+      // /admin is behind middleware that redirects anyone without a session.
+      setMode('admin')
       return
     }
-    setEnabled(false)
+    let stopped = false
+    try {
+      const cached = sessionStorage.getItem(PUBLIC_CACHE)
+      if (cached === 'on') {
+        setMode('public')
+        return
+      }
+      if (cached === 'off') {
+        setMode('off')
+        return
+      }
+    } catch {
+      // Storage blocked: fall through to the one-time probe.
+    }
+    fetch('/api/activity/public?probe=1', { cache: 'no-store' })
+      .then(res => {
+        if (stopped) return
+        const on = res.ok
+        try {
+          sessionStorage.setItem(PUBLIC_CACHE, on ? 'on' : 'off')
+        } catch {
+          // Private mode: decide per page view instead.
+        }
+        setMode(on ? 'public' : 'off')
+      })
+      .catch(() => {
+        if (!stopped) setMode('off')
+      })
+    return () => {
+      stopped = true
+    }
   }, [])
 
   // First page, then a slow poll. Polling stops while paused so the admin can
   // read a run of events without the list moving under them.
   useEffect(() => {
-    if (enabled !== true || paused) return
+    if (!mode || mode === 'off' || paused) return
     let stopped = false
     load(true)
+    // Admins get near-real-time; public browsers are kinder to the database.
+    const interval = mode === 'public' ? 10_000 : 3000
     const timer = setInterval(() => {
       if (stopped) return
       if (document.visibilityState === 'hidden') return
       load(false)
-    }, 3000)
+    }, interval)
     const onVisible = () => {
       if (document.visibilityState === 'visible') load(false)
     }
@@ -226,7 +271,7 @@ export default function ActivityFeed() {
       clearInterval(timer)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [enabled, paused, load])
+  }, [mode, paused, load])
 
   // "12s ago" has to keep counting even when no new events arrive.
   useEffect(() => {
@@ -235,7 +280,13 @@ export default function ActivityFeed() {
   }, [])
 
   useEffect(() => {
-    if (enabled !== true) return
+    if (!mode || mode === 'off') return
+    // Admins keep their last choice; public visitors get just the small pill
+    // so the feed never covers the page they came to read.
+    if (mode === 'public') {
+      setOpen(false)
+      return
+    }
     try {
       if (localStorage.getItem('admin-activity-collapsed') === '1') return
       setOpen(true)
@@ -243,7 +294,7 @@ export default function ActivityFeed() {
       // Storage blocked: start open.
       setOpen(true)
     }
-  }, [enabled])
+  }, [mode])
 
   async function refreshNow() {
     setRefreshing(true)
@@ -258,10 +309,12 @@ export default function ActivityFeed() {
     setOpen(value => {
       const next = !value
       if (next) setUnread(0)
-      try {
-        localStorage.setItem('admin-activity-collapsed', next ? '0' : '1')
-      } catch {
-        // Preference is not worth failing over.
+      if (mode === 'admin') {
+        try {
+          localStorage.setItem('admin-activity-collapsed', next ? '0' : '1')
+        } catch {
+          // Preference is not worth failing over.
+        }
       }
       return next
     })
@@ -276,7 +329,7 @@ export default function ActivityFeed() {
     [events, activeKinds]
   )
 
-  if (enabled !== true) return null
+  if (!mode || mode === 'off') return null
 
   return (
     <div className="fixed bottom-4 right-4 z-40 flex w-[min(23rem,calc(100vw-2rem))] flex-col items-end gap-2 print:hidden">
@@ -294,7 +347,9 @@ export default function ActivityFeed() {
                 {paused
                   ? 'Paused — the list will not move'
                   : connected
-                    ? 'Views, searches, clicks, reviews and changes'
+                    ? mode === 'public'
+                      ? 'What is happening across the directory right now'
+                      : 'Views, searches, clicks, reviews and changes'
                     : 'Reconnecting…'}
               </p>
             </div>
@@ -331,7 +386,9 @@ export default function ActivityFeed() {
           </div>
 
           <div className="flex flex-wrap gap-1 border-b border-gray-100 px-2.5 py-1.5">
-            {FILTERS.map(entry => (
+            {FILTERS.filter(
+              entry => mode === 'admin' || ['all', 'visits', 'clicks', 'changes'].includes(entry.id)
+            ).map(entry => (
               <button
                 key={entry.id}
                 type="button"
@@ -388,7 +445,7 @@ export default function ActivityFeed() {
                             </span>
                           </span>
                           <span className="block truncate text-[11px] text-text-secondary">{event.summary}</span>
-                          {event.detail && expanded === event.id && (
+                          {mode === 'admin' && event.detail && expanded === event.id && (
                             <span className="mt-1 block break-words rounded-md bg-surface px-1.5 py-1 font-mono text-[10px] text-text-secondary">
                               {Object.entries(event.detail)
                                 .map(([key, value]) => `${key}: ${String(value)}`)

@@ -10,6 +10,7 @@ import { resolveTheme, type WebsiteThemeEntry } from '@/registry/websites'
 import { ORIENTATIONS, buildSiteView, type ThemeProps } from '@/lib/site-view'
 import { CartProvider } from '@/components/order/cart'
 import ClassicSiteView from '@/components/site/classic-site'
+import { applySitePreviewDraft, decodeSitePreviewDraft } from '@/lib/site-preview-draft'
 
 export const dynamic = 'force-dynamic'
 
@@ -54,6 +55,12 @@ export default async function SitePreviewPage({
 
   if (!business) notFound()
   if (business.slug && business.slug !== params.slug && business.id !== params.slug) notFound()
+
+  // Unsaved editor state rides in on `draft`; it is applied to this request
+  // only and never written back, so the owner can see colours, photos and copy
+  // as they type without saving or switching the site on.
+  const draftParam = typeof searchParams.draft === 'string' ? searchParams.draft : undefined
+  business = applySitePreviewDraft(business, decodeSitePreviewDraft(draftParam))
 
   const [itemsRes, ratingsRes] = await Promise.all([
     getSupabase()

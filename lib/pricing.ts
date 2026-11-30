@@ -35,6 +35,20 @@ export const DEFAULT_PRICING: PricingConfig = {
 }
 
 const PRICING_KEY = 'pricing'
+const ENABLED_KEY = 'pricing_enabled'
+
+/**
+ * Whether listing prices are being charged at all. Off = the directory runs
+ * free: both payment entry points refuse to start an EcoCash prompt, and the
+ * registration messages never mention paying.
+ */
+export async function pricingEnabled(): Promise<boolean> {
+  return ((await getBotSetting(ENABLED_KEY)) || 'on').trim() !== 'off'
+}
+
+export async function setPricingEnabled(enabled: boolean): Promise<boolean> {
+  return setBotSetting(ENABLED_KEY, enabled ? 'on' : 'off')
+}
 
 function sanitizeNumber(value: unknown, fallback: number): number {
   const n = Number(value)

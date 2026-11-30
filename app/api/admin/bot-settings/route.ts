@@ -5,6 +5,7 @@ import { prioritySwitchState, setPrioritySwitch } from '@/lib/needs'
 import { getBotSetting, setBotSetting } from '@/lib/bot-settings'
 import { digitsOnly } from '@/lib/phone'
 import { getLaunchAt, getCountAt, setLaunchAt, setCountAt } from '@/lib/launch'
+import { getRegistrationRouting, setRegistrationRouting } from '@/lib/registration-routing'
 
 const MAX_ADMINS = 20
 
@@ -101,6 +102,12 @@ export async function GET() {
       enabled: ((await getBotSetting('website_reply_enabled')) || 'on').trim() !== 'off',
       pitch: (await getBotSetting('website_pitch_text')) || '',
     },
+    // Off by default: the floating live-activity feed is an admin tool unless
+    // this switch publishes it to every visitor.
+    activityFeedPublic: ((await getBotSetting('activity_feed_public')) || 'off').trim() === 'on',
+    // Who receives what after a registration (owner confirmation, admin
+    // forwarding copies, agent receipt).
+    registrationRouting: await getRegistrationRouting(),
     // AI Controls
     ai_global_paused: aiGlobalPaused,
     ai_feature_controls: aiFeatureControls,
@@ -161,6 +168,23 @@ export async function POST(request: Request) {
       await setBotSetting('website_reply_enabled', enabled ? 'on' : 'off')
       await setBotSetting('website_pitch_text', pitch)
       return NextResponse.json({ ok: true, enabled, pitch })
+    }
+
+    if (action === 'activity_feed_public_set') {
+      const enabled = body?.enabled === true
+      await setBotSetting('activity_feed_public', enabled ? 'on' : 'off')
+      return NextResponse.json({ ok: true, enabled })
+    }
+
+    if (action === 'registration_routing_set') {
+      const ok = await setRegistrationRouting({
+        forwardTo: Array.isArray(body?.forwardTo) ? body.forwardTo : [],
+        forwardOnAdminAdd: body?.forwardOnAdminAdd !== false,
+        confirmSelfRegistration: body?.confirmSelfRegistration !== false,
+        agentReceipt: body?.agentReceipt !== false,
+      })
+      if (!ok) return NextResponse.json({ error: 'save failed' }, { status: 500 })
+      return NextResponse.json({ ok: true, registrationRouting: await getRegistrationRouting() })
     }
 
     if (action === 'channel_set') {

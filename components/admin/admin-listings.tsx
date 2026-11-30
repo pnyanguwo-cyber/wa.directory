@@ -31,6 +31,16 @@ function isValidHttpUrl(value: string): boolean {
 }
 
 type SortOption = 'newest' | 'oldest' | 'name-asc' | 'name-desc' | 'rating-desc' | 'reviews-desc'
+
+/** An existing listing that already holds the number being registered. */
+interface DuplicateHit {
+  id: string
+  name: string
+  slug: string | null
+  phone: string
+  city: string | null
+  added_by_name?: string
+}
 type SubscriptionFilter = 'all' | 'premium' | 'basic'
 
 /** Latest verification decision for a listing, from verification_log. */
@@ -141,6 +151,10 @@ export default function AdminListings() {
   })
   const [adding, setAdding] = useState(false)
   const [addError, setAddError] = useState('')
+  // The number is checked before the agent fills anything else in: an existing
+  // listing means the registration must not happen at all.
+  const [duplicates, setDuplicates] = useState<DuplicateHit[]>([])
+  const [dupeChecking, setDupeChecking] = useState(false)
   const [editForm, setEditForm] = useState<EditForm | null>(null)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [bulkDeleting, setBulkDeleting] = useState(false)
@@ -151,6 +165,41 @@ export default function AdminListings() {
   useEffect(() => {
     refresh()
   }, [])
+
+  // Debounced duplicate probe on the two numbers that can identify a listing.
+  useEffect(() => {
+    if (!showAddModal) {
+      setDuplicates([])
+      return
+    }
+    const digits = (value: string) => value.replace(/\D/g, '')
+    const phone = addForm.phone.trim()
+    const owner = addForm.owner_phone.trim()
+    if (digits(phone).length < 9 && digits(owner).length < 9) {
+      setDuplicates([])
+      return
+    }
+    let alive = true
+    setDupeChecking(true)
+    const timer = setTimeout(async () => {
+      try {
+        const params = new URLSearchParams()
+        if (digits(phone).length >= 9) params.set('phone', phone)
+        if (digits(owner).length >= 9) params.set('owner', owner)
+        const res = await fetch(`/api/admin/duplicate-check?${params.toString()}`)
+        const data = await res.json().catch(() => ({}))
+        if (alive) setDuplicates(Array.isArray(data.duplicates) ? data.duplicates : [])
+      } catch {
+        if (alive) setDuplicates([])
+      } finally {
+        if (alive) setDupeChecking(false)
+      }
+    }, 450)
+    return () => {
+      alive = false
+      clearTimeout(timer)
+    }
+  }, [showAddModal, addForm.phone, addForm.owner_phone])
 
   // All data comes from one authenticated endpoint — the browser never
   // touches Supabase directly (required now that anon access is locked down).
@@ -399,10 +448,12 @@ export default function AdminListings() {
     if (res.ok) {
       setShowAddModal(false)
       setAddForm({ name: '', categories: [], phone: '', whatsapp_username: '', city: '', areas: [], bio: '', price_range: '', whatsapp_link: '', catalog_link: '', logo_url: '', owner_phone: '', voice_phone: '' })
+      setDuplicates([])
       refresh()
     } else if (res.status === 401) {
       router.push('/admin-login')
     } else {
+      if (Array.isArray(data.duplicates)) setDuplicates(data.duplicates as DuplicateHit[])
       setAddError(data.error || 'Failed to add business')
     }
   }
@@ -536,24 +587,61 @@ export default function AdminListings() {
             </div>
             <form onSubmit={handleAddBusiness} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                {/* The number comes first: it is the one thing that decides
+                    whether this registration may happen at all. */}
+                <div className="sm:col-span-2 rounded-2xl border border-gray-200/80 bg-surface/60 p-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-xs font-semibold text-text-primary block">WhatsApp number *</label>
+                    <span className="text-[10px] font-semibold text-text-secondary">Checked first</span>
+                  </div>
+                  <input type="text" required value={addForm.phone} onChange={e => setAddForm(f => ({ ...f, phone: e.target.value }))} className="input-field text-sm mt-1.5" placeholder="+263 77 123 4567" inputMode="tel" />
+                  <p className="text-[11px] text-text-secondary mt-1">
+                    Enter the business number before anything else — we check it against every existing listing as you type.
+                  </p>
+                  {dupeChecking && (
+                    <p className="mt-2 text-[11px] font-medium text-text-secondary">Checking the number…</p>
+                  )}
+                  {duplicates.length > 0 && (
+                    <div role="alert" className="mt-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-[11px] text-amber-900">
+                      <p className="font-bold">This number is already on the directory</p>
+                      <ul className="mt-1 space-y-1">
+                        {duplicates.map(hit => (
+                          <li key={hit.id}>
+                            <a
+                              href={`/business/${hit.slug || hit.id}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="font-semibold underline underline-offset-2"
+                            >
+                              {hit.name}
+                            </a>
+                            {hit.city ? ` · ${hit.city}` : ''}
+                            {hit.phone ? ` · ${hit.phone}` : ''}
+                            {hit.added_by_name ? ` · added by ${hit.added_by_name}` : ''}
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="mt-1.5">
+                        A number can only be registered by its owner. If this is their shop, ask them to add a branch
+                        from their own portal — it will not be added again here.
+                      </p>
+                    </div>
+                  )}
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="text-xs font-medium text-text-secondary mb-1 block">Owner's WhatsApp number</label>
+                  <input type="text" value={addForm.owner_phone} onChange={e => setAddForm(f => ({ ...f, owner_phone: e.target.value }))} className="input-field text-sm" placeholder="Optional — the number that will own this listing" inputMode="tel" />
+                  <p className="text-[11px] text-text-secondary mt-1">
+                    Adding this for someone else? Enter their number. It becomes the listing's phone, and we send them the setup links so they complete registration and receive the cart and order replies — not you.
+                  </p>
+                </div>
                 <div className="sm:col-span-2">
                   <label className="text-xs font-medium text-text-secondary mb-1 block">Business Name *</label>
                   <input type="text" required value={addForm.name} onChange={e => setAddForm(f => ({ ...f, name: e.target.value }))} className="input-field text-sm" placeholder="e.g. Harare Solar Solutions" />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="text-xs font-medium text-text-secondary mb-1 block">WhatsApp Phone *</label>
-                  <input type="text" required value={addForm.phone} onChange={e => setAddForm(f => ({ ...f, phone: e.target.value }))} className="input-field text-sm" placeholder="+263 77 123 4567" />
-                </div>
-                <div className="sm:col-span-2">
                   <label className="text-xs font-medium text-text-secondary mb-1 block">Number for calls</label>
                   <input type="text" value={addForm.voice_phone} onChange={e => setAddForm(f => ({ ...f, voice_phone: e.target.value }))} className="input-field text-sm" placeholder="Optional — a landline or hotline customers can call" />
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="text-xs font-medium text-text-secondary mb-1 block">Owner's WhatsApp number</label>
-                  <input type="text" value={addForm.owner_phone} onChange={e => setAddForm(f => ({ ...f, owner_phone: e.target.value }))} className="input-field text-sm" placeholder="Optional — the number that will own this listing" />
-                  <p className="text-[11px] text-text-secondary mt-1">
-                    Adding this for someone else? Enter their number. It becomes the listing's phone, and we send them the setup links so they complete registration and receive the cart and order replies — not you.
-                  </p>
                 </div>
                 <div className="sm:col-span-2">
                   <label className="text-xs font-medium text-text-secondary mb-1 block">WhatsApp Username *</label>
@@ -601,8 +689,8 @@ export default function AdminListings() {
               {addError && <p className="text-red-500 text-xs font-medium">{addError}</p>}
               <div className="flex gap-2.5 justify-end pt-3 border-t border-gray-100">
                 <button type="button" onClick={() => setShowAddModal(false)} className="btn-secondary h-10 px-4 text-xs font-semibold">Cancel</button>
-                <button type="submit" disabled={adding || addForm.categories.length === 0} className="btn-primary h-10 px-5 text-xs font-semibold">
-                  {adding ? 'Adding Business...' : 'Add Business'}
+                <button type="submit" disabled={adding || dupeChecking || duplicates.length > 0 || addForm.categories.length === 0} className="btn-primary h-10 px-5 text-xs font-semibold">
+                  {adding ? 'Adding Business...' : duplicates.length > 0 ? 'Number already registered' : 'Add Business'}
                 </button>
               </div>
             </form>

@@ -32,6 +32,7 @@ import { requestTrial } from '@/lib/trial-helpers'
 import { PLAN_CONFIG, TRIAL_PLAN_LABEL, formatUsd, type PlanType, type TrialStatus } from '@/types'
 import { getSupabase } from '@/lib/supabase-server'
 import { logOnboarding, maskPhone } from '@/lib/onboarding-log'
+import { selfRegistrationMessage } from '@/lib/registration-messages'
 
 const CATEGORY_NAMES = categories.map(c => c.name)
 
@@ -75,7 +76,7 @@ async function sendPlanChoice(phone: string) {
     phone,
     `🏪 *Business listing — choose how to activate*\n\n` +
       `🆓 *${TRIAL_PLAN_LABEL}* — no payment required. Starts only after an administrator approves your listing. One trial per business.\n\n` +
-      `💳 *${paid.label}* — USD ${formatUsd(paid.price)} per month via EcoCash.\n\n` +
+      `💳 *${paid.label}* — USD ${formatUsd(paid.price)} per month. Payment is arranged later from your portal, never here.\n\n` +
       `Which option would you like?`,
     [
       { id: REGISTRATION_BUTTONS.planTrial, title: '90-Day Free Trial' },
@@ -535,7 +536,11 @@ async function showFinalReview(phone: string, context: any) {
       `${description ? `✓ Description: ${description}\n` : ''}` +
       `${website ? `✓ Website: ${website}\n` : ''}` +
       `${address ? `✓ Address: ${address}\n` : ''}` +
-      `\nActivation: ${context.approvedPlan === 'trial' ? TRIAL_PLAN_LABEL + ' (starts when an admin approves)' : `Paid — USD ${formatUsd(PLAN_CONFIG['1m'].price)}/month`}\n\n` +
+      `\nActivation: ${
+        context.approvedPlan === 'trial'
+          ? TRIAL_PLAN_LABEL + ' (starts when an admin approves)'
+          : `Paid — USD ${formatUsd(PLAN_CONFIG['1m'].price)}/month, activated later from your portal`
+      }\n\n` +
       `To edit a field, reply with: \`edit Field: New Value\`\n` +
       `Example: \`edit City: Bulawayo\`\n\n` +
       `Tap or type *publish* when ready.`
@@ -593,6 +598,9 @@ async function submitRegistration(phone: string, context: any) {
     description: listingData.description || '',
     website: listingData.website || '',
     address: listingData.address || '',
+    // The bot sends its own confirmation to the person in this chat (their
+    // contact number on the listing can be a different phone).
+    notify: false,
   })
 
   if ('error' in result) {
@@ -630,18 +638,13 @@ async function submitRegistration(phone: string, context: any) {
     trialRequested,
   })
 
-  const activationLine = trialRequested
-    ? `\n\n🆓 *${TRIAL_PLAN_LABEL} requested.* It starts only after our team approves and publishes your listing, and runs for 90 days with no payment.`
-    : `\n\n💳 Activation: USD ${formatUsd(PLAN_CONFIG['1m'].price)}/month after approval.`
-
   await sendWhatsAppMessage(
     phone,
-    `🎉 *Listing Submitted Successfully!*\n\n` +
-      `Your business *${result.name}* has been submitted for review.\n` +
-      `Business ID: ${result.businessId}\n` +
-      `Username: @${result.username}\n\n` +
-      `Our team will review your listing within 24 hours.` +
-      activationLine
+    selfRegistrationMessage({
+      name: result.name,
+      businessId: result.businessId,
+      username: result.username,
+    })
   )
 }
 

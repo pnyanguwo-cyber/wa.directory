@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { SOCIAL_KEYS, SOCIAL_META, SocialIcon, type SocialKey } from '@/components/social-icons'
@@ -44,6 +44,34 @@ const PRESET_HEXES = ['#25D366', '#0F766E', '#2563EB', '#4F46E5', '#D97706', '#E
 
 function cleanHex(v: string): string {
   return v.replace(/[^#0-9a-fA-F]/g, '').slice(0, 7)
+}
+
+// The preview iframe is a real page load, so unsaved edits travel in the URL
+// as URL-safe base64 JSON. Base64 grows the payload by a third, and browsers
+// refuse very long URLs, so the heaviest blocks are dropped in turn rather
+// than letting a long FAQ break the whole preview.
+function encodeSiteDraft(draft: Record<string, unknown>): string {
+  const encode = (value: unknown) => {
+    const json = JSON.stringify(value)
+    const bytes = new TextEncoder().encode(json)
+    let binary = ''
+    for (const byte of bytes) binary += String.fromCharCode(byte)
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+  }
+
+  const content = (draft.site_content || {}) as Record<string, unknown>
+  const attempts: Record<string, unknown>[] = [
+    draft,
+    { ...draft, site_content: { ...content, faq: [] } },
+    { ...draft, site_content: { ...content, faq: [], hours: [] } },
+    { ...draft, site_content: { ...content, faq: [], hours: [], gallery: [] } },
+  ]
+  let encoded = ''
+  for (const attempt of attempts) {
+    encoded = encode(attempt)
+    if (encoded.length <= 11000) break
+  }
+  return encoded
 }
 
 function sortDays(rows: SiteHoursEntry[]): SiteHoursEntry[] {
@@ -189,6 +217,8 @@ export default function PortalSite({
   const [notice, setNotice] = useState('')
   const [previewOpen, setPreviewOpen] = useState(false)
   const [previewKey, setPreviewKey] = useState(0)
+  // Unsaved state for the live preview pane (debounced, never saved).
+  const [draftParam, setDraftParam] = useState('')
 
   const payload = () => ({
     businessId,
@@ -348,12 +378,37 @@ export default function PortalSite({
 
   const activeRegistryMeta = themeGallery?.find(m => m.id === theme.design) || null
 
+  // Keep the preview in step with the editor. 300ms is short enough to feel
+  // instant when dragging a colour picker, long enough not to reload the pane
+  // on every keystroke.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDraftParam(encodeSiteDraft({
+        site_hero: hero,
+        site_services: services,
+        site_contact_email: contactEmail,
+        site_theme: theme,
+        site_socials: socials,
+        site_content: {
+          tagline,
+          faq: faq.filter(f => f.q.trim() && f.a.trim()),
+          hours: sortDays(hours.filter(h => (h.open && h.close) ? true : h.open === '' && h.close === '')),
+          gallery,
+          visuals,
+        },
+      }))
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [hero, services, contactEmail, theme, socials, tagline, faq, hours, gallery, visuals])
+
   // The preview route resolves a theme by id, so the pane has to carry the
-  // currently selected design or it renders nothing.
-  const previewParams = new URLSearchParams({ preview: '1' })
+  // currently selected design or it renders nothing. It also accepts unsaved
+  // content (draft), which is why the pane works before the site is applied.
+  const previewParams = new URLSearchParams({ preview: '1', branch: businessId })
   if (theme.design) previewParams.set('theme', theme.design)
   if (theme.orientation) previewParams.set('orientation', theme.orientation)
-  const previewSrc = `/site/${businessSlug}?${previewParams.toString()}`
+  if (draftParam) previewParams.set('draft', draftParam)
+  const previewSrc = `/site-preview/${businessSlug}?${previewParams.toString()}`
 
   return (
     <div className="space-y-6 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-6">
@@ -1017,14 +1072,14 @@ export default function PortalSite({
               </a>
             </div>
             <iframe
-              key={`${previewKey}-${previewSrc}`}
+              key={previewKey}
               title={`Live preview of the ${businessName} website`}
               src={previewSrc}
               className="w-full rounded-xl border border-gray-100 bg-white"
               style={{ height: 'min(78vh, 720px)' }}
               loading="lazy"
             />
-            <p className="mt-2 text-[11px] text-text-secondary">Preview follows your saved content and the theme you select.</p>
+            <p className="mt-2 text-[11px] text-text-secondary">Live preview — updates as you edit. Nothing goes live until you save.</p>
           </div>
         </div>
       </aside>
@@ -1052,12 +1107,12 @@ export default function PortalSite({
               </button>
             </div>
             <iframe
-              key={`${previewKey}-${previewSrc}`}
+              key={previewKey}
               title={`Live preview of the ${businessName} website (mobile)`}
               src={previewSrc}
               className="w-full flex-1"
             />
-            <p className="px-4 py-2 text-[11px] text-text-secondary border-t border-gray-100 shrink-0">Preview follows your saved content and the theme you select.</p>
+            <p className="px-4 py-2 text-[11px] text-text-secondary border-t border-gray-100 shrink-0">Live preview — updates as you edit. Nothing goes live until you save.</p>
           </div>
         </div>
       )}
