@@ -8,6 +8,7 @@ import { zimbabweCities } from '@/data/zimbabwe-locations'
 import MultiSearchSelect from '@/components/multi-search-select'
 import LogoImage from '@/components/logo-image'
 import { ConfirmDialog, adminFetch, AdminSectionHeader } from './shared'
+import AdminSiteEditor from './admin-site-editor'
 
 const PAGE_SIZE = 15
 /** Most listings one bulk action may touch when picked one by one. */
@@ -124,6 +125,9 @@ export default function AdminListings() {
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [showAddModal, setShowAddModal] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
+  // Website editing gets its own full-screen surface: the website has far more
+  // controls than a modal column can hold comfortably.
+  const [siteBusiness, setSiteBusiness] = useState<Business | null>(null)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
   // Saving used to close the modal with no word of confirmation, so it was
@@ -769,6 +773,14 @@ export default function AdminListings() {
         </div>
       )}
 
+      {siteBusiness && (
+        <AdminSiteEditor
+          business={siteBusiness}
+          onClose={() => { setSiteBusiness(null); refresh() }}
+          onEditListing={() => { const b = siteBusiness; setSiteBusiness(null); if (b) openEdit(b) }}
+        />
+      )}
+
       <AdminSectionHeader
         title="Business Listings"
         subtitle={`${stats.total} total, ${stats.verified} verified, ${stats.pending} pending approval, ${stats.newThisWeek} new this week`}
@@ -1037,8 +1049,8 @@ export default function AdminListings() {
                   </span>
                 </div>
 
-                {/* Row 3: actions — 3 equal buttons always one clean line */}
-                <div className="grid grid-cols-3 gap-2 mt-auto">
+                {/* Row 3: actions — one clean line at every width */}
+                <div className="grid grid-cols-4 gap-2 mt-auto">
                   {b.verified ? (
                     <button
                       onClick={() => handleToggleVerify(b.id, true)}
@@ -1058,6 +1070,13 @@ export default function AdminListings() {
                       {togglingId === b.id ? '...' : 'Approve'}
                     </button>
                   )}
+                  <button
+                    onClick={() => setSiteBusiness(b)}
+                    className="h-9 text-xs font-medium text-violet-700 bg-violet-50 hover:bg-violet-100 rounded-xl transition-all"
+                    title="Edit this business's website"
+                  >
+                    Site
+                  </button>
                   <button
                     onClick={() => openEdit(b)}
                     className="h-9 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-xl transition-all"

@@ -107,6 +107,8 @@ export default function PortalSite({
   siteSocials,
   siteContent,
   themeGallery,
+  saveEndpoint = '/api/portal/site',
+  aiEnabled = true,
 }: {
   businessId: string
   businessSlug: string
@@ -119,6 +121,10 @@ export default function PortalSite({
   siteSocials?: Partial<Record<SocialKey, string>> | null
   siteContent?: SiteContentBlocks | null
   themeGallery?: WebsiteThemeMeta[] | null
+  // The admin portal reuses this editor against its own authed endpoint and
+  // names the business in the payload instead of relying on a portal session.
+  saveEndpoint?: string
+  aiEnabled?: boolean
 }) {
   const router = useRouter()
   const [hero, setHero] = useState(siteHero)
@@ -176,6 +182,7 @@ export default function PortalSite({
   const [previewKey, setPreviewKey] = useState(0)
 
   const payload = () => ({
+    businessId,
     generate_site: siteEnabled,
     site_hero: hero,
     site_services: services,
@@ -196,10 +203,10 @@ export default function PortalSite({
     setError('')
     setNotice('')
     try {
-      const res = await fetch('/api/portal/site', {
+      const res = await fetch(saveEndpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ design_ai: true }),
+        body: JSON.stringify({ businessId, design_ai: true }),
       })
       const data = await res.json()
       if (!res.ok) {
@@ -225,7 +232,7 @@ export default function PortalSite({
     try {
       const base = payload()
       if (overrides?.theme) base.site_theme = overrides.theme
-      const res = await fetch('/api/portal/site', {
+      const res = await fetch(saveEndpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(ai ? { ...base, generate_ai: true } : base),
@@ -349,6 +356,7 @@ export default function PortalSite({
           desc="Pick a template, then fine-tune the font and layout. Applying a website theme replaces the look in one tap."
           defaultOpen
           action={
+            aiEnabled ? (
           <button
             type="button"
             onClick={handleDesignAi}
@@ -357,6 +365,7 @@ export default function PortalSite({
           >
             {generating ? 'Thinking…' : (<><Sparkles className="mr-1.5 inline h-3.5 w-3.5" aria-hidden="true" />Let AI decide</>)}
           </button>
+            ) : undefined
           }
         >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -645,6 +654,7 @@ export default function PortalSite({
           title="Tagline"
           desc="The big headline on your opening section."
           action={
+            aiEnabled ? (
           <button
             type="button"
             onClick={() => handleSave(true)}
@@ -653,6 +663,7 @@ export default function PortalSite({
           >
             {generating ? 'Generating…' : (<><Sparkles className="mr-1.5 inline h-3.5 w-3.5" aria-hidden="true" />Generate with AI</>)}
           </button>
+            ) : undefined
           }
         >
         <input
@@ -664,7 +675,9 @@ export default function PortalSite({
           maxLength={140}
         />
         <p className="text-[11px] text-text-secondary mt-2">
-          Generates a fresh tagline + starter FAQ. It won&apos;t touch your opening hours or photos.
+          {aiEnabled
+            ? 'Generates a fresh tagline + starter FAQ. It won’t touch your opening hours or photos.'
+            : 'Saved with the rest of the website settings.'}
         </p>
         </Section>
 
