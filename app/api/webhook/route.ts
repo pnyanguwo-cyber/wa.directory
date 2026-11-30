@@ -3,6 +3,7 @@ import crypto from 'crypto'
 import { getSupabase } from '@/lib/supabase-server'
 import { sendWhatsAppMessage, sendInteractiveList, sendInteractiveButtons, fetchMediaUrl } from '@/lib/whatsapp'
 import { logBotMessage } from '@/lib/bot-log'
+import { logActivity } from '@/lib/activity-log'
 import {
   handleBidCommand,
   handleBidCategorySelection,
@@ -249,6 +250,15 @@ async function handleMessages(value: any) {
     if (!text) continue
 
     await logBotMessage(phone, 'in', msg.type, text)
+    // Live feed: a buyer is talking to the chatbot. The message body stays in
+    // the transcript; the feed only needs to show that the bot is in use.
+    logActivity({
+      kind: 'bot_message',
+      channel: 'whatsapp',
+      actor: phone ? `+${phone}` : 'WhatsApp user',
+      summary: 'messaged the chat bot',
+      detail: { type: msg.type },
+    }).catch(() => {})
 
     // 2.5 CHECK CONVERSATION STATE FIRST - before any command routing
     // This prevents payment responses (EcoCash numbers, package selections)

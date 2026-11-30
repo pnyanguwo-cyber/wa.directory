@@ -18,6 +18,7 @@ export type ActivityKind =
   | 'qr_scan'
   | 'share'
   | 'chat_open'
+  | 'bot_message'
   | 'portal_login'
   | 'portal_signup'
   | 'admin_login'

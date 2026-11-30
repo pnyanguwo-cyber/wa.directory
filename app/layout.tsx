@@ -3,6 +3,7 @@ import localFont from 'next/font/local'
 import './globals.css'
 import { SITE_URL } from '@/lib/site-url'
 import ScrollToTop from '@/components/scroll-to-top'
+import ActivityFeed from '@/components/admin/activity-feed'
 
 // Self-hosted Inter variable font (weights 100-900, latin subset).
 // No network dependency at build/dev time — Google Fonts being briefly
@@ -69,8 +70,19 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body className={`${inter.variable} min-h-screen font-sans`}>
+        {/* Restore the admin's dark preference before first paint, on the
+            dashboard only, so there is no white flash on every load. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{if(location.pathname.indexOf('/admin')===0&&localStorage.getItem('admin-theme')==='dark')document.documentElement.classList.add('admin-dark')}catch(e){}",
+          }}
+        />
         <ScrollToTop />
         {children}
+        {/* Renders only for a signed-in admin, on every page of the site
+            (dashboard, previews, customer websites, directory). */}
+        <ActivityFeed />
       </body>
     </html>
   )

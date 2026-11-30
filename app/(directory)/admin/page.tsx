@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { LogOut } from 'lucide-react'
+import { LogOut, Moon, Sun } from 'lucide-react'
 import PortalShell, { type ShellNavGroup } from '@/components/portal/shell'
 import AdminListings from '@/components/admin/admin-listings'
 import AdminVerifications from '@/components/admin/admin-verifications'
@@ -28,7 +28,6 @@ import AdminSettings from '@/components/admin/admin-settings'
 import AdminHelp from '@/components/admin/admin-help'
 import AdminAiUsage from '@/components/admin/admin-ai-usage'
 import AdminAiControls from '@/components/admin/admin-ai-controls'
-import ActivityFeed from '@/components/admin/activity-feed'
 import AnalyticsPanel from '@/components/portal/analytics-view'
 import Splash from '@/components/splash'
 import { isChatMuted, playChatChime, unlockChatAudio } from '@/lib/chat-notify'
@@ -192,6 +191,10 @@ export default function AdminPage() {
   }, [])
   const [harvestPhone, setHarvestPhone] = useState('')
   const [loggingOut, setLoggingOut] = useState(false)
+  // Dark mode is an admin-portal preference only: the class is added for the
+  // lifetime of this screen and removed on navigation, so public pages stay light.
+  const [dark, setDark] = useState(false)
+  const [themeReady, setThemeReady] = useState(false)
   const [unreadChats, setUnreadChats] = useState(0)
   const unreadRef = useRef(0)
   const [openHandovers, setOpenHandovers] = useState(0)
@@ -305,6 +308,27 @@ export default function AdminPage() {
     }
   }, [unreadChats])
 
+  useEffect(() => {
+    try {
+      setDark(localStorage.getItem('admin-theme') === 'dark')
+    } catch {
+      // Storage blocked: stay light.
+    }
+    setThemeReady(true)
+  }, [])
+
+  useEffect(() => {
+    if (!themeReady) return
+    const root = document.documentElement
+    root.classList.toggle('admin-dark', dark)
+    try {
+      localStorage.setItem('admin-theme', dark ? 'dark' : 'light')
+    } catch {
+      // Preference is a nicety; the screen still works.
+    }
+    return () => root.classList.remove('admin-dark')
+  }, [dark, themeReady])
+
   const nav = useMemo<ShellNavGroup[]>(() => {
     if (!unreadChats && !openHandovers && !undelivered) return NAV
     return NAV.map(group => ({
@@ -346,6 +370,16 @@ export default function AdminPage() {
         flush={FLUSH_TABS.includes(tab)}
         actions={
           <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setDark(value => !value)}
+              title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+              aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="btn-secondary flex h-8 items-center gap-1.5 px-2.5 text-[11px] font-semibold"
+            >
+              {dark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+              <span className="hidden sm:inline">{dark ? 'Light' : 'Dark'}</span>
+            </button>
             {operators.length > 0 && (
               <select
                 value={actor}
@@ -423,8 +457,6 @@ export default function AdminPage() {
         {tab === 'contests' && <AdminNameContests />}
         {tab === 'help' && <AdminHelp onGo={id => goToTab(readTab(id))} />}
       </PortalShell>
-      {/* Floats over every admin screen, including the full-bleed chats view. */}
-      <ActivityFeed />
     </>
   )
 }

@@ -521,3 +521,127 @@
 @media (prefers-reduced-motion: reduce) {
   .site-liquid { animation: none !important; }
 }
+
+/* ── Admin portal dark mode ───────────────────────────────────────────────
+   Scoped to `html.admin-dark`, which the dashboard adds for its own lifetime
+   and removes when it unmounts, so public pages are never affected. The
+   design tokens below re-point the shared component classes; the utility
+   overrides handle the fixed grey/white surfaces used across admin screens. */
+html.admin-dark {
+  --bg-primary: 11 17 22;
+  --bg-secondary: 20 28 35;
+  --bg-card: 19 27 34;
+  --text-primary: 231 236 239;
+  --text-secondary: 158 176 186;
+  --border-color: 43 58 68;
+  --border-light: 33 46 56;
+  color-scheme: dark;
+}
+html.admin-dark body {
+  background-color: rgb(var(--bg-primary));
+  color: rgb(var(--text-primary));
+}
+
+/* Surfaces */
+html.admin-dark .bg-white,
+html.admin-dark .bg-white\/95,
+html.admin-dark .bg-white\/90,
+html.admin-dark .bg-white\/80,
+html.admin-dark .bg-white\/75 {
+  background-color: #131b22 !important;
+}
+html.admin-dark .bg-surface { background-color: #0f171e !important; }
+html.admin-dark .bg-gray-50 { background-color: #0f171e !important; }
+html.admin-dark .bg-gray-100 { background-color: #1a242c !important; }
+html.admin-dark .bg-gray-200 { background-color: #22303a !important; }
+html.admin-dark .bg-text-primary { background-color: #2b3a44 !important; }
+
+/* Brand tints */
+html.admin-dark .bg-whatsapp-50 { background-color: #12251f !important; }
+html.admin-dark .bg-whatsapp-100 { background-color: #17352b !important; }
+html.admin-dark .hover\:bg-whatsapp-50:hover { background-color: #17352b !important; }
+html.admin-dark .hover\:bg-whatsapp-100:hover { background-color: #1d4235 !important; }
+html.admin-dark .text-whatsapp-600 { color: #5fd6a1 !important; }
+html.admin-dark .text-whatsapp-700 { color: #6fe0ab !important; }
+html.admin-dark .text-whatsapp-800 { color: #8fe8bd !important; }
+html.admin-dark .border-whatsapp-200 { border-color: rgba(37, 211, 102, 0.22) !important; }
+html.admin-dark .border-whatsapp-300 { border-color: rgba(37, 211, 102, 0.32) !important; }
+
+/* Status tints (red/amber "needs attention", blue/sky info, violet changes) */
+html.admin-dark .bg-red-50 { background-color: #2a1416 !important; }
+html.admin-dark .bg-red-100 { background-color: #3a1a1d !important; }
+html.admin-dark .bg-amber-50 { background-color: #2a2111 !important; }
+html.admin-dark .bg-amber-100 { background-color: #3a2c14 !important; }
+html.admin-dark .bg-yellow-100 { background-color: #3a2c14 !important; }
+html.admin-dark .bg-blue-50 { background-color: #12222e !important; }
+html.admin-dark .bg-blue-100 { background-color: #16303f !important; }
+html.admin-dark .bg-sky-50 { background-color: #102430 !important; }
+html.admin-dark .bg-indigo-50 { background-color: #191c33 !important; }
+html.admin-dark .bg-indigo-100 { background-color: #222544 !important; }
+html.admin-dark .bg-violet-50 { background-color: #201a33 !important; }
+html.admin-dark .bg-violet-100 { background-color: #2b2344 !important; }
+html.admin-dark .bg-purple-100 { background-color: #2b2344 !important; }
+html.admin-dark .bg-emerald-50 { background-color: #11261e !important; }
+html.admin-dark .bg-emerald-100 { background-color: #17352b !important; }
+html.admin-dark .bg-green-50 { background-color: #11261e !important; }
+html.admin-dark .bg-green-100 { background-color: #17352b !important; }
+html.admin-dark .text-red-600,
+html.admin-dark .text-red-700 { color: #ff9b9b !important; }
+html.admin-dark .text-amber-600,
+html.admin-dark .text-amber-700 { color: #f0bd63 !important; }
+html.admin-dark .text-sky-700 { color: #7cc4ee !important; }
+html.admin-dark .text-blue-700 { color: #8ec5f0 !important; }
+html.admin-dark .text-indigo-700 { color: #a9b6fb !important; }
+html.admin-dark .text-violet-700 { color: #c7b8fd !important; }
+html.admin-dark .text-emerald-700 { color: #78e2b4 !important; }
+
+/* Text + borders */
+html.admin-dark .text-text-primary { color: #e7ecef !important; }
+html.admin-dark .text-text-secondary { color: #9fb0ba !important; }
+html.admin-dark .text-gray-400 { color: #8b9aa4 !important; }
+html.admin-dark .text-gray-500 { color: #a3b3bd !important; }
+html.admin-dark .text-gray-600 { color: #b8c5cd !important; }
+html.admin-dark .text-gray-700 { color: #cfd9de !important; }
+html.admin-dark .border-gray-100 { border-color: #1e2a33 !important; }
+html.admin-dark .border-gray-200 { border-color: #283842 !important; }
+html.admin-dark .border-gray-300 { border-color: #33454f !important; }
+html.admin-dark .divide-gray-50 > :not([hidden]) ~ :not([hidden]),
+html.admin-dark .divide-gray-100 > :not([hidden]) ~ :not([hidden]),
+html.admin-dark .divide-gray-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #1e2a33 !important;
+}
+html.admin-dark .from-white {
+  --tw-gradient-from: #141c23 var(--tw-gradient-from-position);
+  --tw-gradient-to: rgb(20 28 35 / 0) var(--tw-gradient-to-position);
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+}
+
+/* Form controls: native widgets do not inherit the tokens above. */
+html.admin-dark input,
+html.admin-dark select,
+html.admin-dark textarea {
+  background-color: #0f171e;
+  border-color: #2b3a44;
+  color: #e7ecef;
+}
+html.admin-dark input::placeholder,
+html.admin-dark textarea::placeholder { color: #6f818c; }
+html.admin-dark option { background-color: #131b22; color: #e7ecef; }
+html.admin-dark .btn-secondary {
+  background-color: #1a242c;
+  border-color: #32434e;
+  color: #e7ecef;
+}
+html.admin-dark .btn-secondary:not(:disabled):hover {
+  background-color: #22303a;
+  border-color: rgba(37, 211, 102, 0.35);
+}
+html.admin-dark .hover\:bg-surface:hover,
+html.admin-dark .hover\:bg-surface\/60:hover,
+html.admin-dark .hover\:bg-gray-50:hover,
+html.admin-dark .hover\:bg-gray-100:hover,
+html.admin-dark .hover\:bg-gray-200:hover {
+  background-color: #1a242c !important;
+}
+html.admin-dark .hover\:text-text-primary:hover { color: #e7ecef !important; }
+html.admin-dark .hover\:border-gray-300:hover { border-color: #3a4e5a !important; }

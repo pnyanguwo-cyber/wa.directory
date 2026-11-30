@@ -40,6 +40,11 @@ const FILTERS: { id: string; label: string; kinds: string[] | null }[] = [
   { id: 'all', label: 'All', kinds: null },
   { id: 'visits', label: 'Visits', kinds: ['site_view', 'profile_view', 'qr_scan', 'chat_open'] },
   { id: 'searches', label: 'Searches', kinds: ['search_web', 'search_whatsapp'] },
+  {
+    id: 'chatbot',
+    label: 'Chat bot',
+    kinds: ['bot_message', 'search_whatsapp', 'chat_open'],
+  },
   { id: 'clicks', label: 'Clicks', kinds: ['click_whatsapp', 'click_call', 'click_website', 'share'] },
   { id: 'signins', label: 'Sign-ins', kinds: ['portal_login', 'portal_signup', 'admin_login', 'failed_login'] },
   { id: 'changes', label: 'Changes', kinds: ['site_change', 'listing_change', 'payment'] },
@@ -51,6 +56,7 @@ const TONES: Record<string, { icon: typeof Eye; className: string }> = {
   profile_view: { icon: Eye, className: 'bg-whatsapp-50 text-whatsapp-700' },
   qr_scan: { icon: QrCode, className: 'bg-whatsapp-50 text-whatsapp-700' },
   chat_open: { icon: MessageCircle, className: 'bg-whatsapp-50 text-whatsapp-700' },
+  bot_message: { icon: MessageCircle, className: 'bg-whatsapp-50 text-whatsapp-700' },
   search_web: { icon: Search, className: 'bg-sky-50 text-sky-700' },
   search_whatsapp: { icon: Search, className: 'bg-sky-50 text-sky-700' },
   click_whatsapp: { icon: MousePointerClick, className: 'bg-indigo-50 text-indigo-700' },
@@ -88,7 +94,41 @@ function channelLabel(channel: string): string {
   return ''
 }
 
+const UI_COOKIE = 'admin_ui'
+
+// Cheap, request-free check: the admin login sets a readable `admin_ui` cookie
+// that carries no authority. Without it (and away from /admin) the feed never
+// mounts, so visitors do not poll an endpoint that would only 401 them.
+function adminFlagPresent(): boolean {
+  try {
+    return document.cookie
+      .split(';')
+      .some(part => part.trim() === `${UI_COOKIE}=1`)
+  } catch {
+    return false
+  }
+}
+
+function rememberAdminFlag() {
+  try {
+    if (adminFlagPresent()) return
+    document.cookie = `${UI_COOKIE}=1; path=/; max-age=86400; samesite=lax`
+  } catch {
+    // Cookies blocked: the feed still works for this page view.
+  }
+}
+
+function forgetAdminFlag() {
+  try {
+    document.cookie = `${UI_COOKIE}=; path=/; max-age=0; samesite=lax`
+  } catch {
+    // Nothing to clear.
+  }
+}
+
 export default function ActivityFeed() {
+  // null = deciding, false = not an admin, true = show and poll.
+  const [enabled, setEnabled] = useState<boolean | null>(null)
   const [open, setOpen] = useState(false)
   const [paused, setPaused] = useState(false)
   const [filter, setFilter] = useState('all')
@@ -107,10 +147,17 @@ export default function ActivityFeed() {
     try {
       const after = initial ? 0 : cursor.current
       const res = await fetch(`/api/admin/activity?after=${after}&limit=60`, { cache: 'no-store' })
+      if (res.status === 401) {
+        // Signed out (or the session expired): stop polling everywhere.
+        setEnabled(false)
+        forgetAdminFlag()
+        return
+      }
       if (!res.ok) {
         setConnected(false)
         return
       }
+      rememberAdminFlag()
       const data = await res.json()
       setConnected(true)
       const incoming: ActivityEvent[] = Array.isArray(data?.events) ? data.events : []
@@ -129,17 +176,26 @@ export default function ActivityFeed() {
     }
   }, [])
 
+  // Decide whether this browser is an admin before doing any network work.
+  useEffect(() => {
+    if (adminFlagPresent() || window.location.pathname.startsWith('/admin')) {
+      setEnabled(true)
+      return
+    }
+    setEnabled(false)
+  }, [])
+
   // First page, then a slow poll. Polling stops while paused so the admin can
   // read a run of events without the list moving under them.
   useEffect(() => {
-    if (paused) return
+    if (enabled !== true || paused) return
     let stopped = false
     load(true)
     const timer = setInterval(() => {
       if (stopped) return
       if (document.visibilityState === 'hidden') return
       load(false)
-    }, 5000)
+    }, 3000)
     const onVisible = () => {
       if (document.visibilityState === 'visible') load(false)
     }
@@ -149,7 +205,7 @@ export default function ActivityFeed() {
       clearInterval(timer)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [paused, load])
+  }, [enabled, paused, load])
 
   // "12s ago" has to keep counting even when no new events arrive.
   useEffect(() => {
@@ -158,6 +214,7 @@ export default function ActivityFeed() {
   }, [])
 
   useEffect(() => {
+    if (enabled !== true) return
     try {
       if (localStorage.getItem('admin-activity-collapsed') === '1') return
       setOpen(true)
@@ -165,7 +222,7 @@ export default function ActivityFeed() {
       // Storage blocked: start open.
       setOpen(true)
     }
-  }, [])
+  }, [enabled])
 
   function toggle() {
     setOpen(value => {
@@ -188,6 +245,8 @@ export default function ActivityFeed() {
     () => (activeKinds ? events.filter(event => activeKinds.includes(event.kind)) : events),
     [events, activeKinds]
   )
+
+  if (enabled !== true) return null
 
   return (
     <div className="fixed bottom-4 right-4 z-40 flex w-[min(23rem,calc(100vw-2rem))] flex-col items-end gap-2 print:hidden">
@@ -316,7 +375,7 @@ export default function ActivityFeed() {
 
           <div className="flex items-center justify-between border-t border-gray-100 px-3 py-1.5">
             <p className="text-[9.5px] text-text-secondary">
-              {paused ? 'Paused' : 'Updating every 5s'} · {events.length} recent
+              {paused ? 'Paused' : 'Live · refreshes every 3s'} · {events.length} recent
             </p>
             <button
               type="button"

@@ -65,4 +65,9 @@ export function adminGuard(): NextResponse | null {
   return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 }
 
+// Non-httpOnly companion cookie, readable by JavaScript. It grants nothing:
+// it only tells the client that this browser is an admin, so the live activity
+// feed can mount on any page without every visitor polling the API.
+export const ADMIN_UI_COOKIE = 'admin_ui'
+
 export { COOKIE as ADMIN_COOKIE, MAX_AGE_MS as ADMIN_MAX_AGE_MS }
