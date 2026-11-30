@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getSupabase } from '@/lib/supabase-server'
+import { logActivity } from '@/lib/activity-log'
 
 export const dynamic = 'force-dynamic'
 
@@ -74,6 +75,23 @@ export async function POST(request: Request) {
         })
         .eq('id', business_id)
     }
+
+    // Reviews are reputation-critical: surface them live, with the star
+    // rating, so the admin can read one the moment it lands.
+    const { data: biz } = await supabase
+      .from('businesses')
+      .select('name')
+      .eq('id', business_id)
+      .single()
+    await logActivity({
+      kind: 'review',
+      channel: 'web',
+      actor: insertData.name ? String(insertData.name) : 'Anonymous',
+      businessId: business_id,
+      businessName: biz?.name || '',
+      summary: `left a ${Math.round(rating)}-star review`,
+      detail: insertData.comment ? { comment: String(insertData.comment).slice(0, 200) } : undefined,
+    })
 
     return NextResponse.json({ success: true, review: data })
   } catch {

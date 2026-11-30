@@ -78,6 +78,7 @@ export async function POST(request: Request) {
           faq: ai.faq,
           hours: parsed.hours,
           gallery: parsed.gallery,
+          visuals: parsed.visuals,
         }
       } else {
         finalContent = {
@@ -85,12 +86,16 @@ export async function POST(request: Request) {
           faq: parsed.faq,
           hours: parsed.hours,
           gallery: parsed.gallery,
+          visuals: parsed.visuals,
         }
       }
       updates.site_content = contentEmpty(finalContent) ? null : finalContent
-      // Hero cover comes from gallery[0]; keep its luminance in lockstep
-      // (cleared gallery → null so the render falls back to the default wash).
-      const galleryUrl = (!contentEmpty(finalContent) ? finalContent.gallery?.[0] : '') || ''
+      // Hero cover comes from the custom hero visual, else gallery[0]; keep its
+      // luminance in lockstep (cleared → null → default wash on render).
+      const galleryUrl =
+        (!contentEmpty(finalContent)
+          ? finalContent.visuals?.hero || finalContent.gallery?.[0]
+          : '') || ''
       updates.site_cover_luminance = galleryUrl ? await imageLuminanceFromUrl(galleryUrl) : null
     }
 

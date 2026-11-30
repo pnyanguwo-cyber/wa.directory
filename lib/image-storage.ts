@@ -5,8 +5,9 @@ import { getSupabase } from '@/lib/supabase-server'
 // then stored in the public 'logos' storage bucket. Returns the public URL
 // or null on any failure — callers own their fallback copy.
 
-// Allow only genuine PNG / JPEG / WebP. This rejects SVG (which can carry
-// <script> → stored XSS on the storage origin) and any disguised payload.
+// Allow only genuine PNG / JPEG / WebP / GIF. This rejects SVG (which can
+// carry <script> → stored XSS on the storage origin) and any disguised
+// payload. GIFs are allowed so hero art and section visuals can be animated.
 interface ImageSignature { ext: string; type: string; test: (b: Uint8Array) => boolean }
 
 const SIGNATURES: ImageSignature[] = [
@@ -20,17 +21,31 @@ const SIGNATURES: ImageSignature[] = [
       b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && // "RIFF"
       b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50, // "WEBP"
   },
+  {
+    ext: 'gif',
+    type: 'image/gif',
+    test: b =>
+      b.length >= 6 &&
+      b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x38 && // "GIF8"
+      (b[4] === 0x37 || b[4] === 0x39) && b[5] === 0x61, // "7a" / "9a"
+  },
 ]
 
 export const MAX_LOGO_BYTES = 2 * 1024 * 1024
+// Site imagery (hero / section art) may be an animated GIF, which is heavier
+// than a logo crop, so those uploads get a larger ceiling.
+export const MAX_IMAGE_BYTES = 6 * 1024 * 1024
 
 export function sniffImage(bytes: Uint8Array): ImageSignature | null {
   return SIGNATURES.find(s => s.test(bytes)) || null
 }
 
-export async function uploadLogoImage(bytes: Uint8Array): Promise<string | null> {
+export async function uploadLogoImage(
+  bytes: Uint8Array,
+  maxBytes: number = MAX_LOGO_BYTES
+): Promise<string | null> {
   try {
-    if (bytes.length === 0 || bytes.length > MAX_LOGO_BYTES) return null
+    if (bytes.length === 0 || bytes.length > maxBytes) return null
     const match = sniffImage(bytes)
     if (!match) return null
 

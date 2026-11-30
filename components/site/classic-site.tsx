@@ -165,8 +165,13 @@ export default async function ClassicSiteView({
   const contactDark = isDark(contactBg)
   const contactCtaText = getContrastColor(contactBg)
 
-  // 4-tier resolution: owner gallery → active item photo → category → procedural mesh (null)
-  const coverImage = blocks.gallery?.[0] || itemPhotos[0] || getCategoryImage(business.category)
+  // 5-tier resolution: custom hero visual → owner gallery → active item photo
+  // → category → procedural mesh (null)
+  const coverImage =
+    blocks.visuals?.hero || blocks.gallery?.[0] || itemPhotos[0] || getCategoryImage(business.category)
+  // Section art the owner uploaded for the services and contact bands.
+  const servicesVisual = blocks.visuals?.services || ''
+  const contactVisual = blocks.visuals?.contact || ''
 
   // Automatic "dark hero" mode when a photographic cover image is present,
   // or when heroBg is explicitly dark, or when accent is dark
@@ -175,9 +180,11 @@ export default async function ClassicSiteView({
   // Auto-contrast: the scrim deepens on bright covers, eases on dark ones.
   // Luminance mirrors whichever source supplied the cover (gallery[0] first,
   // then the first active item photo); unknown → default wash tiers.
-  const heroLuminance = blocks.gallery?.[0]
-    ? (business.site_cover_luminance ?? null)
-    : (itemList.find((i) => i.image_url)?.image_luminance ?? null)
+  const heroLuminance = blocks.visuals?.hero
+    ? null
+    : blocks.gallery?.[0]
+      ? (business.site_cover_luminance ?? null)
+      : (itemList.find((i) => i.image_url)?.image_luminance ?? null)
   const heroWash = withOverlay(washForLuminance(heroLuminance), theme.overlay)
 
   // Derived color tokens via color-mix()
@@ -581,6 +588,22 @@ export default async function ClassicSiteView({
               </div>
             </Reveal>
 
+            {servicesVisual && (
+              <Reveal delay={0.05}>
+                <div
+                  className={`mt-8 overflow-hidden ${preset.radiusCard} border border-black/[0.07] shadow-card`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={servicesVisual}
+                    alt={`${business.name} services`}
+                    className="h-44 w-full object-cover sm:h-64"
+                    loading="lazy"
+                  />
+                </div>
+              </Reveal>
+            )}
+
             <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {menuServices.map((serviceTitle, idx) => (
                 <Reveal key={idx} delay={Math.min(idx * 0.05, 0.3)}>
@@ -904,6 +927,18 @@ export default async function ClassicSiteView({
                 color: contactDark ? '#ffffff' : '#111B21',
               }}
             >
+              {contactVisual && (
+                // Owner-uploaded contact art sits behind the copy at low
+                // opacity so the text stays readable on any photo.
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={contactVisual}
+                  alt=""
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25"
+                  loading="lazy"
+                />
+              )}
               <div className="relative max-w-2xl">
                 <p className="text-xs font-extrabold uppercase tracking-[0.14em] opacity-80">
                   Ready to connect?

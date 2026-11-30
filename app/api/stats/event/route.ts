@@ -6,6 +6,7 @@ const VALID_TYPES = new Set([
   'profile_view', 'click_whatsapp', 'click_call', 'click_website',
   'impression', 'qr_scan', 'bot_search', 'bot_chat_open',
   'share_bot', 'share_web', 'site_view',
+  'click_my_site', 'click_catalog', 'click_directions', 'click_social',
 ])
 
 // Which stat events are worth a line in the admin's live activity feed.
@@ -17,6 +18,10 @@ const ACTIVITY: Record<string, { kind: ActivityKind; summary: string }> = {
   click_whatsapp: { kind: 'click_whatsapp', summary: 'tapped the WhatsApp button' },
   click_call: { kind: 'click_call', summary: 'tapped Call' },
   click_website: { kind: 'click_website', summary: 'opened the external website' },
+  click_my_site: { kind: 'click_my_site', summary: 'opened their WA Directory website' },
+  click_catalog: { kind: 'click_catalog', summary: 'opened their WhatsApp catalogue' },
+  click_directions: { kind: 'click_directions', summary: 'asked for directions' },
+  click_social: { kind: 'click_social', summary: 'opened a social profile' },
   qr_scan: { kind: 'qr_scan', summary: 'scanned the QR code' },
   bot_chat_open: { kind: 'chat_open', summary: 'started a WhatsApp chat' },
   bot_search: { kind: 'search_whatsapp', summary: 'matched a WhatsApp search' },

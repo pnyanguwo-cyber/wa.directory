@@ -10,6 +10,10 @@ export type StatsEventType =
   | 'share_bot'
   | 'share_web'
   | 'site_view'
+  | 'click_directions'
+  | 'click_catalog'
+  | 'click_my_site'
+  | 'click_social'
 
 export const STAT_EVENT_LABELS: Record<StatsEventType, string> = {
   profile_view: 'Profile views',
@@ -23,6 +27,10 @@ export const STAT_EVENT_LABELS: Record<StatsEventType, string> = {
   share_bot: 'Bot shares',
   share_web: 'Web shares',
   site_view: 'Website views',
+  click_directions: 'Direction clicks',
+  click_catalog: 'Catalogue clicks',
+  click_my_site: 'Auto-site clicks',
+  click_social: 'Social clicks',
 }
 
 export const STAT_EVENT_COLORS: Record<string, string> = {
@@ -37,6 +45,10 @@ export const STAT_EVENT_COLORS: Record<string, string> = {
   share_bot: '#e9c46a',
   click_call: '#6d6875',
   site_view: '#128c7e',
+  click_directions: '#457b9d',
+  click_catalog: '#f77f00',
+  click_my_site: '#2a9d8f',
+  click_social: '#6a4c93',
 }
 
 export function getEventLabel(type: string): string {

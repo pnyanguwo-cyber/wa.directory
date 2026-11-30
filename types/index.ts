@@ -107,6 +107,14 @@ export interface SiteHoursEntry {
 export type SiteDesignKey = 'classic' | 'maison' | 'bolt' | 'craft' | 'glass' | 'atlas' | 'monolith' | 'market' | 'smooth'
 export type SiteFontKey = 'modern' | 'editorial' | 'grotesk' | 'warm'
 
+// One uploaded visual per site section. `hero` overrides the gallery cover;
+// empty/missing keys fall back to the automatic image for that section.
+export interface SiteVisuals {
+  hero?: string
+  services?: string
+  contact?: string
+}
+
 export interface SiteContentBlocks {
   // Short punchy line used in the hero under the headline.
   tagline?: string
@@ -114,6 +122,7 @@ export interface SiteContentBlocks {
   hours?: SiteHoursEntry[]
   // Hosted image URLs (https only, validated on write).
   gallery?: string[]
+  visuals?: SiteVisuals
 }
 
 export interface BusinessItem {

@@ -1,4 +1,4 @@
-import type { SiteContentBlocks, SiteFaqEntry, SiteHoursEntry } from '@/types'
+import type { SiteContentBlocks, SiteFaqEntry, SiteHoursEntry, SiteVisuals } from '@/types'
 import { SITE_DESIGN_KEYS, SITE_FONT_KEYS, getPreset } from '@/lib/site-design'
 
 // ---------------------------------------------------------------------------
@@ -76,6 +76,19 @@ export function parseSiteContent(raw: unknown): SiteContentBlocks {
 
   const gallery = cleanImages(source.gallery, 8)
   if (gallery.length) blocks.gallery = gallery
+
+  // Per-section visuals (hero / services / contact). Static or animated GIF.
+  if (source.visuals && typeof source.visuals === 'object' && !Array.isArray(source.visuals)) {
+    const rawVisuals = source.visuals as Record<string, unknown>
+    const visuals: SiteVisuals = {}
+    for (const key of ['hero', 'services', 'contact'] as const) {
+      const value = rawVisuals[key]
+      if (typeof value === 'string' && IMAGE_URL_RE.test(value.trim())) {
+        visuals[key] = value.trim().slice(0, 500)
+      }
+    }
+    if (Object.keys(visuals).length) blocks.visuals = visuals
+  }
 
   return blocks
 }

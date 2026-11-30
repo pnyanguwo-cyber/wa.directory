@@ -167,11 +167,16 @@ async function inboundMediaLog(phone: string, msg: any, text: string): Promise<b
   const type: string = msg.type || ''
   if (type === 'image' || type === 'sticker' || type === 'video') {
     const media = msg[type]
-    const url = media?.id ? await fetchMediaUrl(media.id) : null
     const caption = (media?.caption || text || '').trim()
-    // Body is the URL when we have one (the workspace renders it as an
-    // image); otherwise keep the caption so the transcript still reads.
-    await logBotMessage(phone, 'in', type, url || caption || (type === 'image' ? 'Photo' : type))
+    // Store the media id ("wa-media:<id>"), not Meta's short-lived download
+    // URL: the URL expires within minutes, while the id can still be streamed
+    // and downloaded from the admin's evidence view for weeks.
+    await logBotMessage(
+      phone,
+      'in',
+      type,
+      media?.id ? `wa-media:${media.id}${caption ? ` ${caption}` : ''}` : caption || (type === 'image' ? 'Photo' : type)
+    )
     return true
   }
   if (type === 'audio' || type === 'voice' || type === 'ptt') {

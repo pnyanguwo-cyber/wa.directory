@@ -103,7 +103,13 @@ export function parseSiteSocials(input: unknown): Record<SocialKey, string> | nu
 }
 
 export function contentEmpty(c: SiteContentBlocks): boolean {
-  return !c.tagline && !(c.faq && c.faq.length) && !(c.hours && c.hours.length) && !(c.gallery && c.gallery.length)
+  return (
+    !c.tagline &&
+    !(c.faq && c.faq.length) &&
+    !(c.hours && c.hours.length) &&
+    !(c.gallery && c.gallery.length) &&
+    !(c.visuals && Object.keys(c.visuals).length)
+  )
 }
 
 /** Text/email fields the site editor writes, validated the same way everywhere. */

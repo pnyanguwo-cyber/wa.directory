@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server'
-import { sniffImage, uploadLogoImage, MAX_LOGO_BYTES } from '@/lib/image-storage'
+import { sniffImage, uploadLogoImage, MAX_IMAGE_BYTES } from '@/lib/image-storage'
 import { imageLuminanceFromBytes } from '@/lib/image-luminance'
 
 export const dynamic = 'force-dynamic'
@@ -17,16 +17,16 @@ export async function POST(req: NextRequest) {
       return Response.json({ error: 'Empty file' }, { status: 400 })
     }
 
-    if (file.size > MAX_LOGO_BYTES) {
-      return Response.json({ error: 'File too large (max 2MB)' }, { status: 400 })
+    if (file.size > MAX_IMAGE_BYTES) {
+      return Response.json({ error: 'File too large (max 6MB)' }, { status: 400 })
     }
 
     const bytes = new Uint8Array(await file.arrayBuffer())
     if (!sniffImage(bytes)) {
-      return Response.json({ error: 'Only PNG, JPEG or WebP images are allowed' }, { status: 400 })
+      return Response.json({ error: 'Only PNG, JPEG, WebP or GIF images are allowed' }, { status: 400 })
     }
 
-    const url = await uploadLogoImage(bytes)
+    const url = await uploadLogoImage(bytes, MAX_IMAGE_BYTES)
     if (!url) {
       console.error('Upload error: storage upload failed')
       return Response.json({ error: 'Upload failed' }, { status: 500 })

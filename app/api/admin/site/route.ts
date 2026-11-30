@@ -74,9 +74,13 @@ export async function POST(request: Request) {
         faq: parsed.faq,
         hours: parsed.hours,
         gallery: parsed.gallery,
+        visuals: parsed.visuals,
       }
       updates.site_content = contentEmpty(finalContent) ? null : finalContent
-      const galleryUrl = (!contentEmpty(finalContent) ? finalContent.gallery?.[0] : '') || ''
+      const galleryUrl =
+        (!contentEmpty(finalContent)
+          ? finalContent.visuals?.hero || finalContent.gallery?.[0]
+          : '') || ''
       updates.site_cover_luminance = galleryUrl ? await imageLuminanceFromUrl(galleryUrl) : null
     }
 

@@ -552,69 +552,74 @@ async function BusinessContent({ slug }: { slug: string }) {
                   {/* Quick Contact */}
                   <div>
                     <h2 className="text-sm sm:text-[16px] font-semibold text-text-primary mb-2 sm:mb-3">Quick Contact</h2>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                       {hasWhatsAppChannel(business) && (
-                        <a
+                        <TrackLink
                           href={business.whatsapp_link || `https://wa.me/${phoneClean}?text=${qrMessage}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-2 px-3 py-2 rounded-xl bg-whatsapp-500 hover:bg-whatsapp-600 text-white text-xs sm:text-sm font-semibold transition-all shadow-xs"
+                          businessId={business.id}
+                          type="click_whatsapp"
+                          className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-whatsapp-500 hover:bg-whatsapp-600 text-white text-xs sm:text-sm font-semibold transition-all shadow-xs"
                         >
                           <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
                             <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2z" />
                           </svg>
                           WhatsApp
-                        </a>
+                        </TrackLink>
                       )}
                       {hasVoiceChannel(business) && (
-                        <a
+                        <TrackLink
                           href={callHref(voiceNumber(business))}
-                          className="flex items-center gap-2 px-3 py-2 rounded-xl bg-whatsapp-700 hover:bg-whatsapp-800 text-white text-xs sm:text-sm font-semibold transition-all shadow-xs"
+                          businessId={business.id}
+                          type="click_call"
+                          newTab={false}
+                          className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-whatsapp-700 hover:bg-whatsapp-800 text-white text-xs sm:text-sm font-semibold transition-all shadow-xs"
                         >
                           <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
                             <path d="M1.5 4.5a3 3 0 0 1 3-3h1.372c.86 0 1.61.586 1.819 1.42l1.105 4.423a1.875 1.875 0 0 1-.694 1.955l-1.293.97c-.135.101-.164.249-.126.352a11.285 11.285 0 0 0 6.697 6.697c.103.038.25.009.352-.126l.97-1.293a1.875 1.875 0 0 1 1.955-.694l4.423 1.105c.834.209 1.42.959 1.42 1.82V19.5a3 3 0 0 1-3 3h-2.25C8.552 22.5 1.5 15.448 1.5 6.75V4.5Z" />
                           </svg>
                           Call
-                        </a>
+                        </TrackLink>
                       )}
                       {business.website && (
-                        <a
+                        <TrackLink
                           href={business.website.startsWith('http') ? business.website : `https://${business.website}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-2 px-3 py-2 rounded-xl bg-blue-500 hover:bg-blue-600 text-white text-xs sm:text-sm font-semibold transition-all shadow-xs"
+                          businessId={business.id}
+                          type="click_website"
+                          className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-blue-500 hover:bg-blue-600 text-white text-xs sm:text-sm font-semibold transition-all shadow-xs"
                         >
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5a17.92 17.92 0 01-8.716-2.247m0 0A8.966 8.966 0 013 12c0-1.632.523-3.14 1.412-4.378" />
                           </svg>
                           Website
-                        </a>
+                        </TrackLink>
                       )}
                       {business.generate_site && (
-                        <a
+                        <TrackLink
                           href={`/site/${business.slug || business.id}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-semibold transition-all shadow-xs"
+                          businessId={business.id}
+                          type="click_my_site"
+                          className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-semibold transition-all shadow-xs"
                         >
-                          <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 2a10 10 0 1 0 10 10c0-5.5-4.5-10-10-10Z" />
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                            <rect x="2.5" y="4" width="19" height="13" rx="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M8 21h8m-4-4v4" />
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M2.5 13.5h19" />
                           </svg>
                           My Website
-                        </a>
+                        </TrackLink>
                       )}
                       {business.catalog_link && (
-                        <a
+                        <TrackLink
                           href={business.catalog_link}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-2 px-3 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs sm:text-sm font-semibold transition-all shadow-xs"
+                          businessId={business.id}
+                          type="click_catalog"
+                          className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs sm:text-sm font-semibold transition-all shadow-xs"
                         >
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M6 6.878V6a2.25 2.25 0 012.25-2.25h7.5A2.25 2.25 0 0118 6v.878m-12 0c.235-.083.487-.128.75-.128h10.5c.263 0 .515.045.75.128m-12 0A2.251 2.251 0 014.5 9v.878m13.5-3A2.251 2.251 0 0019.5 9v.878m0 0a2.246 2.246 0 00-.75-.128H5.25c-.263 0-.515.045-.75.128m15 0A2.25 2.25 0 0121 12v6a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 18v-6c0-.98.626-1.813 1.5-2.122" />
                           </svg>
                           Catalog
-                        </a>
+                        </TrackLink>
                       )}
                     </div>
                     {socialLinks.length > 0 && (
@@ -622,17 +627,17 @@ async function BusinessContent({ slug }: { slug: string }) {
                         <p className="text-[11px] font-semibold uppercase tracking-wider text-text-secondary mb-2">Follow us</p>
                         <div className="flex flex-wrap gap-2">
                           {socialLinks.map(s => (
-                            <a
+                            <TrackLink
                               key={s.key}
                               href={s.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              aria-label={SOCIAL_META[s.key].label}
+                              businessId={business.id}
+                              type="click_social"
+                              ariaLabel={SOCIAL_META[s.key].label}
                               title={SOCIAL_META[s.key].label}
                               className="w-9 h-9 rounded-xl bg-surface border border-gray-200/80 flex items-center justify-center text-text-secondary hover:text-whatsapp-700 hover:border-whatsapp-300 transition-colors"
                             >
                               <SocialIcon platform={s.key} className="w-4 h-4" />
-                            </a>
+                            </TrackLink>
                           ))}
                         </div>
                       </div>
@@ -669,24 +674,24 @@ async function BusinessContent({ slug }: { slug: string }) {
                             </p>
                             <p className="text-xs sm:text-sm font-bold text-text-primary truncate">{business.address}</p>
                           </div>
-                          <a
+                          <TrackLink
                             href={directionsHref}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                            businessId={business.id}
+                            type="click_directions"
                             className="shrink-0 h-8 px-3 bg-whatsapp-500 hover:bg-whatsapp-600 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 transition-all shadow-xs"
                           >
                             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" d="M9 6.75V15m6-6v8.25m.503 3.498l4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 00-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0z" />
                             </svg>
                             Directions
-                          </a>
+                          </TrackLink>
                         </div>
                       )}
                       {!business.address && business.show_location !== false && (
-                        <a
+                        <TrackLink
                           href={areaDirectionsHref}
-                          target="_blank"
-                          rel="noopener noreferrer"
+                          businessId={business.id}
+                          type="click_directions"
                           className="block rounded-2xl bg-surface/90 border border-gray-200/80 p-3 sm:p-3.5 shadow-xs hover:bg-gray-50 transition-colors"
                         >
                           <div className="flex items-center gap-3">
@@ -703,7 +708,7 @@ async function BusinessContent({ slug }: { slug: string }) {
                             </div>
                             <span className="text-xs text-whatsapp-600 font-semibold shrink-0">Directions</span>
                           </div>
-                        </a>
+                        </TrackLink>
                       )}
                     </div>
                   </div>

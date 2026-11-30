@@ -5,6 +5,7 @@ import type {
   SiteFontKey,
   SiteFaqEntry,
   SiteHoursEntry,
+  SiteVisuals,
 } from '@/types'
 import { parseSiteContent, servicesToCards, hoursRenderable } from '@/lib/site-content'
 import { generateSiteContent } from '@/lib/site-generation'
@@ -116,6 +117,8 @@ export interface SiteView {
   faq: SiteFaqEntry[]
   hours?: SiteHoursEntry[]
   gallery: string[]
+  // Owner-uploaded per-section visuals (hero overrides the gallery cover).
+  visuals: SiteVisuals
   coverImage: string | null
   isHeroDark: boolean
   heroWash: ReturnType<typeof washForLuminance>
@@ -268,12 +271,17 @@ export async function buildSiteView(
   const contactDark = isDark(contactBg)
   const contactCtaText = getContrastColor(contactBg)
 
-  const coverImage = blocks.gallery?.[0] || itemPhotos[0] || getCategoryImage(business.category)
+  const coverImage =
+    blocks.visuals?.hero || blocks.gallery?.[0] || itemPhotos[0] || getCategoryImage(business.category)
   const isHeroDark = coverImage ? true : heroBg ? isDark(heroBg) : accentDark
 
-  const heroLuminance = blocks.gallery?.[0]
-    ? (business.site_cover_luminance ?? null)
-    : (itemList.find((i) => i.image_url)?.image_luminance ?? null)
+  // A custom hero (often an animated GIF) has no measured luminance, so it
+  // keeps the default wash instead of a stale gallery value.
+  const heroLuminance = blocks.visuals?.hero
+    ? null
+    : blocks.gallery?.[0]
+      ? (business.site_cover_luminance ?? null)
+      : (itemList.find((i) => i.image_url)?.image_luminance ?? null)
   const heroWash = withOverlay(washForLuminance(heroLuminance), theme.overlay)
 
   const accentSoftBg = `color-mix(in srgb, ${accent} 10%, transparent)`
@@ -397,6 +405,7 @@ export async function buildSiteView(
     faq,
     hours,
     gallery,
+    visuals: blocks.visuals || {},
     coverImage,
     isHeroDark,
     heroWash,

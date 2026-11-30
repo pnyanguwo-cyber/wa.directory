@@ -9,6 +9,7 @@ import {
   LogIn,
   MessageCircle,
   MousePointerClick,
+  Navigation,
   Pause,
   PencilLine,
   Play,
@@ -17,6 +18,7 @@ import {
   RefreshCw,
   Search,
   Share2,
+  Star,
   X,
 } from 'lucide-react'
 
@@ -45,9 +47,22 @@ const FILTERS: { id: string; label: string; kinds: string[] | null }[] = [
     label: 'Chat bot',
     kinds: ['bot_message', 'search_whatsapp', 'chat_open'],
   },
-  { id: 'clicks', label: 'Clicks', kinds: ['click_whatsapp', 'click_call', 'click_website', 'share'] },
+  {
+    id: 'clicks',
+    label: 'Clicks',
+    kinds: [
+      'click_whatsapp',
+      'click_call',
+      'click_website',
+      'click_my_site',
+      'click_catalog',
+      'click_directions',
+      'click_social',
+      'share',
+    ],
+  },
   { id: 'signins', label: 'Sign-ins', kinds: ['portal_login', 'portal_signup', 'admin_login', 'failed_login'] },
-  { id: 'changes', label: 'Changes', kinds: ['site_change', 'listing_change', 'payment'] },
+  { id: 'changes', label: 'Changes', kinds: ['site_change', 'listing_change', 'payment', 'review'] },
   { id: 'errors', label: 'Errors', kinds: ['error', 'failed_login'] },
 ]
 
@@ -62,6 +77,11 @@ const TONES: Record<string, { icon: typeof Eye; className: string }> = {
   click_whatsapp: { icon: MousePointerClick, className: 'bg-indigo-50 text-indigo-700' },
   click_call: { icon: MousePointerClick, className: 'bg-indigo-50 text-indigo-700' },
   click_website: { icon: MousePointerClick, className: 'bg-indigo-50 text-indigo-700' },
+  click_my_site: { icon: MousePointerClick, className: 'bg-emerald-50 text-emerald-700' },
+  click_catalog: { icon: MousePointerClick, className: 'bg-orange-50 text-orange-700' },
+  click_directions: { icon: Navigation, className: 'bg-sky-50 text-sky-700' },
+  click_social: { icon: Share2, className: 'bg-fuchsia-50 text-fuchsia-700' },
+  review: { icon: Star, className: 'bg-amber-50 text-amber-700' },
   share: { icon: Share2, className: 'bg-indigo-50 text-indigo-700' },
   portal_login: { icon: LogIn, className: 'bg-amber-50 text-amber-700' },
   portal_signup: { icon: LogIn, className: 'bg-amber-50 text-amber-700' },
@@ -135,6 +155,7 @@ export default function ActivityFeed() {
   const [events, setEvents] = useState<ActivityEvent[]>([])
   const [unread, setUnread] = useState(0)
   const [connected, setConnected] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
   const [now, setNow] = useState(() => Date.now())
   const [expanded, setExpanded] = useState<number | null>(null)
   const cursor = useRef(0)
@@ -224,6 +245,15 @@ export default function ActivityFeed() {
     }
   }, [enabled])
 
+  async function refreshNow() {
+    setRefreshing(true)
+    try {
+      await load(false)
+    } finally {
+      setRefreshing(false)
+    }
+  }
+
   function toggle() {
     setOpen(value => {
       const next = !value
@@ -264,7 +294,7 @@ export default function ActivityFeed() {
                 {paused
                   ? 'Paused — the list will not move'
                   : connected
-                    ? 'Views, searches, sign-ins and changes'
+                    ? 'Views, searches, clicks, reviews and changes'
                     : 'Reconnecting…'}
               </p>
             </div>
@@ -273,25 +303,28 @@ export default function ActivityFeed() {
               onClick={() => setPaused(value => !value)}
               title={paused ? 'Resume live updates' : 'Pause live updates'}
               aria-label={paused ? 'Resume live updates' : 'Pause live updates'}
-              className="rounded-md p-1 text-text-secondary hover:bg-gray-100 hover:text-text-primary"
+              aria-pressed={paused}
+              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-text-secondary transition-all duration-150 hover:bg-gray-100 hover:text-text-primary active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-whatsapp-400"
             >
               {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
             </button>
             <button
               type="button"
-              onClick={() => load(false)}
-              title="Refresh now"
+              onClick={refreshNow}
+              disabled={refreshing}
+              title={refreshing ? 'Refreshing…' : 'Refresh now'}
               aria-label="Refresh now"
-              className="rounded-md p-1 text-text-secondary hover:bg-gray-100 hover:text-text-primary"
+              aria-busy={refreshing}
+              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-text-secondary transition-all duration-150 hover:bg-gray-100 hover:text-text-primary active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-whatsapp-400 disabled:cursor-wait disabled:opacity-60"
             >
-              <RefreshCw className="h-3.5 w-3.5" />
+              <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
             </button>
             <button
               type="button"
               onClick={toggle}
               title="Hide activity"
               aria-label="Hide activity"
-              className="rounded-md p-1 text-text-secondary hover:bg-gray-100 hover:text-text-primary"
+              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-text-secondary transition-all duration-150 hover:bg-gray-100 hover:text-text-primary active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-whatsapp-400"
             >
               <X className="h-4 w-4" />
             </button>
@@ -303,10 +336,11 @@ export default function ActivityFeed() {
                 key={entry.id}
                 type="button"
                 onClick={() => setFilter(entry.id)}
-                className={`rounded-full px-2 py-0.5 text-[10px] font-semibold transition ${
+                aria-pressed={filter === entry.id}
+                className={`cursor-pointer rounded-full px-2.5 py-1 text-[10px] font-semibold transition-all duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-whatsapp-400 ${
                   filter === entry.id
-                    ? 'bg-text-primary text-white'
-                    : 'bg-gray-100 text-text-secondary hover:bg-gray-200'
+                    ? 'bg-text-primary text-white shadow-sm'
+                    : 'bg-gray-100 text-text-secondary hover:bg-gray-200 hover:text-text-primary'
                 }`}
               >
                 {entry.label}
@@ -336,7 +370,10 @@ export default function ActivityFeed() {
                       <button
                         type="button"
                         onClick={() => setExpanded(value => (value === event.id ? null : event.id))}
-                        className="flex w-full items-start gap-2 px-3 py-2 text-left hover:bg-surface/60"
+                        aria-expanded={expanded === event.id}
+                        className={`group flex w-full cursor-pointer items-start gap-2 px-3 py-2 text-left transition-colors duration-150 hover:bg-surface active:bg-surface/80 focus-visible:outline-none focus-visible:bg-surface focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-whatsapp-400 ${
+                          expanded === event.id ? 'bg-surface/70' : ''
+                        }`}
                       >
                         <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg ${tone.className}`}>
                           <Icon className="h-3 w-3" />
@@ -380,7 +417,7 @@ export default function ActivityFeed() {
             <button
               type="button"
               onClick={toggle}
-              className="text-[9.5px] font-semibold text-whatsapp-700 hover:underline"
+              className="cursor-pointer rounded-md px-2 py-0.5 text-[9.5px] font-semibold text-whatsapp-700 transition-colors duration-150 hover:bg-whatsapp-50 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-whatsapp-400"
             >
               Hide
             </button>
@@ -391,8 +428,9 @@ export default function ActivityFeed() {
       <button
         type="button"
         onClick={toggle}
-        className="flex items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-2 shadow-card hover:shadow-card-hover"
+        className="flex cursor-pointer items-center gap-2 rounded-full border border-gray-200 bg-white px-3.5 py-2.5 shadow-card transition-all duration-150 hover:-translate-y-0.5 hover:border-whatsapp-200 hover:shadow-card-hover active:translate-y-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-whatsapp-400 focus-visible:ring-offset-2"
         aria-expanded={open}
+        title={open ? 'Hide live activity' : 'Show live activity'}
       >
         <span className="relative flex h-2 w-2">
           <span

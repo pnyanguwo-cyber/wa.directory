@@ -6,7 +6,7 @@ export const runtime = 'nodejs'
 // Admin transcript images: WhatsApp inbound photos are stored as Meta media
 // ids (they expire in ~30 days and need the access token to fetch), so the
 // chat view streams them through here instead of showing a broken <img>.
-export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const denied = adminGuard()
   if (denied) return denied
 
@@ -32,9 +32,18 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: 'Could not download media' }, { status: 502 })
     }
 
+    const mime = meta.mime_type || 'image/jpeg'
+    const ext = mime.split('/')[1]?.replace(/[^a-z0-9]/gi, '') || 'jpg'
+    // ?download=1 turns the same stream into an attachment so the admin can
+    // keep a copy as evidence instead of only viewing it inline.
+    const download = new URL(request.url).searchParams.get('download') === '1'
+
     return new NextResponse(bin.body, {
       headers: {
-        'content-type': meta.mime_type || 'image/jpeg',
+        'content-type': mime,
+        ...(download
+          ? { 'content-disposition': `attachment; filename="whatsapp-${id}.${ext}"` }
+          : {}),
         // Media ids are long-lived enough for a chat view; keep the browser
         // from re-fetching on every poll.
         'cache-control': 'private, max-age=3600',
