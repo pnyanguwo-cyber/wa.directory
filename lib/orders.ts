@@ -1,6 +1,10 @@
 import { getSupabase } from './supabase-server'
 import crypto from 'node:crypto'
 
+// Meta template name to submit in WhatsApp Manager → Message Templates.
+// Body variables: {{1}} shop name, {{2}} item lines, {{3}} buyer phone.
+export const SUPPLIER_ORDER_TEMPLATE = 'new_order_on_wa_directory'
+
 // ── S18.2 supply_orders storage ────────────────────────────────────────────
 // One row per supplier slice of a typed customer order. Rows double as the
 // sale tracker: open → sent (short link opened) → claimed (supplier acted) →
@@ -198,4 +202,35 @@ export async function orderStats(sinceHours = 168): Promise<{ orders: number; cl
     claimed: rows.filter(r => r.status === 'claimed' || r.status === 'closed').length,
     usd: Math.round(usd * 100) / 100,
   }
+}
+
+/**
+ * Notify a supplier about a new order.
+ *
+ * Tries the approved Meta template first (works any time, even outside the
+ * 24-hour window). If the template isn't approved yet, falls back to a
+ * free-form message, which only delivers inside the 24-hour window.
+ *
+ * Call this right after createSupplyOrder() succeeds, once per supplier slice.
+ */
+export async function notifySupplierOfOrder(params: {
+  supplierPhone: string
+  buyerPhone: string
+  shopName: string
+  items: string
+}): Promise<boolean> {
+  const { sendWhatsAppTemplate, sendWhatsAppMessage } = await import('./whatsapp')
+  const ok = await sendWhatsAppTemplate(params.supplierPhone, SUPPLIER_ORDER_TEMPLATE, [
+    params.shopName,
+    params.items,
+    params.buyerPhone,
+  ])
+  if (ok) return true
+  return sendWhatsAppMessage(
+    params.supplierPhone,
+    `🧺 *New order on WA Directory*\n\n` +
+      `${params.items}\n\n` +
+      `Buyer: ${params.buyerPhone}\n\n` +
+      `Reply to this message to confirm, or tap "I can supply" when available.`
+  )
 }
