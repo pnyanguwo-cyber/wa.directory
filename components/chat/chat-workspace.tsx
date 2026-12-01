@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   ChevronDown,
   Clock3,
+  Download,
   Copy,
   ExternalLink,
   Info,
@@ -1459,6 +1460,14 @@ function MenuButton({
   )
 }
 
+// Inbound photos are stored as "wa-media:<id>" so the bytes can be streamed
+// back through the admin media endpoint. Render them inline with a download.
+function parseMedia(text: string): { id: string; caption: string } | null {
+  const match = /wa-media:([A-Za-z0-9_-]+)\s*([\s\S]*)/.exec(text || '')
+  if (!match) return null
+  return { id: match[1], caption: match[2].trim() }
+}
+
 function MessageBubble({ message }: { message: ChatMessage }) {
   if (message.direction === 'system') {
     return (
@@ -1481,9 +1490,34 @@ function MessageBubble({ message }: { message: ChatMessage }) {
         }`}
       >
         {message.preview && <MessagePreview preview={message.preview} />}
-        {message.text && message.text !== message.preview?.title && (
-          <WhatsAppText text={message.text} />
-        )}
+        {(() => {
+          const media = !outgoing ? parseMedia(message.text) : null
+          if (media) {
+            return (
+              <div className="space-y-1.5">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={`/api/admin/media/${media.id}`}
+                  alt={media.caption || 'Photo sent on WhatsApp'}
+                  className="max-h-56 w-auto rounded-lg border border-gray-100 object-contain"
+                  loading="lazy"
+                />
+                {media.caption && <WhatsAppText text={media.caption} />}
+                <a
+                  href={`/api/admin/media/${media.id}?download=1`}
+                  download
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-surface px-2.5 py-1 text-[11px] font-bold text-text-primary transition-colors hover:border-whatsapp-300 hover:bg-whatsapp-50"
+                >
+                  <Download className="h-3 w-3" />
+                  Download photo
+                </a>
+              </div>
+            )
+          }
+          return message.text && message.text !== message.preview?.title ? (
+            <WhatsAppText text={message.text} />
+          ) : null
+        })()}
         <div
           className={`mt-1.5 flex items-center justify-end gap-1 text-[10.5px] tabular-nums ${
             outgoing ? 'text-[#5b7f63]' : 'text-gray-400'
