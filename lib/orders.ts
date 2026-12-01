@@ -3,7 +3,7 @@ import crypto from 'node:crypto'
 
 // Meta template name to submit in WhatsApp Manager → Message Templates.
 // Body variables: {{1}} shop name, {{2}} item lines, {{3}} buyer phone.
-export const SUPPLIER_ORDER_TEMPLATE = 'new_order_on_wa_directory'
+export const SUPPLIER_ORDER_TEMPLATE = 'new_order_supplier_alert'
 
 // ── S18.2 supply_orders storage ────────────────────────────────────────────
 // One row per supplier slice of a typed customer order. Rows double as the
