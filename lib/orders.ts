@@ -215,7 +215,6 @@ export async function orderStats(sinceHours = 168): Promise<{ orders: number; cl
  */
 export async function notifySupplierOfOrder(params: {
   supplierPhone: string
-  buyerPhone: string
   shopName: string
   items: string
 }): Promise<boolean> {
@@ -223,14 +222,12 @@ export async function notifySupplierOfOrder(params: {
   const ok = await sendWhatsAppTemplate(params.supplierPhone, SUPPLIER_ORDER_TEMPLATE, [
     params.shopName,
     params.items,
-    params.buyerPhone,
   ])
   if (ok) return true
   return sendWhatsAppMessage(
     params.supplierPhone,
     `🧺 *New order on WA Directory*\n\n` +
       `${params.items}\n\n` +
-      `Buyer: ${params.buyerPhone}\n\n` +
       `Reply to this message to confirm, or tap "I can supply" when available.`
   )
 }
