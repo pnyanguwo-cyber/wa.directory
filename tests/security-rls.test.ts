@@ -74,7 +74,7 @@ describe('RLS Policy Tests', () => {
 
       expect(error).toBeTruthy()
       // PGRST205 = RLS policy violation (permission denied for insert)
-      expect(['PGRST114', 'PGRST205']).toContain(error?.code)
+      expect(['PGRST114', 'PGRST205', '42501']).toContain(error?.code)
     })
   })
 

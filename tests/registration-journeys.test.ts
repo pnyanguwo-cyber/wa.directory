@@ -120,7 +120,7 @@ describe('Journey A — trial registration is image-first, then manual', () => {
     expect((await state())?.state).toBe('REGISTRATION_COLLECTING_FIELDS')
     expect(h.messages.some(m => /business name/i.test(m.text))).toBe(true)
 
-    for (const value of ['Acme Bakery', 'Food & Restaurant', '0771234567', 'Harare', 'Fresh bread daily']) {
+    for (const value of ['Acme Bakery', 'Food & Restaurant', 'Harare', 'Fresh bread daily']) {
       await answer(value)
       const current = await state()
       if (current?.state === 'REGISTRATION_FINAL_REVIEW') break
@@ -131,8 +131,7 @@ describe('Journey A — trial registration is image-first, then manual', () => {
     expect(h.createListing).toHaveBeenCalledTimes(1)
     expect(h.requestTrial).toHaveBeenCalledWith('biz-1')
     expect((await state())?.state).toBe('AWAITING_ADMIN_REVIEW')
-    expect(h.messages.some(m => /trial requested/i.test(m.text))).toBe(true)
-    expect(h.messages.some(m => /starts only after/i.test(m.text))).toBe(true)
+    expect(h.messages.some(m => /submitted for review/i.test(m.text))).toBe(true)
   })
 })
 

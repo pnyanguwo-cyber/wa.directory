@@ -1,4 +1,5 @@
 import { getCached, getCachedEntry, setCached } from './ai-cache'
+import { matchCategory } from '@/data/categories'
 import { checkAiBudget, markAiQuotaExhausted, shouldLogBudgetBlock } from './ai-budget'
 import { getSupabase } from './supabase-server'
 import {
@@ -693,7 +694,7 @@ export async function expandSearchQuery(query: string): Promise<string[]> {
   if (cached) return cached
 
   const text = await callGemini(
-    `Given a search query "${query}" for a Zimbabwe business directory called WA Directory. Suggest 3-5 related search terms, synonyms, or category names a customer might be looking for. Return ONLY a valid JSON array of strings. No markdown, no explanation. Example: ["pharmacy","medicine","chemist","health"]`,
+    `Given a search query "${query}" for a Zimbabwe business directory called WA Directory. Suggest 3-5 related search terms, synonyms, or category names a customer might be looking for, including Shona/Ndebele trade names and common spellings. Return ONLY a valid JSON array of strings. No markdown, no explanation. Example: ["pharmacy","medicine","chemist","health"]`,
     { feature: 'search_expansion', channel: 'web' }
   )
   if (!text) return []
@@ -722,7 +723,7 @@ export async function expandSearchQueryControlled(query: string): Promise<string
   if (cached) return cached
 
   const text = await callGeminiControlled(
-    `Given a search query "${query}" for a Zimbabwe business directory called WA Directory. Suggest 3-5 related search terms, synonyms, or category names a customer might be looking for. Return ONLY a valid JSON array of strings. No markdown, no explanation. Example: ["pharmacy","medicine","chemist","health"]`,
+    `Given a search query "${query}" for a Zimbabwe business directory called WA Directory. Suggest 3-5 related search terms, synonyms, or category names a customer might be looking for, including Shona/Ndebele trade names and common spellings. Return ONLY a valid JSON array of strings. No markdown, no explanation. Example: ["pharmacy","medicine","chemist","health"]`,
     { feature: 'search_expansion', channel: 'web' }
   )
   if (!text) return []
@@ -832,4 +833,61 @@ export async function classifyIntent(
   }
   if (intent) await setCached(cacheKey, intent)
   return intent
+}
+
+/**
+ * Extract registration entities (business name, category, city, area, phone,
+ * description, website, address) from a single free-text WhatsApp message so
+ * the bot can pre-fill several fields at once instead of asking one by one.
+ * Returns null when there is no key, no text, or nothing usable was found.
+ * Category is normalised against the supplied list via matchCategory.
+ */
+export async function extractRegistrationEntities(
+  text: string,
+  categories: string[]
+): Promise<Record<string, string> | null> {
+  if (!process.env.GEMINI_API_KEY || !text.trim()) return null
+
+  const schema = {
+    type: 'OBJECT',
+    properties: {
+      business_name: { type: 'STRING' },
+      category: { type: 'STRING' },
+      city: { type: 'STRING' },
+      area: { type: 'STRING' },
+      phone: { type: 'STRING' },
+      description: { type: 'STRING' },
+      website: { type: 'STRING' },
+      address: { type: 'STRING' },
+    },
+  }
+
+  const raw = await callGeminiJson(
+    [
+      {
+        text:
+          `Extract business registration details from this WhatsApp message for a Zimbabwe business directory.\n` +
+          `Message: "${text}"\n` +
+          `Category must be one of: ${categories.slice(0, 60).join(', ')} (or empty if unclear).\n` +
+          `Return JSON with keys business_name, category, city, area, phone, description, website, address. ` +
+          `Use an empty string for anything not stated. Do not invent facts.`,
+      },
+    ],
+    { schema, temperature: 0.1, maxOutputTokens: 400 },
+    { feature: 'registration_draft', channel: 'whatsapp' }
+  )
+
+  if (!raw || typeof raw !== 'object') return null
+  const obj = raw as Record<string, unknown>
+  const out: Record<string, string> = {}
+  for (const k of ['business_name', 'category', 'city', 'area', 'phone', 'description', 'website', 'address']) {
+    const v = obj[k]
+    if (typeof v === 'string' && v.trim()) out[k] = v.trim()
+  }
+  if (out.category) {
+    const mapped = matchCategory(out.category)
+    if (mapped && mapped !== 'Other') out.category = mapped
+    else delete out.category
+  }
+  return Object.keys(out).length ? out : null
 }

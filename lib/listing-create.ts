@@ -89,10 +89,24 @@ export async function createListing(body: Partial<ListingInput>): Promise<Listin
   if (fullPhone.length < (isVoice ? 3 : 10) || fullPhone.length > 15) {
     return { error: 'That phone number looks invalid for the selected country code.' }
   }
+  // Hard wall: WhatsApp numbers must be mobile numbers (Econet/NetOne/Telecel).
+  // Landlines and hotlines are only allowed on voice listings ("calls").
+  if (!isVoice && code === '+263') {
+    const national = fullPhone.slice(3)
+    if (!/^7\d{8}$/.test(national)) {
+      return { error: 'WhatsApp number must be a Zimbabwe mobile number (Econet/NetOne/Telecel, e.g. 0771234567). Landlines are only allowed as voice/call numbers.' }
+    }
+  }
 
   const validCityNames = new Set(zimbabweCities.map(c => c.name))
-  const isRemote = body.isRemote === true || (typeof body.city === 'string' && (body.city === 'remote' || body.city === '*'))
-  const isPendingCity = body.pendingCity === true && typeof body.city === 'string' && body.city.trim().length > 0 && body.city !== 'remote' && body.city !== '*'
+  const cityRaw = typeof body.city === 'string' ? body.city.trim().toLowerCase() : ''
+  const REMOTE_CITY_ALIASES = new Set([
+    'remote', '*', 'world wide', 'worldwide', 'world-wide', 'world wide.',
+    'nationwide', 'countrywide', 'country wide', 'all zimbabwe', 'zimbabwe',
+    'whole country', 'whole zimbabwe', 'anywhere',
+  ])
+  const isRemote = body.isRemote === true || REMOTE_CITY_ALIASES.has(cityRaw)
+  const isPendingCity = body.pendingCity === true && typeof body.city === 'string' && body.city.trim().length > 0 && !REMOTE_CITY_ALIASES.has(cityRaw)
   const cleanCity = typeof body.city === 'string'
     ? (isRemote ? '' : validCityNames.has(body.city) ? body.city : isPendingCity ? body.city.trim() : '')
     : ''

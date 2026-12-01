@@ -353,6 +353,13 @@ async function handleMessages(value: any) {
         // Bid callbacks are handled below
       }
 
+      // Top-level cancel: nothing is in progress, so don't let it fall through
+      // to a search or an unknown-command path.
+      if (lowerText === 'cancel') {
+        await sendWhatsAppMessage(phone, 'Nothing to cancel right now. Type *help* to see what you can do, or just tell me what you are looking for.')
+        continue
+      }
+
       // Bid commands
       if (lowerText === 'bid' || lowerText.startsWith('bid ')) {
         await handleBidCommand(phone, text)

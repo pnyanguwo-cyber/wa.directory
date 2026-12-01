@@ -27,6 +27,7 @@ import {
 } from '@/lib/bot-state'
 import { analyseBusinessMaterial, RegistrationFields } from '@/lib/ai-registration'
 import { categories, matchCategory } from '@/data/categories'
+import { hasGeminiKey, extractRegistrationEntities } from '@/lib/gemini'
 import { createListing } from '@/lib/listing-create'
 import { requestTrial } from '@/lib/trial-helpers'
 import { PLAN_CONFIG, TRIAL_PLAN_LABEL, formatUsd, type PlanType, type TrialStatus } from '@/types'
@@ -37,10 +38,10 @@ import { selfRegistrationMessage } from '@/lib/registration-messages'
 const CATEGORY_NAMES = categories.map(c => c.name)
 
 /** The five details createListing cannot do without. */
-const REQUIRED_FIELDS = ['business_name', 'category', 'phone', 'city', 'description'] as const
+const REQUIRED_FIELDS = ['business_name', 'category', 'city', 'description'] as const
 type RequiredField = (typeof REQUIRED_FIELDS)[number]
 
-const FIELD_LABELS: Record<RequiredField, string> = {
+const FIELD_LABELS: Record<string, string> = {
   business_name: 'Business name',
   category: 'Category',
   phone: 'WhatsApp / phone number',
@@ -172,6 +173,11 @@ export async function startRegistrationFlow(phone: string, opts: { force?: boole
 
 function startManualCollection(phone: string, context: any, opts: { collected?: RegistrationFields } = {}) {
   const fields = opts.collected || (context.fields as RegistrationFields) || ({} as RegistrationFields)
+  // The WhatsApp number is taken from the number doing the registering, unless
+  // the owner explicitly changes it later (edit Phone: ...).
+  if (!fields?.phone?.value) {
+    setFieldValue(fields, 'phone', phone)
+  }
   const missing = REQUIRED_FIELDS.filter(key => !fields?.[key]?.value)
   const index = 0
 
@@ -219,7 +225,7 @@ export async function handleRegistrationMessage(phone: string, text: string, con
       const first = (REQUIRED_FIELDS[0] as RequiredField)
       await sendWhatsAppMessage(
         phone,
-        `📝 *Manual Registration (1/5)*\n\n${getPromptForField(first)}\n\n(Type *cancel* at any time to abort)`
+        `📝 *Manual Registration (1/${REQUIRED_FIELDS.length})*\n\n${getPromptForField(first)}\n\n(Type *cancel* at any time to abort)`
       )
       return
     }
@@ -262,7 +268,7 @@ export async function handleRegistrationMessage(phone: string, text: string, con
         const fieldValue = parts.slice(1).join(':').trim()
         const fields = context.fields || {}
 
-        let key: RequiredField | 'website' | 'address' | 'area' | '' = ''
+        let key: RequiredField | 'phone' | 'website' | 'address' | 'area' | '' = ''
         if (fieldName.includes('name')) key = 'business_name'
         else if (fieldName.includes('category')) key = 'category'
         else if (fieldName.includes('city')) key = 'city'
@@ -370,6 +376,12 @@ export async function handleRegistrationImage(phone: string, imageBytes: Uint8Ar
     const draft = outcome.draft
     const fields = draft.fields
 
+    // The WhatsApp number defaults to the number registering, unless the
+    // extracted card shows a different one (owner can still edit it).
+    if (!fields?.phone?.value) {
+      setFieldValue(fields, 'phone', phone)
+    }
+
     // Check mandatory fields using the same list the collector uses.
     const missing = REQUIRED_FIELDS.filter(key => !fields[key]?.value)
 
@@ -381,6 +393,7 @@ export async function handleRegistrationImage(phone: string, imageBytes: Uint8Ar
       if (fields[key]?.value) foundLines.push(`✓ ${FIELD_LABELS[key]}: ${fields[key].value}`)
       else missingLines.push(`○ ${FIELD_LABELS[key]}`)
     }
+    if (fields.phone?.value) foundLines.push(`✓ Phone: ${fields.phone.value}`)
     if (fields.website?.value) foundLines.push(`✓ Website: ${fields.website.value}`)
     if (fields.address?.value) foundLines.push(`✓ Address: ${fields.address.value}`)
     if (fields.area?.value) foundLines.push(`✓ Area: ${fields.area.value}`)
@@ -459,16 +472,37 @@ function getPromptForField(field: string): string {
 
 async function handleFieldCollection(phone: string, text: string, context: any) {
   const fields = context.fields || {}
-  const missing: string[] = context.missing || []
+  let missing: string[] = [...(context.missing || [])]
   const index = context.currentMissingIndex || 0
 
-  const currentFieldKey = missing[index]
-  if (currentFieldKey) {
-    const answer = currentFieldKey === 'category' ? (matchCategory(text) || text) : text
-    setFieldValue(fields, currentFieldKey, answer)
+  // If the user typed several details at once (comma/newline separated),
+  // let Gemini extract them in one go instead of asking field by field.
+  let usedExtraction = false
+  if (hasGeminiKey() && (text.includes(',') || text.includes('\n'))) {
+    const extracted = await extractRegistrationEntities(text, CATEGORY_NAMES)
+    if (extracted) {
+      for (const key of ['business_name', 'category', 'city', 'area', 'phone', 'description', 'website', 'address'] as const) {
+        const val = (extracted as Record<string, string>)[key]
+        if (typeof val === 'string' && val.trim()) {
+          setFieldValue(fields, key, key === 'category' ? (matchCategory(val) || val) : val.trim())
+        }
+      }
+      missing = REQUIRED_FIELDS.filter(k => !fields?.[k]?.value)
+      usedExtraction = true
+    }
   }
 
-  const nextIndex = index + 1
+  if (!usedExtraction) {
+    const currentFieldKey = missing[index]
+    if (currentFieldKey) {
+      const answer = currentFieldKey === 'category' ? (matchCategory(text) || text) : text
+      setFieldValue(fields, currentFieldKey, answer)
+    }
+    missing = [...(context.missing || [])]
+  }
+
+  const startIndex = usedExtraction ? -1 : index
+  const nextIndex = startIndex + 1
   if (nextIndex < missing.length) {
     await setConversationState(phone, 'REGISTRATION_COLLECTING_FIELDS', {
       ...context,
