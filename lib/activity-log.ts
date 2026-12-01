@@ -71,7 +71,7 @@ export async function logActivity(entry: ActivityEntry): Promise<void> {
 }
 
 /** Keep the stream short: the feed only ever shows the last hour or so. */
-export async function pruneActivity(days = 14): Promise<number> {
+export async function pruneActivity(days = 365): Promise<number> {
   try {
     const cutoff = new Date(Date.now() - days * 86_400_000).toISOString()
     const { count } = await getSupabase()

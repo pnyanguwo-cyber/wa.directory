@@ -13,6 +13,7 @@ export async function GET(request: Request) {
 
   const { searchParams } = new URL(request.url)
   const after = Math.max(0, Number.parseInt(searchParams.get('after') || '0', 10) || 0)
+  const before = Math.max(0, Number.parseInt(searchParams.get('before') || '0', 10) || 0)
   const limit = Math.min(200, Math.max(1, Number.parseInt(searchParams.get('limit') || '60', 10) || 60))
 
   try {
@@ -22,6 +23,7 @@ export async function GET(request: Request) {
       .order('id', { ascending: false })
       .limit(limit)
     if (after > 0) query = query.gt('id', after)
+    else if (before > 0) query = query.lt('id', before)
 
     const { data, error } = await query
     if (error) {

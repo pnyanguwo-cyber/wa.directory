@@ -1468,6 +1468,38 @@ function parseMedia(text: string): { id: string; caption: string } | null {
   return { id: match[1], caption: match[2].trim() }
 }
 
+// Inbound photos can arrive in several stored shapes: the current
+// "wa-media:<id>" tail, a media preview that carries a streamed media URL,
+// or a bare image URL from older transcripts. Resolve any of them to a
+// renderable image plus a download link so the admin can save photos that
+// were sent before the download button existed.
+function inboundMedia(message: ChatMessage): { src: string; download: string; caption: string } | null {
+  if (message.direction !== 'in') return null
+  const parsed = parseMedia(message.text)
+  if (parsed) {
+    return {
+      src: `/api/admin/media/${parsed.id}`,
+      download: `/api/admin/media/${parsed.id}?download=1`,
+      caption: parsed.caption,
+    }
+  }
+  const preview = message.preview
+  if (preview?.kind === 'media' && preview.imageUrl) {
+    const idMatch = preview.imageUrl.match(/\/api\/admin\/media\/([A-Za-z0-9_-]+)/)
+    if (idMatch) {
+      return { src: preview.imageUrl, download: `/api/admin/media/${idMatch[1]}?download=1`, caption: '' }
+    }
+    if (/^https?:\/\//i.test(preview.imageUrl)) {
+      return { src: preview.imageUrl, download: preview.imageUrl, caption: '' }
+    }
+  }
+  const trimmed = (message.text || '').trim()
+  if (/^https?:\/\/\S+$/i.test(trimmed) && (message.kind === 'image' || message.kind === 'sticker' || message.kind === 'video')) {
+    return { src: trimmed, download: trimmed, caption: '' }
+  }
+  return null
+}
+
 function MessageBubble({ message }: { message: ChatMessage }) {
   if (message.direction === 'system') {
     return (
@@ -1491,20 +1523,20 @@ function MessageBubble({ message }: { message: ChatMessage }) {
       >
         {message.preview && <MessagePreview preview={message.preview} />}
         {(() => {
-          const media = !outgoing ? parseMedia(message.text) : null
+          const media = !outgoing ? inboundMedia(message) : null
           if (media) {
             return (
               <div className="space-y-1.5">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={`/api/admin/media/${media.id}`}
+                  src={media.src}
                   alt={media.caption || 'Photo sent on WhatsApp'}
                   className="max-h-56 w-auto rounded-lg border border-gray-100 object-contain"
                   loading="lazy"
                 />
                 {media.caption && <WhatsAppText text={media.caption} />}
                 <a
-                  href={`/api/admin/media/${media.id}?download=1`}
+                  href={media.download}
                   download
                   className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-surface px-2.5 py-1 text-[11px] font-bold text-text-primary transition-colors hover:border-whatsapp-300 hover:bg-whatsapp-50"
                 >

@@ -101,20 +101,27 @@ export default function AdminTranscripts() {
           <div className="space-y-1.5 max-h-[32rem] overflow-auto">
             {messages.map((m, i) => {
               const media = m.dir === 'in' ? parseMedia(m.body) : null
+              const legacyImage =
+                !media &&
+                m.dir === 'in' &&
+                (m.kind === 'image' || m.kind === 'sticker' || m.kind === 'video') &&
+                /^https?:\/\/\S+$/.test((m.body || '').trim())
+                  ? (m.body || '').trim()
+                  : null
               return (
                 <div key={i} className={`rounded-xl px-3 py-2 text-xs max-w-[85%] ${m.dir === 'in' ? 'bg-white border border-gray-200' : 'bg-emerald-50 ml-auto'}`}>
-                  {media ? (
+                  {media || legacyImage ? (
                     <div className="space-y-1.5">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src={`/api/admin/media/${media.id}`}
-                        alt={media.caption || 'Photo sent on WhatsApp'}
+                        src={media ? `/api/admin/media/${media.id}` : legacyImage!}
+                        alt={media?.caption || 'Photo sent on WhatsApp'}
                         className="max-h-56 w-auto rounded-lg border border-gray-100 object-contain"
                         loading="lazy"
                       />
-                      {media.caption && <WhatsAppText text={media.caption} />}
+                      {media?.caption && <WhatsAppText text={media.caption} />}
                       <a
-                        href={`/api/admin/media/${media.id}?download=1`}
+                        href={media ? `/api/admin/media/${media.id}?download=1` : legacyImage!}
                         download
                         className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-surface px-2.5 py-1 text-[11px] font-bold text-text-primary transition-colors hover:border-whatsapp-300 hover:bg-whatsapp-50"
                       >

@@ -222,8 +222,10 @@ export async function notifyBusinessLive(
     `🌐 Website: ${SITE_URL}/site/${slug}`,
     ...portalLines,
     '',
-    '*How to add products to your online shop*',
-    '📸 Send a product photo, then reply or caption it with *name price* (e.g. *bread $2*) — it lands on your website shop shelf.',
+    '*How to add products to your online shop (with or without photos)*',
+    '📸 With a photo: send the product photo, then reply or caption it with *name price* (e.g. *bread $2*) — it lands on your website shop shelf.',
+    '📝 Without a photo: open your portal → Shop and add name + price (photo optional) — it still appears on your website and in search.',
+    '🌐 Website + portfolio + channel update automatically when you add a product.',
     '',
     'Reply *help* anytime.',
   ].join('\n')

@@ -23,6 +23,7 @@ import AdminOrganizations from '@/components/admin/admin-organizations'
 import AdminTeam from '@/components/admin/admin-team'
 import AdminNeeds from '@/components/admin/admin-needs'
 import AdminTranscripts from '@/components/admin/admin-transcripts'
+import AdminActivityLog from '@/components/admin/admin-activity-log'
 import AdminSupport from '@/components/admin/admin-support'
 import AdminSettings from '@/components/admin/admin-settings'
 import AdminHelp from '@/components/admin/admin-help'
@@ -54,6 +55,7 @@ type Tab =
   | 'chats'
   | 'harvest'
   | 'transcripts'
+  | 'activity'
   | 'support'
   | 'needs'
   | 'settings'
@@ -92,6 +94,7 @@ const NAV: ShellNavGroup[] = [
       { id: 'chats', label: 'Chats', icon: 'chats' },
       { id: 'harvest', label: 'Harvest Data', icon: 'harvest' },
       { id: 'transcripts', label: 'Transcripts', icon: 'transcripts' },
+      { id: 'activity', label: 'Activity Log', icon: 'analytics' },
       { id: 'support', label: 'Handovers', icon: 'requests' },
     ],
   },
@@ -151,6 +154,7 @@ const TAB_IDS: Tab[] = [
   'chats',
   'harvest',
   'transcripts',
+  'activity',
   'support',
   'needs',
   'settings',
@@ -452,6 +456,7 @@ export default function AdminPage() {
         {tab === 'harvest' && <AdminHarvest initialPhone={harvestPhone || undefined} />}
         {tab === 'needs' && <AdminNeeds />}
         {tab === 'transcripts' && <AdminTranscripts />}
+        {tab === 'activity' && <AdminActivityLog />}
         {tab === 'support' && <AdminSupport />}
         {tab === 'settings' && <AdminSettings />}
         {tab === 'contests' && <AdminNameContests />}

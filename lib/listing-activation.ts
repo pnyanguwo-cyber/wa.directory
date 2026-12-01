@@ -125,6 +125,11 @@ export async function activateListingSubscription(
         '',
         ...links,
         '',
+        '*How to add products to your online shop (with or without photos)*',
+        '📸 With a photo: send the product photo, then reply/caption it with *name price* (e.g. *bread $2*).',
+        '📝 Without a photo: portal → Shop → add name + price (photo optional).',
+        '🌐 Website, portfolio and channel update automatically.',
+        '',
         ...(editToken
           ? [`📱 Your QR codes (chat + portal) — print them for customers: ${siteUrl}/my-qr/${bizSlug}`, '']
           : []),

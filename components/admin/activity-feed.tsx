@@ -163,6 +163,7 @@ export default function ActivityFeed() {
   const [now, setNow] = useState(() => Date.now())
   const [expanded, setExpanded] = useState<number | null>(null)
   const cursor = useRef(0)
+  const listRef = useRef<HTMLDivElement | null>(null)
   const openRef = useRef(open)
   openRef.current = open
   const eventsRef = useRef<ActivityEvent[]>([])
@@ -300,6 +301,9 @@ export default function ActivityFeed() {
     setRefreshing(true)
     try {
       await load(false)
+      // A manual refresh means "show me the newest first" — pin the list to
+      // the top so the latest events are in view.
+      if (listRef.current) listRef.current.scrollTop = 0
     } finally {
       setRefreshing(false)
     }
@@ -405,7 +409,7 @@ export default function ActivityFeed() {
             ))}
           </div>
 
-          <div className="max-h-[46vh] min-h-[7rem] overflow-y-auto">
+          <div ref={listRef} className="max-h-[46vh] min-h-[7rem] overflow-y-auto">
             {visible.length === 0 ? (
               <div className="flex flex-col items-center justify-center gap-1 px-4 py-8 text-center">
                 <Radio className="h-4 w-4 text-gray-300" />

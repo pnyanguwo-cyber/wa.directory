@@ -387,6 +387,13 @@ async function handleMessages(value: any) {
         }
       } else if (lowerText.startsWith('confirm ')) {
         await handleBidConfirm(phone, text)
+      } else if (
+        lowerText === 'add' || lowerText.startsWith('add ') ||
+        lowerText === 'product' || lowerText.startsWith('product ') ||
+        lowerText === 'item' || lowerText.startsWith('item ')
+      ) {
+        const { handleAddProductCommand } = await import('@/lib/bot-products')
+        await handleAddProductCommand(phone, text)
       }
       // Existing commands will be handled by the external bot
     }

@@ -39,6 +39,12 @@ export function getEducationalContent(category: string | string[] | null | undef
   const imageUrl = CATEGORY_IMAGES[primaryCat]
   const content = CONTENT_MAP[primaryCat as keyof typeof CONTENT_MAP]
 
+  const productFooter =
+    '\n\n*List products (with or without photos)*\n' +
+    '📸 With photo: send photo + "name price" (e.g. *bread $2*)\n' +
+    '📝 Without photo: portal → Shop → add name + price\n' +
+    '🌐 Website, portfolio & channel update automatically'
+
   if (!content) {
     // Fallback for categories without specific guidance
     return {
@@ -52,14 +58,14 @@ Upload clear images of your actual work/products.
 • Show scale/detail when relevant
 • Include before/after shots if helpful
 
-Reply *help* for more photography tips.`,
+Reply *help* for more photography tips.` + productFooter,
       nextAction: '[Add photos]'
     }
   }
 
   return {
     imageUrl: content.imageUrl || imageUrl,
-    caption: content.caption,
+    caption: content.caption + productFooter,
     nextAction: content.nextAction
   }
 }
