@@ -47,6 +47,17 @@ const RANGES = [
   { days: 0, label: 'All time' },
 ]
 
+// The name column already falls back to the phone number, so the second line
+// only adds what the name does not say: the number, or the role.
+function memberSubline(row: Member): string {
+  if (row.unattributed) return 'No operator was picked'
+  const parts: string[] = []
+  const phone = `+${row.phone}`
+  if (row.name !== phone) parts.push(phone)
+  if (row.superAdmin && row.name !== 'Super admin') parts.push('Super admin')
+  return parts.length ? parts.join(' · ') : '—'
+}
+
 function ChartCard({ title, children, hint }: { title: string; children: React.ReactNode; hint?: string }) {
   return (
     <div className="neo-card p-4">
@@ -145,6 +156,9 @@ export default function AdminTeam() {
               <p className="text-[11px] font-semibold uppercase tracking-wide text-text-secondary">Self-registered</p>
               <p className="mt-1 text-2xl font-extrabold text-blue-600">{data?.totals.selfRegistered || 0}</p>
               <p className="mt-0.5 text-[10px] text-text-secondary">Owners who signed up themselves</p>
+              {!!data?.totals.unattributed && (
+                <p className="mt-0.5 text-[10px] text-amber-700">{data.totals.unattributed} from before tracking</p>
+              )}
             </div>
             <div className="neo-card p-4">
               <p className="text-[11px] font-semibold uppercase tracking-wide text-text-secondary">Admin actions</p>
@@ -209,10 +223,7 @@ export default function AdminTeam() {
                     <tr key={row.phone || 'unattributed'} className="border-b border-gray-100 last:border-0">
                       <td className="px-4 py-2.5">
                         <p className="font-semibold text-text-primary">{row.name}</p>
-                        <p className="text-[10.5px] text-text-secondary">
-                          {row.unattributed ? 'No operator was picked' : `+${row.phone}`}
-                          {row.superAdmin ? ' · Super admin' : ''}
-                        </p>
+                        <p className="text-[10.5px] text-text-secondary">{memberSubline(row)}</p>
                       </td>
                       <td className="px-3 py-2.5 text-right font-bold text-text-primary tabular-nums">{row.businesses}</td>
                       <td className="px-3 py-2.5 text-right tabular-nums text-text-secondary">{row.verified}</td>
@@ -236,8 +247,8 @@ export default function AdminTeam() {
               </table>
             </div>
             <p className="border-t border-gray-100 px-4 py-2.5 text-[11px] text-text-secondary">
-              Registrations added before attribution was introduced show as self-registered. Pick “Acting as” before
-              adding a business so the contribution is credited to the right number.
+              Registrations added before attribution was tracked count as not attributed, not as member
+              contributions. Pick “Acting as” before adding a business so it is credited to the right number.
             </p>
           </div>
         </>

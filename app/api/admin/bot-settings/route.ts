@@ -93,6 +93,9 @@ export async function GET() {
     launchAt: await getLaunchAt(),
     countAt: await getCountAt(),
     adminWhatsAppSet: !!process.env.ADMIN_WHATSAPP,
+    // Digits only, so the panel can show whether owner messages will carry the
+    // bot's contact line or fall back to omitting it.
+    botNumber: digitsOnly(process.env.WHATSAPP_BOT_NUMBER || ''),
     root: root ? `+${root}` : '',
     allowlist: await readAllowlist(),
     channelLink: { override, env: envLink },

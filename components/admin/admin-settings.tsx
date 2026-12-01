@@ -22,6 +22,7 @@ export default function AdminSettings() {
   const [enabled, setEnabled] = useState(false)
   const [price, setPrice] = useState('$3/month')
   const [adminSet, setAdminSet] = useState(false)
+  const [botNumber, setBotNumber] = useState('')
   const [root, setRoot] = useState('')
   const [allowlist, setAllowlist] = useState<string[]>([])
   const [newAdmin, setNewAdmin] = useState('')
@@ -56,6 +57,7 @@ export default function AdminSettings() {
     setEnabled(!!data?.enabled)
     setPrice(data?.price || '$3/month')
     setAdminSet(!!data?.adminWhatsAppSet)
+    setBotNumber(String(data?.botNumber || ''))
     setRoot(data?.root || '')
     setAllowlist(Array.isArray(data?.allowlist) ? data.allowlist : [])
     setChOverride(data?.channelLink?.override || '')
@@ -649,7 +651,8 @@ export default function AdminSettings() {
           ADMIN_WHATSAPP (digest commands + instant need copies): <b>{adminSet ? 'set ✅' : 'not set — add it to the deployment env'}</b>
         </p>
         <p className="text-xs text-text-secondary">
-          WHATSAPP_BOT_NUMBER (wa.me deep links on channel posts and the bot line in owner messages): check .env — quoted posts show a placeholder when missing.
+          WHATSAPP_BOT_NUMBER (wa.me deep links on channel posts and the bot line in owner messages):{' '}
+          <b>{botNumber ? `+${botNumber} set ✅` : 'not set — add it to the deployment env; owner messages skip the bot line and quoted posts show a placeholder'}</b>
         </p>
       </div>
 
