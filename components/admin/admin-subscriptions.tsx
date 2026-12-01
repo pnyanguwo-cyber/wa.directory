@@ -276,6 +276,25 @@ export default function AdminSubscriptions() {
             ))}
           </div>
 
+          <div className="flex items-center gap-2 flex-wrap rounded-xl border border-gray-100 bg-surface/40 p-3">
+            <span className="text-xs font-semibold text-text-secondary">Freemium bulk extend:</span>
+            <button
+              onClick={() => act('extend_all_listings', { days: 30 })}
+              disabled={busy}
+              className="h-9 px-3.5 bg-whatsapp-50 hover:bg-whatsapp-100 text-whatsapp-700 border border-whatsapp-200 text-xs font-semibold rounded-2xl"
+            >
+              +30 days for ALL listings
+            </button>
+            <button
+              onClick={() => act('extend_all_listings', { days: 90 })}
+              disabled={busy}
+              className="h-9 px-3.5 bg-whatsapp-50 hover:bg-whatsapp-100 text-whatsapp-700 border border-whatsapp-200 text-xs font-semibold rounded-2xl"
+            >
+              +90 days for ALL listings
+            </button>
+            <span className="text-[10px] text-text-secondary">Extends every listing subscription and marks businesses active/verified.</span>
+          </div>
+
           {loading ? (
             <div className="space-y-2">
               {[1, 2, 3].map(i => <div key={i} className="skeleton h-20 w-full rounded-xl" />)}

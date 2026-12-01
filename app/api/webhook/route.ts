@@ -549,7 +549,7 @@ async function handleRankingCommand(phone: string) {
     if (spot) {
       const isMine = spot.business_id === business.id
       response += `*${cat}* ${city}\n`
-      response += `#1 fee: $${Number(spot.monthly_fee).toFixed(2)}/mo ${isMine ? '👑 YOU' : ''}\n`
+      response += `#1 fee: $${Number(spot.monthly_fee).toFixed(2)} (one-time) ${isMine ? '👑 YOU' : ''}\n`
       response += `Until: ${formatHarareDate(spot.period_end)}\n\n`
     } else {
       response += `*${cat}* ${city}\n`

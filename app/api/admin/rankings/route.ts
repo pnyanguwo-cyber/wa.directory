@@ -117,7 +117,7 @@ export async function POST(request: Request) {
             status: 'active',
             payment_confirmed_at: new Date().toISOString(),
             period_start: spot.period_start || start,
-            period_end: spot.period_end || end,
+            period_end: bid_id ? '2099-12-31' : (spot.period_end || end),
           })
           .eq('id', rank_spot_id)
 
@@ -177,8 +177,8 @@ export async function POST(request: Request) {
           city: bid.city,
           position: bid.position,
           monthly_fee: Number(monthly_fee || bid.amount),
-          period_start: bid.period,
-          period_end: end,
+          period_start: new Date().toISOString().slice(0, 10),
+          period_end: '2099-12-31',
           status: 'active',
           payment_confirmed_at: new Date().toISOString(),
         })

@@ -231,6 +231,39 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true })
     }
 
+    if (body.action === 'extend_all_listings') {
+      const { days } = body
+      if (!days) return NextResponse.json({ error: 'days is required' }, { status: 400 })
+
+      const { data: subs } = await supabase
+        .from('listing_subscriptions')
+        .select('id, business_id, expires_at')
+        .limit(1000)
+
+      const now = new Date()
+      let updated = 0
+      for (const sub of subs || []) {
+        const base = sub.expires_at && new Date(sub.expires_at) > now ? new Date(sub.expires_at) : now
+        const expiresAt = addDays(base, Number(days))
+        const { error } = await supabase
+          .from('listing_subscriptions')
+          .update({ status: 'active', expires_at: expiresAt.toISOString() })
+          .eq('id', sub.id)
+        if (!error) {
+          updated++
+          await supabase
+            .from('businesses')
+            .update({ payment_status: 'active', verified: true })
+            .eq('id', sub.business_id)
+        }
+      }
+
+      revalidatePath('/portal')
+      revalidatePath('/portal/billing')
+      revalidatePath('/pay')
+      return NextResponse.json({ success: true, updated })
+    }
+
     if (body.action === 'cancel_listing') {
       const { subscription_id } = body
       if (!subscription_id) return NextResponse.json({ error: 'subscription_id is required' }, { status: 400 })
