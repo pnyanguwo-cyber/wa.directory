@@ -97,9 +97,15 @@ function isAdminNumber(phone: string, admins: string[]): boolean {
   return admins.some(item => phoneDigits(item) === digits)
 }
 
-function isAgentNumber(phone: string, businesses: string[], admins: string[]): boolean {
+/** Only an explicit agent-allowlist entry makes someone an agent. Anyone
+ * else talking from a listing's own number is the business owner. */
+function isAgentNumber(phone: string, agents: string[]): boolean {
   const digits = phoneDigits(phone)
-  if (admins.some(item => phoneDigits(item) === digits)) return false
+  return agents.some(item => phoneDigits(item) === digits)
+}
+
+function isBusinessNumber(phone: string, businesses: string[]): boolean {
+  const digits = phoneDigits(phone)
   return businesses.some(item => phoneDigits(item) === digits)
 }
 
@@ -180,6 +186,7 @@ export default function ChatWorkspace({
   subtitle,
   adminNumbers = [],
   businessNumbers = [],
+  agentNumbers = [],
   profileTools = false,
 }: {
   endpoint: string
@@ -194,6 +201,8 @@ export default function ChatWorkspace({
   subtitle?: string
   adminNumbers?: string[]
   businessNumbers?: string[]
+  /** Numbers on the explicit agent allowlist, never inferred from chat activity. */
+  agentNumbers?: string[]
   /** Admin only: view and edit the linked listing from the chat. */
   profileTools?: boolean
 }) {
@@ -1335,11 +1344,18 @@ export default function ChatWorkspace({
                             Admin
                           </span>
                         )}
-                        {isAgentNumber(thread.phone, businessNumbers, adminNumbers) && (
+                        {isAgentNumber(thread.phone, agentNumbers) && (
                           <span className="rounded bg-sky-50 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-sky-700 ring-1 ring-sky-200">
                             Agent
                           </span>
                         )}
+                        {!isAdminNumber(thread.phone, adminNumbers) &&
+                          !isAgentNumber(thread.phone, agentNumbers) &&
+                          isBusinessNumber(thread.phone, businessNumbers) && (
+                            <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-emerald-700 ring-1 ring-emerald-200">
+                              Owner
+                            </span>
+                          )}
                         {thread.status === 'archived' && (
                           <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-gray-500">
                             Archived

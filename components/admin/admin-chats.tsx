@@ -6,6 +6,7 @@ import ChatWorkspace from '@/components/chat/chat-workspace'
 export default function AdminChats({ onHarvest }: { onHarvest: (phone: string) => void }) {
   const [adminNumbers, setAdminNumbers] = useState<string[]>([])
   const [businessNumbers, setBusinessNumbers] = useState<string[]>([])
+  const [agentNumbers, setAgentNumbers] = useState<string[]>([])
 
   useEffect(() => {
     let cancelled = false
@@ -16,6 +17,10 @@ export default function AdminChats({ onHarvest }: { onHarvest: (phone: string) =
           const data = await res.json()
           const nums = [data.root, ...(Array.isArray(data.allowlist) ? data.allowlist : [])].filter(Boolean)
           if (!cancelled) setAdminNumbers(nums)
+          const agents = (Array.isArray(data.agents) ? data.agents : [])
+            .map((a: unknown) => String(a))
+            .filter(Boolean)
+          if (!cancelled) setAgentNumbers(agents)
         }
       } catch {
         // ignore — tags are a convenience, not a blocker
@@ -25,7 +30,11 @@ export default function AdminChats({ onHarvest }: { onHarvest: (phone: string) =
         if (res.ok) {
           const data = await res.json()
           const nums = (Array.isArray(data.businesses) ? data.businesses : [])
-            .map((b: { phone?: string }) => b.phone)
+            .flatMap((b: { phone?: string; voice_phone?: string; added_by_phone?: string }) => [
+              b.phone,
+              b.voice_phone,
+              b.added_by_phone,
+            ])
             .filter(Boolean)
           if (!cancelled) setBusinessNumbers(nums)
         }
@@ -49,6 +58,7 @@ export default function AdminChats({ onHarvest }: { onHarvest: (phone: string) =
       harvestLabel="Harvest This Chat"
       adminNumbers={adminNumbers}
       businessNumbers={businessNumbers}
+      agentNumbers={agentNumbers}
       profileTools
     />
   )

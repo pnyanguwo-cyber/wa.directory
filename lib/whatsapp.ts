@@ -68,11 +68,19 @@ export function takeDeliveryId(to: string, body?: string): string | undefined {
   return claimed?.id
 }
 
+export type SendResult = {
+  ok: boolean
+  id?: string
+  /** Meta's numeric error code, e.g. 131047 (re-engagement message). */
+  errorCode?: number
+  errorTitle?: string
+}
+
 async function postToWhatsAppResult(
   phoneNumberId: string,
   accessToken: string,
   payload: unknown
-): Promise<{ ok: boolean; id?: string }> {
+): Promise<SendResult> {
   const to = String((payload as { to?: string }).to || '')
   try {
     // Test mode: log instead of sending so message-flow changes can be
@@ -94,7 +102,16 @@ async function postToWhatsAppResult(
     if (!res.ok) {
       const err = await res.text()
       console.error('[whatsapp] Send failed:', err)
-      return { ok: false }
+      let errorCode: number | undefined
+      let errorTitle: string | undefined
+      try {
+        const parsed = JSON.parse(err) as { error?: { code?: number; message?: string } }
+        errorCode = parsed?.error?.code
+        errorTitle = parsed?.error?.message
+      } catch {
+        // Non-JSON body; the status code is all we have.
+      }
+      return { ok: false, errorCode, errorTitle }
     }
     // The per-message id is what delivery receipts quote back in the webhook,
     // so it is the only way to light per-message ticks later.
@@ -126,7 +143,7 @@ export async function sendWhatsAppTextTracked(
   to: string,
   message: string,
   replyTo?: string
-): Promise<{ ok: boolean; id?: string }> {
+): Promise<SendResult> {
   const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID
   const accessToken = process.env.WHATSAPP_ACCESS_TOKEN
 
@@ -556,15 +573,26 @@ export async function sendWhatsAppTemplate(
   params: string[] = [],
   language = 'en'
 ): Promise<boolean> {
+  return (await sendWhatsAppTemplateTracked(to, templateName, params, language)).ok
+}
+
+/** Template send that returns Meta's id and refusal code, so a receipt can
+ * close the loop on messages sent outside the 24h window. */
+export async function sendWhatsAppTemplateTracked(
+  to: string,
+  templateName: string,
+  params: string[] = [],
+  language = 'en'
+): Promise<SendResult> {
   const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID
   const accessToken = process.env.WHATSAPP_ACCESS_TOKEN
 
   if (!phoneNumberId || !accessToken) {
     console.warn('[whatsapp] Missing WHATSAPP_PHONE_NUMBER_ID or WHATSAPP_ACCESS_TOKEN')
-    return false
+    return { ok: false }
   }
 
-  return postToWhatsApp(phoneNumberId, accessToken, {
+  return postToWhatsAppResult(phoneNumberId, accessToken, {
     messaging_product: 'whatsapp',
     to,
     type: 'template',

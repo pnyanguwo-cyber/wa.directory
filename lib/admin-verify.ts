@@ -1,6 +1,10 @@
 import { revalidatePath } from 'next/cache'
 import { getSupabase } from '@/lib/supabase-server'
-import { sendWhatsAppMessage, sendWhatsAppTemplate } from '@/lib/whatsapp'
+import {
+  sendWhatsAppMessage,
+  sendWhatsAppTemplateTracked,
+  sendWhatsAppTextTracked,
+} from '@/lib/whatsapp'
 import { SITE_URL } from '@/lib/site-url'
 import { digitsOnly } from '@/lib/phone'
 import { getBotSetting } from '@/lib/bot-settings'
@@ -187,9 +191,12 @@ export async function notifyBusinessLive(
     username?: string | null
     editToken?: string | null
   },
-  opts: { actor?: 'dashboard' | 'bot'; reason?: string | null } = {}
+  opts: { actor?: 'dashboard' | 'bot'; reason?: string | null; ownerPhone?: string | null } = {}
 ): Promise<void> {
-  if (!biz.phone) {
+  // The owner is the person who registered with the bot, so that chat number
+  // wins over the listing's public number when a caller knows it.
+  const ownerPhone = digitsOnly(opts.ownerPhone || biz.phone || '')
+  if (!ownerPhone) {
     await recordVerification({
       businessId: biz.id,
       businessName: biz.name,
@@ -201,7 +208,7 @@ export async function notifyBusinessLive(
     })
     return
   }
-  const to = '+' + digitsOnly(biz.phone)
+  const to = '+' + ownerPhone
   const slug = biz.slug || biz.id
 
   // Businesses registered through WhatsApp never chose a password, so a
@@ -239,16 +246,32 @@ export async function notifyBusinessLive(
   // killing any send still in flight — so every send here is awaited.
   let channel: 'text' | 'template' = 'text'
   let deliverError = ''
-  let sent = await sendWhatsAppMessage(to, details)
+  const textSend = await sendWhatsAppTextTracked(to, details)
+  let sent = textSend.ok
   if (!sent) {
+    // 131047 is Meta's "re-engagement message": the owner has not written in
+    // the last 24h, so free-form text is refused. Retry automatically with the
+    // approved go-live template, which is allowed outside that window.
+    const reason = textSend.errorCode
+      ? `${textSend.errorCode}: ${textSend.errorTitle || 'refused'}`
+      : textSend.errorTitle || 'refused'
+    console.warn(
+      `[admin-verify] free-form go-live to +${ownerPhone} refused (${reason}); retrying with template`
+    )
     channel = 'template'
     let templateOk = false
     try {
-      templateOk = await sendWhatsAppTemplate(
+      const templateSend = await sendWhatsAppTemplateTracked(
         to,
         process.env.WHATSAPP_TEMPLATE_APPROVED || 'you_are_live',
         [biz.name, `${SITE_URL}/business/${slug}`]
       )
+      templateOk = templateSend.ok
+      if (!templateOk) {
+        deliverError = templateSend.errorCode
+          ? `${templateSend.errorCode}: ${templateSend.errorTitle || 'template refused'}`
+          : templateSend.errorTitle || 'The approved go-live template was refused.'
+      }
     } catch (e) {
       console.error('[admin-verify] go-live template failed:', e)
       deliverError = String((e as Error)?.message || e)
@@ -256,6 +279,7 @@ export async function notifyBusinessLive(
     sent = templateOk
     if (!templateOk) {
       deliverError =
+        deliverError ||
         'Free-form text was refused (24h window closed) and the approved template did not send.'
       const admin = (process.env.ADMIN_WHATSAPP || '').replace(/\D/g, '')
       if (admin) {
@@ -263,7 +287,7 @@ export async function notifyBusinessLive(
           await sendWhatsAppMessage(
             '+' + admin,
             [
-              `⚠️ Go-live message could not reach *${biz.name}* (+${digitsOnly(biz.phone)}).`,
+              `⚠️ Go-live message could not reach *${biz.name}* (+${ownerPhone}).`,
               'Meta blocked free-form text (24h window closed) and the approved template is not configured.',
               'Ask them to send *hi* to the bot, then run *welcome ' + biz.name + '* to resend these details:',
               '',
@@ -282,14 +306,14 @@ export async function notifyBusinessLive(
   await recordVerification({
     businessId: biz.id,
     businessName: biz.name,
-    phone: digitsOnly(biz.phone),
+    phone: ownerPhone,
     action: 'approved',
     actor: opts.actor || 'dashboard',
     reason: opts.reason || '',
     notify: {
       channel,
       ok: sent,
-      to: digitsOnly(biz.phone),
+      to: ownerPhone,
       body: details,
       error: deliverError,
     },

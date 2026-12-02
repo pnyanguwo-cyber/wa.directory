@@ -281,6 +281,13 @@ export async function handleRegistrationMessage(phone: string, text: string, con
         else if (fieldName.includes('area')) key = 'area'
 
         if (key) {
+          if (key === 'phone') {
+            await sendWhatsAppMessage(
+              phone,
+              `📱 Your WhatsApp number is fixed to the number you are chatting from (${phone}) — customers will reach you there.\n\nTo give a different *calls* number, reply \`edit Calls: 07…\`.\n\nType *proceed* when ready.`
+            )
+            return
+          }
           setFieldValue(fields, key, fieldValue)
           await updateConversationContext(phone, { fields })
           await sendWhatsAppMessage(phone, `✅ Updated *${FIELD_LABELS[key as RequiredField] || key}* to: ${fieldValue}\n\nType *proceed* when ready, or keep editing with \`edit Field: New Value\`.`)
@@ -321,6 +328,13 @@ export async function handleRegistrationMessage(phone: string, text: string, con
         else if (fieldName.includes('price')) key = 'priceRange'
 
         if (key) {
+          if (key === 'phone') {
+            await sendWhatsAppMessage(
+              phone,
+              `📱 Your WhatsApp number is fixed to the number you are chatting from (${phone}) — customers will reach you there.\n\nTo give a different *calls* number, reply \`edit Calls: 07…\`.\n\nType *publish* when ready.`
+            )
+            return
+          }
           if (key === 'categories') listing[key] = [fieldValue]
           else listing[key] = fieldValue
           await updateConversationContext(phone, { listing })
@@ -379,11 +393,10 @@ export async function handleRegistrationImage(phone: string, imageBytes: Uint8Ar
     const draft = outcome.draft
     const fields = draft.fields
 
-    // The WhatsApp number defaults to the number registering, unless the
-    // extracted card shows a different one (owner can still edit it).
-    if (!fields?.phone?.value) {
-      setFieldValue(fields, 'phone', phone)
-    }
+    // The WhatsApp number is always the number chatting with the bot. A number
+    // printed on a flyer, card or banner must never replace it — only the
+    // calls number is asked, and that is stored separately.
+    setFieldValue(fields, 'phone', phone)
 
     // Check mandatory fields using the same list the collector uses.
     const missing = REQUIRED_FIELDS.filter(key => !fields[key]?.value)
@@ -396,7 +409,7 @@ export async function handleRegistrationImage(phone: string, imageBytes: Uint8Ar
       if (fields[key]?.value) foundLines.push(`✓ ${FIELD_LABELS[key]}: ${fields[key].value}`)
       else missingLines.push(`○ ${FIELD_LABELS[key]}`)
     }
-    if (fields.phone?.value) foundLines.push(`✓ Phone: ${fields.phone.value}`)
+    if (fields.phone?.value) foundLines.push(`✓ WhatsApp: ${phone} (this chat)`)
     if (fields.website?.value) foundLines.push(`✓ Website: ${fields.website.value}`)
     if (fields.address?.value) foundLines.push(`✓ Address: ${fields.address.value}`)
     if (fields.area?.value) foundLines.push(`✓ Area: ${fields.area.value}`)
@@ -462,7 +475,9 @@ function getPromptForField(field: string): string {
     case 'category':
       return `Which category best describes your business? (e.g. Food & Restaurant, Hardware, Clothing & Fashion)`
     case 'phone':
-      return `Which WhatsApp number should customers use? (leave blank to keep the number you are chatting from)`
+      // The WhatsApp number is always the number registering with the bot; it
+      // is never collected. Only the calls number is asked separately.
+      return `Your WhatsApp number is always the number you registered with.`
     case 'voice_phone':
       return `📞 Which number can your customers *call* you on? Reply with a number, or *skip* if it's the same as your WhatsApp number.`
     case 'city':
@@ -502,12 +517,14 @@ async function handleFieldCollection(phone: string, text: string, context: any) 
   if (hasGeminiKey() && (text.includes(',') || text.includes('\n'))) {
     const extracted = await extractRegistrationEntities(text, CATEGORY_NAMES)
     if (extracted) {
-      for (const key of ['business_name', 'category', 'city', 'area', 'phone', 'description', 'website', 'address'] as const) {
+      for (const key of ['business_name', 'category', 'city', 'area', 'description', 'website', 'address'] as const) {
         const val = (extracted as Record<string, string>)[key]
         if (typeof val === 'string' && val.trim()) {
           setFieldValue(fields, key, key === 'category' ? (matchCategory(val) || val) : val.trim())
         }
       }
+      // A number in the message text never becomes the WhatsApp number.
+      setFieldValue(fields, 'phone', phone)
       missing = REQUIRED_FIELDS.filter(k => !fields?.[k]?.value)
       usedExtraction = true
     }
@@ -573,7 +590,7 @@ async function showFinalReview(phone: string, context: any) {
   const name = f.business_name?.value || 'Not set'
   const category = f.category?.value || 'Other'
   const city = f.city?.value || 'Harare'
-  const phoneVal = f.phone?.value || phone
+  const phoneVal = phone
   const voicePhoneVal = f.voice_phone?.value || ''
   const area = f.area?.value || ''
   const description = f.description?.value || ''
@@ -606,7 +623,7 @@ async function showFinalReview(phone: string, context: any) {
       `✓ Name: ${name}\n` +
       `✓ Category: ${category}\n` +
       `✓ City: ${city}\n` +
-      `✓ Phone: ${phoneVal}\n` +
+      `✓ WhatsApp (this chat): ${phoneVal}\n` +
       `${voicePhoneVal ? `✓ Calls: ${voicePhoneVal}\n` : ''}` +
       `${area ? `✓ Area: ${area}\n` : ''}` +
       `${description ? `✓ Description: ${description}\n` : ''}` +
@@ -632,7 +649,7 @@ async function submitRegistration(phone: string, context: any) {
 
   const listingData = context.listing || {}
   const name = (listingData.name || '').trim()
-  const phoneValue = listingData.phone || phone
+  const phoneValue = phone
 
   await setConversationState(phone, 'REGISTRATION_PROCESSING_IMAGE', {
     ...context,
@@ -669,7 +686,7 @@ async function submitRegistration(phone: string, context: any) {
     name: listingData.name,
     categories: listingData.categories || ['Other'],
     city: listingData.city || 'Harare',
-    phone: listingData.phone || phone,
+    phone,
     voicePhone: listingData.voicePhone || listingData.voice_phone || '',
     areas: listingData.area ? [listingData.area] : [],
     description: listingData.description || '',
