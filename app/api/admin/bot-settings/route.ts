@@ -132,8 +132,9 @@ export async function GET() {
     ai_usage_limits: aiUsageLimits,
     ai_model_config: aiModelConfig,
     ai_quota_alerts: aiQuotaAlerts,
-    // Payment + pricing controls (admin can toggle gateway and edit prices)
-    paymentSettings: await getJsonSetting('payment_settings', null),
+    // Payment + pricing controls (admin can toggle gateway and edit prices).
+    // Resolved so prices match the canonical store in Admin → Pricing.
+    paymentSettings: await (await import('@/lib/bot-pricing')).getPaymentSettings(),
     // Bot message overrides (key -> text)
     botMessages: await getJsonSetting('bot_messages', {}),
   })
