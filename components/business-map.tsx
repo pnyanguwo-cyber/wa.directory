@@ -1544,9 +1544,16 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
               </button>
 
               <div className="flex items-start gap-3 mt-1">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-whatsapp-600 to-whatsapp-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-whatsapp-600/30">
-                  <CategoryIcon categories={selected.category || []} className="w-6 h-6" strokeWidth={2.2} />
-                </div>
+                {mode === 'products' && selected.products && selected.products[0]?.image_url ? (
+                  <div className="w-12 h-12 rounded-2xl overflow-hidden shrink-0 shadow-md shadow-whatsapp-600/30 border border-white/80">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={selected.products[0].image_url} alt={selected.products[0].name} className="w-full h-full object-cover" />
+                  </div>
+                ) : (
+                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-whatsapp-600 to-whatsapp-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-whatsapp-600/30">
+                    <CategoryIcon categories={selected.category || []} className="w-6 h-6" strokeWidth={2.2} />
+                  </div>
+                )}
 
                 <div className="flex-1 min-w-0 pr-6">
                   <div className="flex items-center gap-1.5">
