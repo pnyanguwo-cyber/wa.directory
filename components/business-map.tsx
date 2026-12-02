@@ -346,6 +346,16 @@ function ensureSourcesAndLayers(map: MlMap, mode: 'all' | 'products' | 'services
 
 export default function BusinessMap({ businesses = [], mode = 'services' }: BusinessMapProps) {
   const router = useRouter()
+
+  // Keep the map's markers in sync with the live database: re-run the server
+  // fetch periodically so newly added/removed businesses show up without a
+  // manual page reload.
+  useEffect(() => {
+    const id = setInterval(() => {
+      router.refresh()
+    }, 120000)
+    return () => clearInterval(id)
+  }, [router])
   const [mounted, setMounted] = useState(false)
 
   // Selection & Hover

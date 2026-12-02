@@ -913,3 +913,8 @@ html.admin-dark .bg-white\/80, html.dark .bg-white\/80 { background-color: rgba(
 html.admin-dark .bg-white\/90, html.dark .bg-white\/90 { background-color: rgba(18, 26, 33, 0.95) !important; }
 html.admin-dark .bg-slate-900, html.dark .bg-slate-900 { background-color: #0b1116 !important; }
 html.admin-dark .bg-slate-800, html.dark .bg-slate-800 { background-color: #121a21 !important; }
+
+/* More translucent white variants used by the admin shell/cards */
+html.admin-dark .bg-white\/75, html.dark .bg-white\/75 { background-color: rgba(18, 26, 33, 0.92) !important; }
+html.admin-dark .bg-white\/95, html.dark .bg-white\/95 { background-color: rgba(18, 26, 33, 0.96) !important; }
+html.admin-dark .bg-white\/40, html.dark .bg-white\/40 { background-color: rgba(18, 26, 33, 0.75) !important; }
