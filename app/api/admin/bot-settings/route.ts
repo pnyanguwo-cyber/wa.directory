@@ -6,6 +6,7 @@ import { getBotSetting, setBotSetting } from '@/lib/bot-settings'
 import { digitsOnly } from '@/lib/phone'
 import { getLaunchAt, getCountAt, setLaunchAt, setCountAt } from '@/lib/launch'
 import { getRegistrationRouting, setRegistrationRouting } from '@/lib/registration-routing'
+import { getPricing, setPricing, setPricingEnabled } from '@/lib/pricing'
 
 const MAX_ADMINS = 20
 
@@ -235,7 +236,39 @@ export async function POST(request: Request) {
     }
 
     if (action === 'payment_settings_set') {
-      await setBotSetting('payment_settings', JSON.stringify(body?.settings || {}))
+      const settings = (body?.settings || {}) as {
+        enabled?: boolean
+        business?: Record<string, number>
+        personal?: Record<string, number>
+        bidding?: Record<string, number>
+      }
+
+      // Keep the canonical pricing store in sync so the plan list shown to the
+      // owner and the amount actually charged agree. Bidding values are the
+      // only ones unique to this setting.
+      if (settings.business || settings.personal) {
+        const current = await getPricing()
+        const ok = await setPricing({
+          ...current,
+          business: { ...current.business, ...(settings.business || {}) },
+          personal: { ...current.personal, ...(settings.personal || {}) },
+        })
+        if (!ok) return NextResponse.json({ error: 'save failed' }, { status: 500 })
+      }
+      if (typeof settings.enabled === 'boolean') {
+        const ok = await setPricingEnabled(settings.enabled)
+        if (!ok) return NextResponse.json({ error: 'save failed' }, { status: 500 })
+      }
+
+      const existing = await getBotSetting('payment_settings')
+      let saved: Record<string, unknown> = {}
+      try {
+        saved = existing ? JSON.parse(existing) : {}
+      } catch {
+        saved = {}
+      }
+      await setBotSetting('payment_settings', JSON.stringify({ ...saved, bidding: settings.bidding || saved.bidding || {} }))
+      revalidatePath('/admin')
       return NextResponse.json({ ok: true })
     }
 

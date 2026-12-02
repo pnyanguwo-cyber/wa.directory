@@ -604,10 +604,13 @@ async function handlePackageSelection(phone: string, text: string, context: any)
 
   if (selectedPlan) {
     const plan = PLAN_CONFIG[selectedPlan]
+    const { getPaymentSettings } = await import('@/lib/bot-pricing')
+    const ps = await getPaymentSettings()
+    const planPrice = ps.business[selectedPlan] ?? plan.price
     logOnboarding('payment_plan_selected', {
       phone: maskPhone(phone),
       plan: selectedPlan,
-      amount: plan.price,
+      amount: planPrice,
     })
 
     // Store selected package and prompt for EcoCash number
@@ -616,7 +619,7 @@ async function handlePackageSelection(phone: string, text: string, context: any)
 
     await sendWhatsAppMessage(
       phone,
-      `✅ *Package Selected: ${plan.label} — USD ${formatUsd(plan.price)}*\n\n` +
+      `✅ *Package Selected: ${plan.label} — USD ${formatUsd(planPrice)}*\n\n` +
       `Now please provide your *EcoCash number* (must be an Econet number starting with 077, 078, or 073) to proceed with payment.\n\n` +
       `Example: 0771234567`
     )
