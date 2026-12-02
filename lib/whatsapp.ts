@@ -1,13 +1,17 @@
 const WHATSAPP_API = 'https://graph.facebook.com/v18.0'
 
-async function postToWhatsApp(phoneNumberId: string, accessToken: string, payload: unknown): Promise<boolean> {
+async function postToWhatsAppResult(
+  phoneNumberId: string,
+  accessToken: string,
+  payload: unknown
+): Promise<{ ok: boolean; id?: string }> {
   try {
     // Test mode: log instead of sending so message-flow changes can be
     // validated end-to-end without delivering anything to real users.
     if (process.env.WHATSAPP_DRY_RUN === '1') {
       const p = payload as { to?: string; text?: { body?: string } }
       console.log(`[whatsapp][dry-run] to=${p.to ?? '(n/a)'}\n${p.text?.body ?? JSON.stringify(payload)}`)
-      return true
+      return { ok: true }
     }
     const res = await fetch(`${WHATSAPP_API}/${phoneNumberId}/messages`, {
       method: 'POST',
@@ -21,25 +25,47 @@ async function postToWhatsApp(phoneNumberId: string, accessToken: string, payloa
     if (!res.ok) {
       const err = await res.text()
       console.error('[whatsapp] Send failed:', err)
-      return false
+      return { ok: false }
     }
-    return true
+    // The per-message id is what delivery receipts quote back in the webhook,
+    // so it is the only way to light per-message ticks later.
+    let id: string | undefined
+    try {
+      const json = (await res.json()) as { messages?: { id?: string }[] }
+      id = json.messages?.[0]?.id
+    } catch {
+      // Body was not JSON; the send still succeeded.
+    }
+    return { ok: true, id }
   } catch (err) {
     console.error('[whatsapp] Network error:', err)
-    return false
+    return { ok: false }
   }
 }
 
+async function postToWhatsApp(phoneNumberId: string, accessToken: string, payload: unknown): Promise<boolean> {
+  return (await postToWhatsAppResult(phoneNumberId, accessToken, payload)).ok
+}
+
 export async function sendWhatsAppMessage(to: string, message: string, replyTo?: string): Promise<boolean> {
+  return (await sendWhatsAppTextTracked(to, message, replyTo)).ok
+}
+
+/** Same text send, but returns Meta's message id so receipts can update ticks. */
+export async function sendWhatsAppTextTracked(
+  to: string,
+  message: string,
+  replyTo?: string
+): Promise<{ ok: boolean; id?: string }> {
   const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID
   const accessToken = process.env.WHATSAPP_ACCESS_TOKEN
 
   if (!phoneNumberId || !accessToken) {
     console.warn('[whatsapp] Missing WHATSAPP_PHONE_NUMBER_ID or WHATSAPP_ACCESS_TOKEN')
-    return false
+    return { ok: false }
   }
 
-  return postToWhatsApp(phoneNumberId, accessToken, {
+  return postToWhatsAppResult(phoneNumberId, accessToken, {
     messaging_product: 'whatsapp',
     to,
     type: 'text',

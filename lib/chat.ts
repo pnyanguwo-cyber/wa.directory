@@ -36,6 +36,8 @@ export interface ChatMessage {
   preview?: ChatPreview
   /** Set only for a locally-rendered send that the transcript has not echoed yet. */
   pending?: boolean
+  /** WhatsApp receipt for an outbound message: single/double/blue ticks. */
+  delivery?: 'sent' | 'delivered' | 'read' | 'failed'
 }
 
 export interface ChatThread {
@@ -425,6 +427,11 @@ export function normalizeMessage(raw: unknown, index = 0, fallbackPhone = ''): C
   }
 
   const idSource = obj.id
+  const rawDelivery = firstString(obj, ['delivery_status', 'deliveryStatus']).toLowerCase()
+  const delivery =
+    rawDelivery === 'sent' || rawDelivery === 'delivered' || rawDelivery === 'read' || rawDelivery === 'failed'
+      ? (rawDelivery as ChatMessage['delivery'])
+      : undefined
   return {
     id: idSource != null ? String(idSource) : `m-${index}-${fallbackPhone}`,
     direction,
@@ -432,6 +439,7 @@ export function normalizeMessage(raw: unknown, index = 0, fallbackPhone = ''): C
     text: resolvedText,
     at: timestampOf(obj),
     preview,
+    delivery,
   }
 }
 

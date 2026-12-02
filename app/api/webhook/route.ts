@@ -113,6 +113,9 @@ async function handleStatuses(value: any) {
     const status = String(st?.status || '')
     const to = String(st?.recipient_id || '')
     if (!to) continue
+    // Per-message ticks in the admin chat: the receipt quotes the wamid the
+    // send returned, so only that row changes — never the whole conversation.
+    await markMessageDelivery(String(st?.id || ''), status, to)
     if (status === 'failed') {
       const err = st?.errors?.[0]
       const reason = err
@@ -123,6 +126,53 @@ async function handleStatuses(value: any) {
     } else if (status === 'delivered' || status === 'read') {
       await markDelivery(to, status)
     }
+  }
+}
+
+/**
+ * Store a receipt against the transcript row that carries the wamid. Fails
+ * silently before migration 048 (the columns do not exist yet).
+ */
+async function markMessageDelivery(wamid: string, status: string, to: string) {
+  if (!wamid) return
+  const allowed = new Set(['sent', 'delivered', 'read', 'failed'])
+  if (!allowed.has(status)) return
+  try {
+    const supabase = getSupabase()
+    const { data, error } = await supabase
+      .from('bot_messages')
+      .update({ delivery_status: status })
+      .eq('wamid', wamid)
+      .select('id')
+    if (error) return
+    if (data?.length) return
+
+    // Bot sends are logged without a wamid (they go through the older text /
+    // button helpers), so a receipt cannot quote a row yet. Attach it to the
+    // newest outbound row for that number that is still untracked and fresh —
+    // subsequent receipts then match by wamid and keep the tick accurate.
+    if (status !== 'delivered' && status !== 'read') return
+    const digits = String(to || '').replace(/\D/g, '')
+    if (!digits) return
+    const since = new Date(Date.now() - 30 * 60_000).toISOString()
+    const { data: latest } = await supabase
+      .from('bot_messages')
+      .select('id')
+      .in('phone', [digits, `+${digits}`])
+      .eq('dir', 'out')
+      .is('wamid', null)
+      .gte('created_at', since)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+    if (latest?.id) {
+      await supabase
+        .from('bot_messages')
+        .update({ wamid, delivery_status: status })
+        .eq('id', latest.id)
+    }
+  } catch {
+    // Migration not applied — ticks stay at the send state.
   }
 }
 

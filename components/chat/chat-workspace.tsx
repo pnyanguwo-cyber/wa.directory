@@ -2,12 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  AlertCircle,
   Archive,
   ArrowLeft,
   Ban,
   Bell,
   BellOff,
   Check,
+  CheckCheck,
   CheckCircle2,
   ChevronDown,
   Clock3,
@@ -1556,8 +1558,17 @@ function MessageBubble({ message }: { message: ChatMessage }) {
           }`}
         >
           {message.at && <span>{formatTime(message.at)}</span>}
-          {outgoing &&
-            (message.pending ? <Clock3 className="h-3 w-3 animate-pulse" aria-label="Sending" /> : <Check className="h-3.5 w-3.5" />)}
+          {outgoing && (message.pending ? (
+            <Clock3 className="h-3 w-3 animate-pulse" aria-label="Sending" />
+          ) : message.delivery === 'read' ? (
+            <CheckCheck className="h-3.5 w-3.5 text-[#53bdeb]" aria-label="Read" />
+          ) : message.delivery === 'delivered' ? (
+            <CheckCheck className="h-3.5 w-3.5" aria-label="Delivered" />
+          ) : message.delivery === 'failed' ? (
+            <AlertCircle className="h-3.5 w-3.5 text-red-500" aria-label="Not delivered" />
+          ) : (
+            <Check className="h-3.5 w-3.5" aria-label="Sent" />
+          ))}
         </div>
       </div>
     </div>

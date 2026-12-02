@@ -1,7 +1,7 @@
 import { getSupabase } from '@/lib/supabase-server'
 import { fetchBusinessesByIds } from '@/lib/business-select'
 import { logBotMessage } from '@/lib/bot-log'
-import { sendWhatsAppMessage } from '@/lib/whatsapp'
+import { sendWhatsAppTextTracked } from '@/lib/whatsapp'
 import {
   mergeMessages,
   normalizeMessage,
@@ -269,22 +269,47 @@ function firstResponseStats(messages: ChatMessage[]): { median: string; p90: str
 
 const ADMIN_MESSAGE_PAGE = 200
 
+type AdminMessageRow = {
+  id: string | number
+  dir: string
+  kind: string
+  body: string
+  created_at: string
+  wamid?: string | null
+  delivery_status?: string | null
+}
+
+// Migration 048 adds wamid/delivery_status. Until it is applied the select
+// would fail, so fall back to the original columns and render without ticks.
+async function loadAdminMessages(
+  supabase: ReturnType<typeof getSupabase>,
+  variants: string[],
+  before: string
+): Promise<{ data: AdminMessageRow[] }> {
+  const build = (columns: string) => {
+    let query = supabase
+      .from('bot_messages')
+      .select(columns)
+      .in('phone', variants)
+      .order('created_at', { ascending: false })
+      .limit(ADMIN_MESSAGE_PAGE + 1)
+    if (before) query = query.lt('created_at', before)
+    return query
+  }
+  const full = await build('id, dir, kind, body, created_at, wamid, delivery_status')
+  if (!full.error) return { data: (full.data || []) as unknown as AdminMessageRow[] }
+  const fallback = await build('id, dir, kind, body, created_at')
+  return { data: (fallback.data || []) as unknown as AdminMessageRow[] }
+}
+
 export async function getAdminChat(phone: string, before = ''): Promise<ChatDetail | null> {
   const digits = phoneDigits(phone)
   if (!digits) return null
   const variants = phoneVariants(digits)
   const supabase = getSupabase()
 
-  let messageQuery = supabase
-    .from('bot_messages')
-    .select('id, dir, kind, body, created_at')
-    .in('phone', variants)
-    .order('created_at', { ascending: false })
-    .limit(ADMIN_MESSAGE_PAGE + 1)
-  if (before) messageQuery = messageQuery.lt('created_at', before)
-
   const [messagesRes, contactRes, sessionRes, logsRes, flags] = await Promise.all([
-    messageQuery,
+    loadAdminMessages(supabase, variants, before),
     supabase
       .from('bot_contacts')
       .select('phone, name, first_seen, last_seen, message_count, last_step, opted_out')
@@ -456,12 +481,15 @@ export async function sendAdminReply(
     }
   }
 
-  const delivered = await sendWhatsAppMessage(digits, text)
-  if (!delivered) {
+  const delivered = await sendWhatsAppTextTracked(digits, text)
+  if (!delivered.ok) {
     return { ok: false, error: 'WhatsApp did not accept the message. Check the connection and try again.' }
   }
 
-  await logBotMessage(digits, 'out', 'admin', text)
+  await logBotMessage(digits, 'out', 'admin', text, {
+    wamid: delivered.id,
+    status: 'sent',
+  })
   await updateChat('admin', digits, 'read').catch(() => {})
   await holdSession(digits).catch(() => {})
   return { ok: true }

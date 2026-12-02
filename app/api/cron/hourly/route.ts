@@ -6,6 +6,9 @@ import { logBotMessage, pruneBotMessages } from '@/lib/bot-log'
 import { sweepStaleOrders } from '@/lib/orders'
 import { releaseDueCasts } from '@/lib/casts'
 import { pruneActivity } from '@/lib/activity-log'
+import { adminOperators } from '@/lib/admin-actor'
+import { SITE_URL } from '@/lib/site-url'
+import { formatPhone } from '@/lib/chat'
 
 function authorized(request: Request): boolean {
   if (request.headers.get('x-vercel-cron') === '1') return true
@@ -28,6 +31,89 @@ interface TraceRow {
 async function tracePush(supabase: ReturnType<typeof getSupabase>, id: number, trace: { k?: string }[], kind: string) {
   const next = [...(Array.isArray(trace) ? trace : []), { t: new Date().toISOString(), k: kind }]
   await supabase.from('work_needs').update({ trace: next }).eq('id', id)
+}
+
+const WINDOW_WARN_PREFIX = 'wa_window_warn:'
+
+/**
+ * Nudge admins ~3h before the 24h WhatsApp reply window closes. The marker
+ * stores the customer message's timestamp, which both de-duplicates the hourly
+ * runs and re-arms on the next inbound.
+ */
+async function warnClosingReplyWindows(
+  supabase: ReturnType<typeof getSupabase>
+): Promise<number> {
+  const now = Date.now()
+  const inboundStart = new Date(now - 24 * 3600_000).toISOString()
+  const inboundEnd = new Date(now - 21 * 3600_000).toISOString()
+  const operations = await adminOperators()
+  const admins = [...new Set(operations.map(o => o.phone).filter(Boolean))]
+  if (!admins.length) return 0
+
+  const [inboundRes, marksRes] = await Promise.all([
+    supabase
+      .from('bot_messages')
+      .select('phone, body, created_at')
+      .eq('dir', 'in')
+      .gte('created_at', inboundStart)
+      .lt('created_at', inboundEnd)
+      .order('created_at', { ascending: false })
+      .limit(500),
+    supabase
+      .from('bot_settings')
+      .select('key, value')
+      .like('key', `${WINDOW_WARN_PREFIX}%`),
+  ])
+
+  const digitise = (value: string) => String(value || '').replace(/\D/g, '')
+  const lastIn = new Map<string, { at: string; body: string }>()
+  for (const row of inboundRes.data || []) {
+    const digits = digitise(row.phone)
+    if (!digits || lastIn.has(digits)) continue
+    lastIn.set(digits, { at: row.created_at, body: row.body || '' })
+  }
+  const marks = new Map<string, string>()
+  for (const row of marksRes.data || []) {
+    marks.set(row.key, row.value)
+  }
+
+  let warned = 0
+  for (const [digits, last] of lastIn) {
+    if (warned >= 20) break
+    if (admins.includes(digits)) continue
+    const key = `${WINDOW_WARN_PREFIX}${digits}`
+    if (marks.get(key) === last.at) continue
+
+    const hours = Math.max(1, Math.round((now - Date.parse(last.at)) / 3600_000))
+    const remaining = Math.max(1, 24 - hours)
+    const preview = last.body
+      .replace(/\s+/g, ' ')
+      .replace(/\[.*?\]|↳ rows:|→ https?:\/\/\S+/g, '')
+      .trim()
+      .slice(0, 140)
+    const body = [
+      '⏳ *24h reply window closing soon*',
+      '',
+      `${formatPhone(digits)} last messaged ~${hours}h ago — about ${remaining}h left to reply freely.`,
+      preview ? `“${preview}”` : '',
+      '',
+      'After the window closes you can only send an approved template.',
+      `Open the admin chat: ${SITE_URL}/admin`,
+    ]
+      .filter(Boolean)
+      .join('\n')
+
+    let sent = false
+    for (const admin of admins) {
+      sent = (await sendWhatsAppMessage(admin, body)) || sent
+    }
+    if (!sent) continue
+    await supabase
+      .from('bot_settings')
+      .upsert({ key, value: last.at, updated_at: new Date().toISOString() }, { onConflict: 'key' })
+    warned++
+  }
+  return warned
 }
 
 export async function GET(request: Request) {
@@ -107,6 +193,16 @@ export async function GET(request: Request) {
     console.error('[cron-hourly] deal-ask failed:', err)
   }
 
+  // ── Reply window closing in ~3h ───────────────────────────────────────
+  // WhatsApp only allows a free-form reply within 24h of the customer's last
+  // message. Warn the admins while there is still time to answer.
+  let windowWarnings = 0
+  try {
+    windowWarnings = await warnClosingReplyWindows(supabase)
+  } catch (err) {
+    console.error('[cron-hourly] reply-window warnings failed:', err)
+  }
+
   // ── Typed-order TTL: stale open/sent rows close at 24h ────────────────
   let ordersSwept = 0
   try {
@@ -133,6 +229,7 @@ export async function GET(request: Request) {
     at: fmtHarare(new Date().toISOString(), true),
     ceremonies,
     dealAsks,
+    windowWarnings,
     ordersSwept,
     castsAdvanced,
     activityPruned,
