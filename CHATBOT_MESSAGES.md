@@ -1,296 +1,371 @@
 # Chatbot messages catalog
 
-Generated reference of every WhatsApp message the bot sends, grouped by module.
+Full source of every WhatsApp send call, grouped by module, for review.
 
-## lib/admin-verify.ts
+## lib/admin-verify.ts (4 calls)
 
-### Message 1
+### Call 1
 
+```ts
+sendWhatsAppMessage(to, details)
 ```
-${SITE_URL}/business/${slug}
-```
 
-### Message 2
+### Call 2
 
-```
-${SITE_URL}/business/${slug}
+```ts
+sendWhatsAppTemplate(
+        to,
+        process.env.WHATSAPP_TEMPLATE_APPROVED || 'you_are_live',
+        [biz.name, `${SITE_URL}/business/${slug}`]
+      )
 ```
 
-### Message 3
+### Call 3
 
+```ts
+sendWhatsAppMessage(
+            '+' + admin,
+            [
+              `⚠️ Go-live message could not reach *${biz.name}* (+${digitsOnly(biz.phone)}).`,
+              'Meta blocked free-form text (24h window closed) and the approved template is not configured.',
+              'Ask them to send *hi* to the bot, then run *welcome ' + biz.name + '* to resend these details:',
+              '',
+              details,
+            ].join('\n')
+          )
 ```
-⚠️ Go-live message could not reach *${biz.name}* (+${digitsOnly(biz.phone)}).
+
+### Call 4
+
+```ts
+sendWhatsAppMessage(to, renderChannelPitch(chLink))
 ```
 
-## lib/bid-activation.ts
+## lib/bid-activation.ts (3 calls)
 
-### Message 1
+### Call 1
 
-```
-Your business is the top result for *${bid.category}*${bid.city ?
+```ts
+sendWhatsAppMessage(
+      business.phone,
+      [
+        '🎉 *You are now #1!*',
+        '',
+        `Your business is the top result for *${bid.category}*${bid.city ? ` in ${bid.city}` : ''}.`,
+        `One-time fee paid: $${Number(bid.amount).toFixed(2)} — you hold #1 until someone outbids you.`,
+        '',
+        'Manage it anytime in your portal.',
+      ].join('\n')
+    )
 ```
 
-### Message 2
+### Call 2
 
+```ts
+sendWhatsAppMessage(
+        oldBusiness.phone,
+        [
+          '📉 *You\'ve been outbid*',
+          '',
+          `Your #1 spot for *${bid.category}*${bid.city ? ` in ${bid.city}` : ''} was taken over.`,
+          `Your previous fee: $${Number(oldHolder.monthly_fee).toFixed(2)}`,
+          `New #1 fee: $${Number(bid.amount).toFixed(2)}`,
+          '',
+          'Type `bid` to place a new bid and reclaim the top spot.',
+        ].join('\n')
+      )
 ```
-Your #1 spot for *${bid.category}*${bid.city ?
-```
 
-### Message 3
+### Call 3
 
+```ts
+sendWhatsAppMessage(
+    admin,
+    [
+      '💳 *BID PAID — #1 TAKEN OVER*',
+      '',
+      `Business: *${business?.name || 'Unknown'}*`,
+      `Bid: $${Number(bid.amount).toFixed(2)}`,
+      `Paynow ref: ${bid.paynow_reference || 'n/a'}`,
+      'EcoCash confirmed automatically via Paynow.',
+      '',
+      `Review: ${SITE_URL}/admin`,
+    ].join('\n')
+  )
 ```
-Business: *${business?.name || 'Unknown'}*
-```
 
-## lib/bot-bidding.ts
+## lib/bot-bidding.ts (37 calls)
 
-### Message 1
+### Call 1
 
-```
-register
+```ts
+sendWhatsAppMessage(phone, 'No business found for this WhatsApp number. Register first with `register`.')
 ```
 
-### Message 2
+### Call 2
 
+```ts
+sendWhatsAppMessage(phone, 'Your listing has no categories. Add categories via the portal to bid.')
 ```
-Category "${category}" not found on your listing. Your categories: ${categories.join(', ')}
-```
 
-### Message 3
+### Call 3
 
+```ts
+sendWhatsAppMessage(phone, `Category "${category}" not found on your listing. Your categories: ${categories.join(', ')}`)
 ```
-Category "${category}" not found on your listing. Your categories: ${categories.join(', ')}
-```
 
-### Message 4
+### Call 4
 
-```
-You can only bid in your listing's city (${business.city}).
+```ts
+sendWhatsAppMessage(phone, `You can only bid in your listing's city (${business.city}).`)
 ```
 
-### Message 5
+### Call 5
 
+```ts
+sendWhatsAppMessage(phone, 'No business found for this WhatsApp number.')
 ```
-Category "${category}" not found on your listing.
-```
 
-### Message 6
+### Call 6
 
+```ts
+sendWhatsAppMessage(phone, `Category "${category}" not found on your listing.`)
 ```
-Category "${category}" not found on your listing.
-```
 
-### Message 7
+### Call 7
 
-```
-Locals hold #1 in every town for *${category}*, so there is nothing to bid on right now. Check back later.
+```ts
+sendWhatsAppMessage(
+        phone,
+        `Locals hold #1 in every town for *${category}*, so there is nothing to bid on right now. Check back later.`
+      )
 ```
 
-### Message 8
+### Call 8
 
+```ts
+sendWhatsAppMessage(phone, 'Business not found.')
 ```
-scope
-```
 
-### Message 9
+### Call 9
 
+```ts
+sendWhatsAppMessage(phone, scope.reason)
 ```
-scope
-```
 
-### Message 10
+### Call 10
 
-```
-scope
+```ts
+sendWhatsAppMessage(phone, 'Business not found.')
 ```
 
-### Message 11
+### Call 11
 
+```ts
+sendWhatsAppMessage(phone, scope.reason)
 ```
-scope
-```
 
-### Message 12
+### Call 12
 
+```ts
+sendWhatsAppMessage(phone, resolved.reason)
 ```
-*Bid for #1: ${category}* ${city ?
-```
 
-### Message 13
+### Call 13
 
-```
-Takeover of *${category}* in ${city} costs 2× the local's fee ($${currentFee.toFixed(2)}) = *$${scope.min.toFixed(2)}* minimum.
+```ts
+sendWhatsAppMessage(phone, scope.reason)
 ```
 
-### Message 14
+### Call 14
 
+```ts
+sendWhatsAppMessage(
+      phone,
+      scope.mode === 'takeover'
+        ? `Takeover of *${category}* in ${city} costs 2× the local's fee ($${currentFee.toFixed(2)}) = *$${scope.min.toFixed(2)}* minimum.`
+        : scope.mode === 'nationwide'
+          ? `The nationwide slot costs $${NATIONWIDE_TOWN_FEE.toFixed(2)} per open town — right now that is *$${scope.min.toFixed(2)}* minimum (${scope.towns} open towns).`
+          : `Your bid of $${amount.toFixed(2)} is below the minimum of $${scope.min.toFixed(2)}. You must beat the current #1 by at least $${MIN_BID_GAP.toFixed(2)}.`
+    )
 ```
-Takeover of *${category}* in ${city} costs 2× the local's fee ($${currentFee.toFixed(2)}) = *$${scope.min.toFixed(2)}* minimum.
-```
 
-### Message 15
+### Call 15
 
+```ts
+sendWhatsAppMessage(
+      phone,
+      `Online payments are not enabled yet. Your bid of $${amount.toFixed(2)} for *${category}* ${city ? `in ${city}` : ''} has been recorded. An admin will contact you to confirm payment.`
+    )
 ```
-Online payments are not enabled yet. Your bid of $${amount.toFixed(2)} for *${category}* ${city ?
-```
 
-### Message 16
+### Call 16
 
-```
-*Confirm Bid* ✅
+```ts
+sendWhatsAppMessage(
+    phone,
+    `*Confirm Bid* ✅\n\n` +
+    `Category: *${category}*\n` +
+    `Location: ${city || 'Nationwide'}\n` +
+    `Bid amount: *$${amount.toFixed(2)}* (one-time payment)\n` +
+    `${beatsLine}\n\n` +
+    `To pay, reply with your EcoCash number in this format:\n` +
+    `\`confirm ${amount.toFixed(2)} <ecocash-number> ${scopeToken}\`\n` +
+    `Example: \`confirm ${amount.toFixed(2)} 0771234567 ${scopeToken}\`\n` +
+    `You'll receive a PIN prompt on that number — approve it to confirm your bid.`
+  )
 ```
 
-### Message 17
+### Call 17
 
+```ts
+sendWhatsAppMessage(phone, 'Usage: `confirm <amount> <phone> <category> [in <city> | nationwide]` (e.g. `confirm 1.50 0771234567 plumbing in Harare`)')
 ```
-confirm <amount> <phone> <category> [in <city> | nationwide]
-```
 
-### Message 18
+### Call 18
 
-```
-Category "${category}" not found on your listing. Your categories: ${(business.category || []).join(', ')}
+```ts
+sendWhatsAppMessage(phone, 'Invalid amount.')
 ```
 
-### Message 19
+### Call 19
 
+```ts
+sendWhatsAppMessage(phone, 'Invalid EcoCash phone number.')
 ```
-Category "${category}" not found on your listing. Your categories: ${(business.category || []).join(', ')}
-```
 
-### Message 20
+### Call 20
 
+```ts
+sendWhatsAppMessage(phone, 'Business not found.')
 ```
-Category "${category}" not found on your listing. Your categories: ${(business.category || []).join(', ')}
-```
 
-### Message 21
+### Call 21
 
-```
-Category "${category}" not found on your listing. Your categories: ${(business.category || []).join(', ')}
+```ts
+sendWhatsAppMessage(phone, 'No categories on your listing.')
 ```
 
-### Message 22
+### Call 22
 
+```ts
+sendWhatsAppMessage(phone, `Category "${category}" not found on your listing. Your categories: ${(business.category || []).join(', ')}`)
 ```
-Category "${category}" not found on your listing. Your categories: ${(business.category || []).join(', ')}
-```
 
-### Message 23
+### Call 23
 
+```ts
+sendWhatsAppMessage(phone, `You can only bid in your listing's city (${business.city}).`)
 ```
-You can only bid in your listing's city (${business.city}).
-```
 
-### Message 24
+### Call 24
 
-```
-Bid must be at least $${scope.min.toFixed(2)} for *${category}* ${city ?
+```ts
+sendWhatsAppMessage(phone, scope.reason)
 ```
 
-### Message 25
+### Call 25
 
+```ts
+sendWhatsAppMessage(phone, `Bid must be at least $${scope.min.toFixed(2)} for *${category}* ${city ? `in ${city}` : '(nationwide)'}.`)
 ```
-Bid must be at least $${scope.min.toFixed(2)} for *${category}* ${city ?
-```
 
-### Message 26
+### Call 26
 
+```ts
+sendWhatsAppMessage(phone, 'Failed to update bid. Please try again.')
 ```
-BID-${bidId}
-```
 
-### Message 27
+### Call 27
 
-```
-BID-${bidId}
+```ts
+sendWhatsAppMessage(phone, 'Failed to create bid. Please try again.')
 ```
 
-### Message 28
+### Call 28
 
+```ts
+sendWhatsAppMessage(phone, `Could not start EcoCash payment: ${init.error || 'Unknown error'}`)
 ```
-Could not start EcoCash payment: ${init.error || 'Unknown error'}
-```
 
-### Message 29
+### Call 29
 
+```ts
+sendWhatsAppMessage(phone, init.instructions || `EcoCash prompt sent to +${payerClean}. Enter your PIN to confirm the bid of $${amount.toFixed(2)} for *${category}*${city ? ` in ${city}` : ''}.`)
 ```
-EcoCash prompt sent to +${payerClean}. Enter your PIN to confirm the bid of $${amount.toFixed(2)} for *${category}*${city ?
-```
-
-### Message 30
 
-```
-*Your Bids*
-Business: *${business.name}* (${business.business_id})
+### Call 30
 
-No bids yet. Type \`bid\` to start.
+```ts
+sendWhatsAppMessage(phone, 'Your bid will activate automatically once the payment is confirmed. You\'ll receive a confirmation here.')
 ```
 
-### Message 31
-
-```
-*Your Bids*
-Business: *${business.name}* (${business.business_id})
+### Call 31
 
-No bids yet. Type \`bid\` to start.
+```ts
+sendWhatsAppMessage(phone, 'No business found for this WhatsApp number.')
 ```
 
-### Message 32
+### Call 32
 
+```ts
+sendWhatsAppMessage(phone, `*Your Bids*\nBusiness: *${business.name}* (${business.business_id})\n\nNo bids yet. Type \`bid\` to start.`)
 ```
-*Your Bids*
-Business: *${business.name}* (${business.business_id})
 
-No bids yet. Type \`bid\` to start.
+### Call 33
+
+```ts
+sendWhatsAppMessage(phone, message)
 ```
 
-### Message 33
+### Call 34
 
+```ts
+sendWhatsAppMessage(phone, 'No business found for this WhatsApp number.')
 ```
-*Outbid Requirements* 🎯
-Business: *${business.name}*
-```
 
-### Message 34
+### Call 35
 
-```
-*Outbid Requirements* 🎯
-Business: *${business.name}*
+```ts
+sendWhatsAppMessage(phone, 'Your listing has no categories.')
 ```
 
-### Message 35
+### Call 36
 
+```ts
+sendWhatsAppMessage(phone, message)
 ```
-*Outbid Requirements* 🎯
-Business: *${business.name}*
-```
 
-### Message 36
+### Call 37
 
+```ts
+sendWhatsAppMessage(phone, message)
 ```
-*${cat}* in ${city}
-```
 
-## lib/bot-help.ts
+## lib/bot-help.ts (14 calls)
 
-### Message 1
+### Call 1
 
-```
-👋 How can we help you?
+```ts
+sendWhatsAppMessage(
+    phone,
+    `👋 How can we help you?
 
 Choose what you need assistance with.
 
 [🔎 Find a business]
 [🏪 Manage my business]
 [💳 Payments & subscriptions]
-[❓ Something else]${supportFooter}
+[❓ Something else]${supportFooter}`
+  )
 ```
 
-### Message 2
+### Call 2
 
-```
-🔎 Finding businesses
+```ts
+sendWhatsAppMessage(
+    phone,
+    `🔎 Finding businesses
 
 How do I find a business?
 
@@ -307,13 +382,16 @@ How do I view business details?
 Select a business from the search results to view its information.
 
 [Search for a business]
-[Back to help]${supportFooter}
+[Back to help]${supportFooter}`
+  )
 ```
 
-### Message 3
+### Call 3
 
-```
-🏪 Manage your business
+```ts
+sendWhatsAppMessage(
+      phone,
+      `🏪 Manage your business
 
 We found your registered business:
 *${business.name}*
@@ -325,13 +403,16 @@ What would you like to do?
 [Listing verification]
 [Subscription status]
 [Register another business]
-[Back to help]${supportFooter}
+[Back to help]${supportFooter}`
+    )
 ```
 
-### Message 4
+### Call 4
 
-```
-💳 Payments & subscriptions
+```ts
+sendWhatsAppMessage(
+    phone,
+    `💳 Payments & subscriptions
 
 What do you need help with?
 
@@ -340,13 +421,16 @@ What do you need help with?
 [Payment not received]
 [My listing is not active]
 [Renew my subscription]
-[Back to help]${supportFooter}
+[Back to help]${supportFooter}`
+  )
 ```
 
-### Message 5
+### Call 5
 
-```
-💰 Subscription packages
+```ts
+sendWhatsAppMessage(
+    phone,
+    `💰 Subscription packages
 
 Current packages:
 
@@ -355,13 +439,16 @@ ${packagesList}
 Payment method:
 EcoCash Push ONLY.
 
-[Back to payments]${supportFooter}
+[Back to payments]${supportFooter}`
+  )
 ```
 
-### Message 6
+### Call 6
 
-```
-📱 How do I pay?
+```ts
+sendWhatsAppMessage(
+    phone,
+    `📱 How do I pay?
 
 1. Your business listing must first pass verification.
 2. Choose a subscription package.
@@ -372,13 +459,16 @@ EcoCash Push ONLY.
 Payment must be confirmed by the actual payment callback.
 Never activate a listing simply because a user says they have paid.
 
-[Back to payments]${supportFooter}
+[Back to payments]${supportFooter}`
+  )
 ```
 
-### Message 7
+### Call 7
 
-```
-📲 Payment not received?
+```ts
+sendWhatsAppMessage(
+    phone,
+    `📲 Payment not received?
 
 Your payment may still be processing.
 
@@ -388,13 +478,16 @@ If money was deducted but your listing has not activated,
 contact our support team with your payment reference.
 
 [Check payment status]
-[Back to payments]${supportFooter}
+[Back to payments]${supportFooter}`
+  )
 ```
 
-### Message 8
+### Call 8
 
-```
-🏪 My listing is not active
+```ts
+sendWhatsAppMessage(
+    phone,
+    `🏪 My listing is not active
 
 Possible reasons:
 • Business needs admin verification
@@ -407,13 +500,16 @@ What to do:
 • If payment sent, wait for EcoCash confirmation
 
 [Check subscription status]
-[Back to payments]${supportFooter}
+[Back to payments]${supportFooter}`
+  )
 ```
 
-### Message 9
+### Call 9
 
-```
-🔄 Renew my subscription
+```ts
+sendWhatsAppMessage(
+    phone,
+    `🔄 Renew my subscription
 
 Your subscription can be renewed through the portal or by contacting support.
 
@@ -423,536 +519,894 @@ To renew:
 3. Or reply with your request
 
 Packages available:
-${Object.entries(PLAN_CONFIG).map(([, plan]) =>
+${Object.entries(PLAN_CONFIG).map(([, plan]) => `- ${plan.label} — USD ${formatUsd(plan.price)}`).join('\n')}
+
+[Back to payments]${supportFooter}`
+  )
 ```
 
-### Message 10
+### Call 10
 
-```
-❓ Other assistance
+```ts
+sendWhatsAppMessage(
+    phone,
+    `❓ Other assistance
 
 What do you need help with?
 
 Tell us briefly what happened and we'll try to assist.
 
 [Contact human support]
-[Back to help]${supportFooter}
+[Back to help]${supportFooter}`
+  )
 ```
 
-### Message 11
+### Call 11
 
+```ts
+sendWhatsAppMessage(phone, '🔎 How can I help you find?')
 ```
-${business.name}
+
+### Call 12
+
+```ts
+sendWhatsAppMessage(phone, `${business.name}
 Category: ${business.category?.join(', ') || 'N/A'}
 Location: ${business.city || 'N/A'}
 
 [Edit my business]
-[Back to help]
+[Back to help]`)
 ```
 
-### Message 12
+### Call 13
 
-```
-${business.name}
-Category: ${business.category?.join(', ') || 'N/A'}
-Location: ${business.city || 'N/A'}
-
-[Edit my business]
-[Back to help]
+```ts
+sendWhatsAppMessage(phone, `Unknown option: ${action}. [Back to help]`)
 ```
 
-### Message 13
+### Call 14
 
-```
-Unknown option: ${action}. [Back to help]
-```
-
-### Message 14
-
-```
-👋 How can we help you?
+```ts
+sendWhatsAppMessage(phone, 'Please choose an option from the menu. [Back to help]')
 ```
 
-## lib/bot-products.ts
+## lib/bot-products.ts (7 calls)
 
-### Message 1
+### Call 1
 
-```
-*${business.name}* is not verified yet, so products cannot be added. An admin must approve your listing first.
-```
-
-### Message 2
-
-```
-*${business.name}* is not verified yet, so products cannot be added. An admin must approve your listing first.
+```ts
+sendWhatsAppMessage(phone, 'No business found for this WhatsApp number. Register first with *register*.')
 ```
 
-### Message 3
+### Call 2
 
-```
-add <name> <price>
-```
-
-### Message 4
-
-```
-add bread $2
+```ts
+sendWhatsAppMessage(phone, `*${business.name}* is not verified yet, so products cannot be added. An admin must approve your listing first.`)
 ```
 
-### Message 5
+### Call 3
 
-```
-Could not add product: ${validation.error}
-```
-
-### Message 6
-
-```
-Price: ${data.currency_code || 'USD'} ${Number(data.price).toFixed(2)}
-```
-
-### Message 7
-
-```
-✅ *${data.name}* added to your shop (no photo).
-${priceLine}
-
-It now appears on your website and in search. Add a photo later from the portal if you want.
+```ts
+sendWhatsAppMessage(
+      phone,
+      '*Add a product (no photo needed)*\n\n' +
+        'Format: `add <name> <price>`\n' +
+        'Examples:\n' +
+        '• `add bread $2`\n' +
+        '• `add brown bread 2.50`\n' +
+        '• `add cake` (saved as price on request)\n\n' +
+        'To add with a photo instead, send the photo then reply/caption it with `name price`.'
+    )
 ```
 
-## lib/bot-registration.ts
+### Call 4
 
-### Message 1
-
+```ts
+sendWhatsAppMessage(phone, 'Please include a product name. Example: `add bread $2`.')
 ```
-📝 Continuing your registration.
 
-${getPromptForField(
+### Call 5
+
+```ts
+sendWhatsAppMessage(phone, `Could not add product: ${validation.error}`)
+```
+
+### Call 6
+
+```ts
+sendWhatsAppMessage(phone, 'Sorry, I could not add that product right now. Please try again or add it from your portal.')
+```
+
+### Call 7
+
+```ts
+sendWhatsAppMessage(
+    phone,
+    `✅ *${data.name}* added to your shop (no photo).\n${priceLine}\n\nIt now appears on your website and in search. Add a photo later from the portal if you want.`
+  )
+```
+
+## lib/bot-registration.ts (18 calls)
+
+### Call 1
+
+```ts
+sendWhatsAppMessage(
+          phone,
+          `📝 Continuing your registration.\n\n${getPromptForField(
             (context.missing || [])[context.currentMissingIndex || 0] || 'business_name'
-          )}
-
-(Type *cancel* at any time to abort)
+          )}\n\n(Type *cancel* at any time to abort)`
+        )
 ```
 
-### Message 2
+### Call 2
 
+```ts
+sendWhatsAppMessage(phone, '❌ Registration cancelled. Type *register* whenever you are ready to start again.')
 ```
-📝 *Manual Registration (1/${REQUIRED_FIELDS.length})*
 
-${getPromptForField(first)}
+### Call 3
 
-(Type *cancel* at any time to abort)
+```ts
+sendWhatsAppMessage(
+        phone,
+        `📝 *Manual Registration (1/${REQUIRED_FIELDS.length})*\n\n${getPromptForField(first)}\n\n(Type *cancel* at any time to abort)`
+      )
 ```
 
-### Message 3
+### Call 4
 
+```ts
+sendWhatsAppMessage(
+        phone,
+        `📷 Send the picture now as a photo in this chat.\n\nIt can be a business card, flyer, banner, advert, menu or poster. Type *skip* instead to enter details manually.`
+      )
 ```
-📝 *Manual Registration (1/${REQUIRED_FIELDS.length})*
 
-${getPromptForField(first)}
+### Call 5
 
-(Type *cancel* at any time to abort)
+```ts
+sendWhatsAppMessage(
+        phone,
+        `✏️ To change a detail, reply with:\n\`edit Field: New Value\`\n\nExample: \`edit City: Bulawayo\`\n\nThen type *proceed*.`
+      )
 ```
-
-### Message 4
 
-```
-📷 Send the picture now as a photo in this chat.
+### Call 6
 
-It can be a business card, flyer, banner, advert, menu or poster. Type *skip* instead to enter details manually.
+```ts
+sendWhatsAppMessage(phone, `✅ Updated *${FIELD_LABELS[key as RequiredField] || key}* to: ${fieldValue}\n\nType *proceed* when ready, or keep editing with \`edit Field: New Value\`.`)
 ```
 
-### Message 5
+### Call 7
 
+```ts
+sendWhatsAppMessage(
+      phone,
+      `Type *proceed* to review your listing, or edit a field with \`edit Field: New Value\`.`
+    )
 ```
-✏️ To change a detail, reply with:
-\`edit Field: New Value\`
 
-Example: \`edit City: Bulawayo\`
+### Call 8
 
-Then type *proceed*.
+```ts
+sendWhatsAppMessage(phone, `Type *publish* to submit your listing, or \`edit Field: Value\` to make changes.`)
 ```
-
-### Message 6
 
-```
-✅ Updated *${FIELD_LABELS[key as RequiredField] || key}* to: ${fieldValue}
+### Call 9
 
-Type *proceed* when ready, or keep editing with \`edit Field: New Value\`.
+```ts
+sendWhatsAppMessage(phone, `🔍 Reading your business material with AI... Please give us a moment.`)
 ```
 
-### Message 7
+### Call 10
 
-```
-Type *proceed* to review your listing, or edit a field with \`edit Field: New Value\`.
+```ts
+sendWhatsAppMessage(phone, msg)
 ```
 
-### Message 8
+### Call 11
 
+```ts
+sendWhatsAppMessage(phone, msg)
 ```
-Type *publish* to submit your listing, or \`edit Field: Value\` to make changes.
-```
 
-### Message 9
+### Call 12
 
-```
-🔍 Reading your business material with AI... Please give us a moment.
+```ts
+sendWhatsAppMessage(
+      phone,
+      `✅ Saved.\n\n${getPromptForField(missing[nextIndex])}\n\n(${nextIndex + 1}/${missing.length})`
+    )
 ```
 
-### Message 10
+### Call 13
 
+```ts
+sendWhatsAppMessage(
+      phone,
+      `📞 *Calls number*\n\n` +
+        `The WhatsApp number you used to register (${phone}) is your WhatsApp number.\n\n` +
+        `Which number can your customers *call* you on? Reply with a number, or type *skip* if it's the same.`
+    )
 ```
-All required information found.
-```
 
-### Message 11
+### Call 14
 
-```
-⚠️ An error occurred while processing your image. Please try again or enter details manually.
+```ts
+sendWhatsAppMessage(
+    phone,
+    `🏪 *Your listing — Ready to submit*\n\n` +
+      `✓ Name: ${name}\n` +
+      `✓ Category: ${category}\n` +
+      `✓ City: ${city}\n` +
+      `✓ Phone: ${phoneVal}\n` +
+      `${voicePhoneVal ? `✓ Calls: ${voicePhoneVal}\n` : ''}` +
+      `${area ? `✓ Area: ${area}\n` : ''}` +
+      `${description ? `✓ Description: ${description}\n` : ''}` +
+      `${website ? `✓ Website: ${website}\n` : ''}` +
+      `${address ? `✓ Address: ${address}\n` : ''}` +
+      `\nActivation: ${
+        context.approvedPlan === 'trial'
+          ? TRIAL_PLAN_LABEL + ' (starts when an admin approves)'
+          : `Paid — USD ${formatUsd(PLAN_CONFIG['1m'].price)}/month, activated later from your portal`
+      }\n\n` +
+      `To edit a field, reply with: \`edit Field: New Value\`\n` +
+      `Example: \`edit City: Bulawayo\`\n\n` +
+      `Tap or type *publish* when ready.`
+  )
 ```
 
-### Message 12
+### Call 15
 
+```ts
+sendWhatsAppMessage(phone, `⏳ Your listing is already being submitted. Please wait a moment.`)
 ```
-✅ Saved.
 
-${getPromptForField(missing[nextIndex])}
+### Call 16
 
-(${nextIndex + 1}/${missing.length})
+```ts
+sendWhatsAppMessage(
+        phone,
+        `ℹ️ *A listing with these details already exists.*\n\n` +
+          `Your existing listing is pending review or already live. ` +
+          `Edit it from your portal, or contact support if you need another branch listed.`
+      )
 ```
 
-### Message 13
+### Call 17
 
+```ts
+sendWhatsAppMessage(phone, `❌ Error creating listing: ${result.error}\n\nPlease type *publish* to try again or *cancel*.`)
 ```
-📞 *Calls number*
-```
 
-### Message 14
+### Call 18
 
-```
-🏪 *Your listing — Ready to submit*
+```ts
+sendWhatsAppMessage(
+    phone,
+    selfRegistrationMessage({
+      name: result.name,
+      businessId: result.businessId,
+      username: result.username,
+    })
+  )
 ```
 
-### Message 15
+## lib/casts.ts (2 calls)
 
-```
-⏳ Your listing is already being submitted. Please wait a moment.
-```
+### Call 1
 
-### Message 16
-
+```ts
+sendWhatsAppMessage(phone, row.body)
 ```
-ℹ️ *A listing with these details already exists.*
-```
-
-### Message 17
 
-```
-❌ Error creating listing: ${result.error}
+### Call 2
 
-Please type *publish* to try again or *cancel*.
+```ts
+sendWhatsAppMessage(row.created_by, lines.join('\n'))
 ```
 
-## lib/casts.ts
+## lib/category-education.ts (2 calls)
 
-### Message 1
+### Call 1
 
-```
-${row.segment}${row.filter ?
+```ts
+sendWhatsAppImage(
+    phone,
+    content.imageUrl,
+    content.caption
+  )
 ```
 
-### Message 2
+### Call 2
 
+```ts
+sendWhatsAppMessage(phone, content.caption)
 ```
-${r.segment}${r.filter ?
-```
 
-## lib/chat-server.ts
+## lib/chat-server.ts (1 calls)
 
-### Message 1
+### Call 1
 
-```
-biz:${businessId}
+```ts
+sendWhatsAppMessage(digits, text)
 ```
 
-## lib/listing-activation.ts
+## lib/listing-activation.ts (3 calls)
 
-### Message 1
+### Call 1
 
+```ts
+sendWhatsAppMessage(business.phone, paymentBody)
 ```
-Payment confirmed — ${planLabel}
-```
 
-### Message 2
+### Call 2
 
-```
-263${payerPhone.slice(1)}
+```ts
+sendWhatsAppMessage(business.phone, renderChannelPitch(chLink))
 ```
 
-### Message 3
+### Call 3
 
+```ts
+sendWhatsAppMessage(
+          payerWa,
+          [
+            '🎉 *Payment received!*',
+            '',
+            `${business?.name || 'The listing'} is paid and active until ${expiresAt.toISOString().slice(0, 10)}.`,
+            '',
+            'Thank you for supporting the directory!',
+          ].join('\n')
+        )
 ```
-${business?.name || 'The listing'} is paid and active until ${expiresAt.toISOString().slice(0, 10)}.
-```
 
-## lib/listing-create.ts
+## lib/listing-create.ts (4 calls)
 
-### Message 1
+### Call 1
 
+```ts
+sendWhatsAppMessage(
+      process.env.ADMIN_WHATSAPP,
+      [
+        '🚨 *YELLOW PAGES SUBMISSION: VERIFY FAST*',
+        '',
+        'A public-service listing was just submitted and needs priority verification.',
+        '',
+        `Name: ${name.trim()}`,
+        `Category: ${cleanCategories.join(', ')}`,
+        `Location: ${location}`,
+        `Phone: ${fullPhone}`,
+        '',
+        `Profile: ${siteUrl}/business/${inserted.slug || inserted.id}`,
+        `Review: ${siteUrl}/admin`,
+        '',
+        'Verify ASAP so it appears in the Emergency & Essential Services strip and /yellow-pages.',
+      ].join('\n')
+    )
 ```
-Name: ${name.trim()}
-```
 
-### Message 2
+### Call 2
 
-```
-✅ *LISTING RECEIVED: ${name.trim()}*
+```ts
+sendWhatsAppTemplate(fullPhone, tpl, [name.trim(), statusText, editLink])
 ```
 
-### Message 3
+### Call 3
 
+```ts
+sendWhatsAppMessage(
+          fullPhone,
+          [
+            `✅ *LISTING RECEIVED: ${name.trim()}*`,
+            '',
+            `Your listing on WA Directory is ${statusText}.`,
+            '',
+            'Verification status: ⏳ Pending review',
+            'Public-service listings are prioritized by our team.',
+            '',
+            'Edit your listing anytime with your private link:',
+            editLink,
+            '',
+            'Keep this link safe: anyone with it can edit your listing.',
+          ].join('\n')
+        )
 ```
-✅ *LISTING RECEIVED: ${name.trim()}*
+
+### Call 4
+
+```ts
+sendWhatsAppMessage(
+          fullPhone,
+          selfRegistrationMessage({ name: name.trim(), businessId, username: normalizedUsername })
+        )
 ```
 
-## lib/orders.ts
+## lib/orders.ts (2 calls)
 
-### Message 1
+### Call 1
 
+```ts
+sendWhatsAppTemplate(params.supplierPhone, SUPPLIER_ORDER_TEMPLATE, [
+    params.shopName,
+    params.items,
+  ])
 ```
-🧺 *New order on WA Directory*
-```
 
-### Message 2
+### Call 2
 
-```
-🧺 *New order on WA Directory*
+```ts
+sendWhatsAppMessage(
+    params.supplierPhone,
+    `🧺 *New order on WA Directory*\n\n` +
+      `${params.items}\n\n` +
+      `Reply to this message to confirm, or tap "I can supply" when available.`
+  )
 ```
 
-## lib/registration-routing.ts
+## lib/registration-routing.ts (2 calls)
 
-### Message 1
+### Call 1
 
+```ts
+sendWhatsAppMessage(`+${number}`, forwardingMessage(bundle))
 ```
-+${number}
-```
 
-### Message 2
+### Call 2
 
-```
-+${actor}
+```ts
+sendWhatsAppMessage(
+        `+${actor}`,
+        agentReceiptMessage({
+          name: route.name,
+          ownerPhone: route.ownerPhone,
+          admins: Math.max(forwardedTo, 1),
+        })
+      )
 ```
 
-## lib/support-handover.ts
+## lib/support-handover.ts (2 calls)
 
-### Message 1
+### Call 1
 
+```ts
+sendWhatsAppMessage(
+          digits,
+          [
+            '🙋 *Passed to our team*',
+            '',
+            'Thanks for your patience — a person from WA Directory will reply in this chat.',
+            '',
+            "You don't need to send it again; they can see this conversation.",
+          ].join('\n')
+        )
 ```
-Listing: *${business.name}*${business.username ?
-```
 
-### Message 2
+### Call 2
 
+```ts
+sendWhatsAppMessage(
+          '+' + admin,
+          [
+            `🙋 *Handover: ${handoverReasonLabel(reason)}*`,
+            '',
+            `Number: +${digits}`,
+            ...facts,
+            note ? `\nWhy: ${note}` : '',
+            lines.length ? `\nRecent chat:\n${lines.join('\n')}` : '',
+            '',
+            `Reply from Admin → Chats, or open ${SITE_URL}/admin`,
+          ]
+            .filter(Boolean)
+            .join('\n')
+        )
 ```
-🙋 *Handover: ${handoverReasonLabel(reason)}*
-```
 
-## lib/whatsapp-flows.ts
+## lib/whatsapp-flows.ts (2 calls)
 
-### Message 1
+### Call 1
 
-```
-🎉 *Listing Submitted via WhatsApp Flow!*
+```ts
+sendWhatsAppMessage(
+      phone,
+      `🎉 *Listing Submitted via WhatsApp Flow!*
 
 Your listing for *${result.name}* is received and pending admin review.
 Business ID: ${result.businessId}
 Username: @${result.username}
 
-We will notify you as soon as your listing is verified.
+We will notify you as soon as your listing is verified.`
+    )
 ```
 
-### Message 2
+### Call 2
 
-```
-🏪 *Register Your Business*
-
-Let's get your business listed!
-
-Have a business card, flyer, banner or advert?
-
-Send us a picture and our AI will extract the business information it can identify.
-
-You can also skip and enter your details manually.
-```
-
-## app/api/account/forgot/route.ts
-
-### Message 1
-
-```
-${SITE_URL}/account-setup?token=${token}
+```ts
+sendWhatsAppFlow(
+    to,
+    flowId,
+    message,
+    flowToken,
+    'navigate',
+    'Open Form',
+    '3.0'
+  )
 ```
 
-### Message 2
+## app/api/account/forgot/route.ts (2 calls)
 
-```
-Your one-time code is: *${otp}*
-```
+### Call 1
 
-## app/api/admin/accounts/route.ts
-
-### Message 1
-
-```
-New password: ${new_password}
-```
-
-## app/api/admin/add/route.ts
-
-### Message 1
-
-```
-+${ownerDigits}
+```ts
+sendWhatsAppMessage(
+          given,
+          [
+            '🔐 *Create your WA Directory portal password*',
+            '',
+            'Your listing does not have a portal account yet — set a password here:',
+            `${SITE_URL}/account-setup?token=${token}`,
+            '',
+            'The link is private to your listing. Once the password is set you can log in at',
+            `${SITE_URL}/login with this WhatsApp number.`,
+          ].join('\n')
+        )
 ```
 
-## app/api/admin/delete/route.ts
+### Call 2
 
-### Message 1
-
-```
-🗑️ *LISTING REMOVED: ${b.name}*
-```
-
-## app/api/admin/feature-requests/route.ts
-
-### Message 1
-
-```
-Hi! We couldn't approve *"${req.name}"* as your ${typeLabel}.
+```ts
+sendWhatsAppMessage(
+      given,
+      [
+        '🔐 *WA Directory login code*',
+        '',
+        `Your one-time code is: *${otp}*`,
+        'It expires in 10 minutes. Never share it with anyone.',
+      ].join('\n')
+    )
 ```
 
-### Message 2
+## app/api/admin/accounts/route.ts (1 calls)
 
-```
-✅ Thanks! We've filed *${req.name}* under the existing *${result.name}* category, so buyers searching either word will find you.
+### Call 1
 
-Your listing: ${profileUrl}
-```
-
-## app/api/admin/name-contests/route.ts
-
-### Message 1
-
-```
-Your claim for @${contest.contested_username} has been approved.
-```
-
-### Message 2
-
-```
-Your claim for @${contest.contested_username} was not approved.
+```ts
+sendWhatsAppMessage(
+            business.phone,
+            [
+              '🔑 *Your WA Directory password was reset*',
+              '',
+              `New password: ${new_password}`,
+              'Log in at ' + (SITE_URL) + '/login and change it if you wish.',
+            ].join('\n')
+          )
 ```
 
-## app/api/admin/rankings/route.ts
+## app/api/admin/add/route.ts (1 calls)
 
-### Message 1
+### Call 1
 
-```
-Your business is now in the top 3 for *${spot.category}*${spot.city ?
-```
-
-### Message 2
-
-```
-The ranking auction for *${category}*${cityKey ?
+```ts
+sendWhatsAppMessage(`+${ownerDigits}`, ownerMessage)
 ```
 
-## app/api/admin/subscriptions/route.ts
+## app/api/admin/delete/route.ts (1 calls)
 
-### Message 1
+### Call 1
 
-```
-Enjoy full statistics, conversations, bidding and competitor insights until ${expiresAt.toISOString().slice(0, 10)}.
-```
-
-### Message 2
-
-```
-Your business *${business.name}* is now live on WA Directory!
-```
-
-### Message 3
-
-```
-Your ${existing.tier} package is active until ${expiresAt.toISOString().slice(0, 10)}.
+```ts
+sendWhatsAppMessage(
+        '+' + digits,
+        [
+          `🗑️ *LISTING REMOVED: ${b.name}*`,
+          '',
+          'Your listing on WA Directory has been removed by our team.',
+          '',
+          'If you believe this was a mistake or want to re-list, please contact our support team.',
+        ].join('\n')
+      )
 ```
 
-## app/api/cron/daily/route.ts
+## app/api/admin/digest/route.ts (1 calls)
 
-### Message 1
+### Call 1
 
-```
-Your #${s.position} spot for *${s.category}*${s.city ?
-```
-
-### Message 2
-
-```
-Your subscription ends on ${s.expires_at ? s.expires_at.slice(0, 10) : 'soon'}.
+```ts
+sendWhatsAppMessage(admin, text)
 ```
 
-### Message 3
+## app/api/admin/feature-requests/route.ts (2 calls)
 
-```
-${biz.name} (@${biz.username || 'N/A'}) expires in ${daysLeft} day${daysLeft !== 1 ? 's' : ''}.
-```
+### Call 1
 
-### Message 4
-
-```
-${biz.name} (@${biz.username || 'N/A'}) expires in ${daysLeft} day${daysLeft !== 1 ? 's' : ''}.
-```
-
-### Message 5
-
-```
-${biz.name} (@${biz.username || 'N/A'}) will be hidden from search results.
-```
-
-### Message 6
-
-```
-${biz.name} (@${biz.username || 'N/A'}) will be hidden from search results.
+```ts
+sendWhatsAppMessage(
+            '+' + digitsOnly(biz.phone),
+            [
+              `Hi! We couldn't approve *"${req.name}"* as your ${typeLabel}.`,
+              '',
+              'Please review your listing, or suggest a correction by contacting us.',
+              `Your listing: ${profileUrl}`,
+              'WA Directory team',
+            ].join('\n')
+          )
 ```
 
-### Message 7
+### Call 2
 
-```
-${biz.name} (@${biz.username || 'N/A'}) expired ${daysExpired} day${daysExpired !== 1 ? 's' : ''} ago.
-```
-
-### Message 8
-
-```
-${biz.name} (@${biz.username || 'N/A'}) expired ${daysExpired} day${daysExpired !== 1 ? 's' : ''} ago.
+```ts
+sendWhatsAppMessage(
+            '+' + digitsOnly(biz.phone),
+            `✅ Thanks! We've filed *${req.name}* under the existing *${result.name}* category, so buyers searching either word will find you.\n\nYour listing: ${profileUrl}`
+          )
 ```
 
-### Message 9
+## app/api/admin/name-contests/route.ts (2 calls)
 
-```
-${biz.name} (@${biz.username || 'N/A'}) is no longer visible in the directory.
+### Call 1
+
+```ts
+sendWhatsAppMessage(
+          contest.contestant_phone,
+          [
+            '✅ *Name contest approved!*',
+            '',
+            `Your claim for @${contest.contested_username} has been approved.`,
+            'Contact admin to complete the transfer.',
+          ].join('\n')
+        )
 ```
 
-### Message 10
+### Call 2
 
-```
-${biz.name} (@${biz.username || 'N/A'}) is no longer visible in the directory.
+```ts
+sendWhatsAppMessage(
+          contest.contestant_phone,
+          [
+            '❌ *Name contest rejected*',
+            '',
+            `Your claim for @${contest.contested_username} was not approved.`,
+            note ? `Reason: ${note}` : '',
+            'Choose a different username or contact us for more information.',
+          ].filter(Boolean).join('\n')
+        )
 ```
 
-### Message 11
+## app/api/admin/notify-new-business/route.ts (1 calls)
 
+### Call 1
+
+```ts
+sendWhatsAppMessage(adminPhone, message)
 ```
-⏳ *Trial Expiring in 7 Days*
+
+## app/api/admin/rankings/route.ts (3 calls)
+
+### Call 1
+
+```ts
+sendWhatsAppMessage(
+                business.phone,
+                [
+                  '🎉 *Your bid was approved!*',
+                  '',
+                  `Your business is now in the top 3 for *${spot.category}*${spot.city ? ` in ${spot.city}` : ''} (position #${spot.position}).`,
+                  `Period: ${spot.period_start || start} → ${spot.period_end || end}`,
+                  '',
+                  'Manage it anytime in your portal.',
+                ].join('\n')
+              )
+```
+
+### Call 2
+
+```ts
+sendWhatsAppMessage(
+            biz.phone,
+            [
+              'ℹ️ *Ranking auction reset*',
+              '',
+              `The ranking auction for *${category}*${cityKey ? ` in ${cityKey}` : ''} was reset by the directory team.`,
+              ...lines,
+              'Results now follow the default order and the bidding base price restarts from $0.10.',
+              '',
+              'You can bid again anytime from your portal:',
+              portalUrl,
+            ].join('\n')
+          )
+```
+
+### Call 3
+
+```ts
+sendWhatsAppMessage(business.phone, message)
+```
+
+## app/api/admin/subscriptions/route.ts (3 calls)
+
+### Call 1
+
+```ts
+sendWhatsAppMessage(
+            business.phone,
+            [
+              '🎉 *Your premium subscription is active!*',
+              '',
+              `Enjoy full statistics, conversations, bidding and competitor insights until ${expiresAt.toISOString().slice(0, 10)}.`,
+              '',
+              'Open your portal to explore: ' + (SITE_URL) + '/portal',
+            ].join('\n')
+          )
+```
+
+### Call 2
+
+```ts
+sendWhatsAppMessage(
+          business.phone,
+          [
+            '🎉 *90-Day FREE Trial Activated!*',
+            '',
+            `Your business *${business.name}* is now live on WA Directory!`,
+            '',
+            `⏰ Trial period: ${now.toISOString().slice(0, 10)} to ${result.trialExpiresAt.slice(0, 10)}`,
+            '',
+            'No payment required. At the end of 90 days, you\'ll receive a reminder to renew.',
+            '',
+            `Profile: ${SITE_URL}/business/${business.slug || business.name}`,
+            '',
+            'Reply *help* anytime.',
+          ].join('\n')
+        )
+```
+
+### Call 3
+
+```ts
+sendWhatsAppMessage(
+            business.phone,
+            [
+              '🎉 *Your IT Concierge support is active!*',
+              '',
+              `Your ${existing.tier} package is active until ${expiresAt.toISOString().slice(0, 10)}.`,
+              '',
+              'Your dedicated concierge will be in touch via WhatsApp shortly.',
+            ].join('\n')
+          )
+```
+
+## app/api/cron/daily/route.ts (13 calls)
+
+### Call 1
+
+```ts
+sendWhatsAppMessage(
+      biz.phone,
+      [
+        '⏰ *Your ranking spot expires soon*',
+        '',
+        `Your #${s.position} spot for *${s.category}*${s.city ? ` in ${s.city}` : ''} ends on ${s.period_end}.`,
+        '',
+        `Renew or bid for next month before it expires:`,
+        `${SITE_URL}/portal/ranking`,
+      ].join('\n')
+    )
+```
+
+### Call 2
+
+```ts
+sendWhatsAppMessage(
+      biz.phone,
+      [
+        '⏰ *Your premium subscription expires soon*',
+        '',
+        `Your subscription ends on ${s.expires_at ? s.expires_at.slice(0, 10) : 'soon'}.`,
+        'Renew to keep full statistics, conversations and bidding:',
+        `${SITE_URL}/portal/billing`,
+      ].join('\n')
+    )
+```
+
+### Call 3
+
+```ts
+sendWhatsAppMessage(to, personalReminderBody('soon', s, biz, daysLeft))
+```
+
+### Call 4
+
+```ts
+sendWhatsAppMessage(
+          biz.phone,
+          [
+            '⏰ *Your WA Directory listing expires soon*',
+            '',
+            `${biz.name} (@${biz.username || 'N/A'}) expires in ${daysLeft} day${daysLeft !== 1 ? 's' : ''}.`,
+            '',
+            `Pay USD ${formatUsd(PLAN_CONFIG['1m'].price)} to renew. Anyone can pay for you:`,
+            `${SITE_URL}/pay`,
+            '',
+            `Or renew from your portal:`,
+            `${SITE_URL}/portal/billing`,
+          ].join('\n')
+        )
+```
+
+### Call 5
+
+```ts
+sendWhatsAppMessage(to, personalReminderBody('final', s, biz))
+```
+
+### Call 6
+
+```ts
+sendWhatsAppMessage(
+          biz.phone,
+          [
+            '🚨 *FINAL NOTICE: Your listing expires TOMORROW!*',
+            '',
+            `${biz.name} (@${biz.username || 'N/A'}) will be hidden from search results.`,
+            '',
+            `Pay USD ${formatUsd(PLAN_CONFIG['1m'].price)} now to stay live:`,
+            `${SITE_URL}/pay`,
+          ].join('\n')
+        )
+```
+
+### Call 7
+
+```ts
+sendWhatsAppMessage(to, personalReminderBody('expired', s, biz, daysExpired))
+```
+
+### Call 8
+
+```ts
+sendWhatsAppMessage(
+        biz.phone,
+        [
+          '⚠️ *Your listing has expired*',
+          '',
+          `${biz.name} (@${biz.username || 'N/A'}) expired ${daysExpired} day${daysExpired !== 1 ? 's' : ''} ago.`,
+          `It will be hidden in ${daysUntilHidden} day${daysUntilHidden !== 1 ? 's' : ''}.`,
+          '',
+          `Pay USD ${formatUsd(PLAN_CONFIG['1m'].price)} to restore visibility:`,
+          `${SITE_URL}/pay`,
+        ].join('\n')
+      )
+```
+
+### Call 9
+
+```ts
+sendWhatsAppMessage(to, personalReminderBody('hidden', s, biz))
+```
+
+### Call 10
+
+```ts
+sendWhatsAppMessage(
+        biz.phone,
+        [
+          '❌ *Your listing has been hidden*',
+          '',
+          `${biz.name} (@${biz.username || 'N/A'}) is no longer visible in the directory.`,
+          '',
+          `Pay to restore it:`,
+          `${SITE_URL}/pay`,
+        ].join('\n')
+      )
+```
+
+### Call 11
+
+```ts
+sendWhatsAppMessage(
+      biz.phone,
+      `⏳ *Trial Expiring in 7 Days*
 
 Your 90-day free trial expires on ${trial.trial_expires_at?.slice(0, 10)}.
 
@@ -960,13 +1414,16 @@ To continue your listing:
 • Visit ${SITE_URL}/pay?business_id=${biz.business_id}
 • Or reply *renew* to see subscription options
 
-Your listing will become inactive after the trial ends.
+Your listing will become inactive after the trial ends.`
+    )
 ```
 
-### Message 12
+### Call 12
 
-```
-⚠️ *Trial Ends in 3 Days*
+```ts
+sendWhatsAppMessage(
+      biz.phone,
+      `⚠️ *Trial Ends in 3 Days*
 
 Your 90-day free trial expires on ${trial.trial_expires_at?.slice(0, 10)}.
 
@@ -974,13 +1431,16 @@ Time to choose:
 • Reply *renew* for subscription options
 • Or visit ${SITE_URL}/pay?business_id=${biz.business_id}
 
-Your listing will become inactive after the trial ends.
+Your listing will become inactive after the trial ends.`
+    )
 ```
 
-### Message 13
+### Call 13
 
-```
-⏰ *Your Free Trial Has Expired*
+```ts
+sendWhatsAppMessage(
+      biz.phone,
+      `⏰ *Your Free Trial Has Expired*
 
 Your 90-day trial ended on ${trial.trial_expires_at?.slice(0, 10)}.
 
@@ -994,15 +1454,18 @@ ${formatUsd(PLAN_CONFIG['1m'].price)}/month — 1 Month
 ${formatUsd(PLAN_CONFIG['6m'].price)} — 6 Months (most popular, save ${formatUsd(PLAN_CONFIG['1m'].price * 6 - PLAN_CONFIG['6m'].price)})
 ${formatUsd(PLAN_CONFIG['12m'].price)} — 12 Months (save ${formatUsd(PLAN_CONFIG['1m'].price * 12 - PLAN_CONFIG['12m'].price)})
 
-Contact support if you need help.
+Contact support if you need help.`
+    )
 ```
 
-## app/api/cron/trial-reminders/route.ts
+## app/api/cron/trial-reminders/route.ts (3 calls)
 
-### Message 1
+### Call 1
 
-```
-⏳ *Trial Expiring in 7 Days*
+```ts
+sendWhatsAppMessage(
+          business.phone,
+          `⏳ *Trial Expiring in 7 Days*
 
 Your 90-day free trial expires on ${trial.trial_expires_at?.slice(0, 10)}.
 
@@ -1010,13 +1473,16 @@ To continue your listing:
 • Reply *renew* for subscription options
 • Or visit ${SITE_URL}/pay?business_id=${business.business_id}
 
-Your listing will become inactive after the trial ends.
+Your listing will become inactive after the trial ends.`
+        )
 ```
 
-### Message 2
+### Call 2
 
-```
-⚠️ *Trial Expiring in 3 Days*
+```ts
+sendWhatsAppMessage(
+          business.phone,
+          `⚠️ *Trial Expiring in 3 Days*
 
 Your 90-day free trial expires on ${trial.trial_expires_at?.slice(0, 10)}.
 
@@ -1024,13 +1490,16 @@ Your 90-day free trial expires on ${trial.trial_expires_at?.slice(0, 10)}.
 • Reply *renew* for subscription options
 • Or visit ${SITE_URL}/pay?business_id=${business.business_id}
 
-Your listing will become inactive after the trial ends.
+Your listing will become inactive after the trial ends.`
+        )
 ```
 
-### Message 3
+### Call 3
 
-```
-⏰ *Trial Expired*
+```ts
+sendWhatsAppMessage(
+          business.phone,
+          `⏰ *Trial Expired*
 
 Your 90-day free trial ended on ${trial.trial_expires_at?.slice(0, 10)}.
 
@@ -1038,286 +1507,533 @@ To reactivate your listing:
 • Visit ${SITE_URL}/pay?business_id=${business.business_id}
 • Choose your subscription plan (${formatUsd(PLAN_CONFIG['1m'].price)}/month, ${formatUsd(PLAN_CONFIG['6m'].price)}/6mo, ${formatUsd(PLAN_CONFIG['12m'].price)}/year)
 
-Contact support if you need assistance.
+Contact support if you need assistance.`
+        )
+```
+
+## app/api/name-contest/route.ts (1 calls)
+
+### Call 1
+
+```ts
+sendWhatsAppMessage(
+        process.env.ADMIN_WHATSAPP,
+        [
+          '⚠️ *NAME CONTEST SUBMITTED*',
+          '',
+          `Contestant: ${contestant_name.trim()} (${contestant_phone.trim()})`,
+          `Claims username: @${normalized}`,
+          existing ? `Currently held by: ${existing.name} (${existing.city || 'unknown city'})` : 'No existing holder found',
+          reason ? `Reason: ${reason.trim()}` : '',
+          '',
+          `Review: ${siteUrl}/admin`,
+        ].filter(Boolean).join('\n')
+      )
+```
+
+## app/api/pay/route.ts (1 calls)
+
+### Call 1
+
+```ts
+sendWhatsAppMessage(phone, text)
+```
+
+## app/api/pay/simulate/route.ts (1 calls)
+
+### Call 1
+
+```ts
+sendWhatsAppMessage(
+      business.phone,
+      [
+        '🎉 *Your premium subscription is active!*',
+        '',
+        `Enjoy full statistics, conversations, bidding and competitor insights until ${expiresAt.toISOString().slice(0, 10)}.`,
+        '',
+        'Open your portal to explore: ' + (SITE_URL) + '/portal',
+      ].join('\n')
+    )
+```
+
+## app/api/portal/billing/activate-trial/route.ts (1 calls)
+
+### Call 1
+
+```ts
+sendWhatsAppMessage(
+        business.phone,
+        [
+          '🎉 *90-Day FREE Trial Activated!*',
+          '',
+          `Your business listing is now live on WA Directory!`,
+          '',
+          `📅 Trial period: ${now.toISOString().slice(0, 10)} to ${result.trialExpiresAt.slice(0, 10)}`,
+          '',
+          '✅ No payment required and no automatic charge at the end.',
+          '',
+          `Profile: ${SITE_URL}/business/${business.slug || business.username || ''}`,
+          '',
+          'Reply *help* anytime.',
+        ].join('\n')
+      )
+```
+
+## app/api/portal/billing/renew-listing/route.ts (1 calls)
+
+### Call 1
+
+```ts
+sendWhatsAppMessage(
+        process.env.ADMIN_WHATSAPP,
+        [
+          '💰 *LISTING RENEWAL REQUEST*',
+          '',
+          `Business: ${business.name}`,
+          `Username: @${business.username || 'N/A'}`,
+          `Plan: ${planLabel}`,
+          `Amount: USD ${amount.toFixed(2)}`,
+          hasProAssistance ? 'Add-on: Pro WhatsApp catalog setup' : '',
+          '',
+          `Owner requesting renewal from portal.`,
+          `Review: ${siteUrl}/admin`,
+        ].filter(Boolean).join('\n')
+      )
+```
+
+## app/api/portal/billing/upgrade/route.ts (1 calls)
+
+### Call 1
+
+```ts
+sendWhatsAppMessage(
+      admin,
+      [
+        '💎 *PREMIUM UPGRADE REQUEST*',
+        '',
+        `Business: *${business.name}*`,
+        `Phone: ${business.phone}`,
+        '',
+        `Confirm payment & activate: ${SITE_URL}/admin`,
+      ].join('\n')
+    )
+```
+
+## app/api/portal/branches/route.ts (2 calls)
+
+### Call 1
+
+```ts
+sendWhatsAppMessage(
+    fullPhone,
+    [
+      `🏢 *BRANCH INVITE: ${actor.orgName}*`,
+      '',
+      `You have been added as the manager of *${name}* (${branchLabel}) on WA Directory.`,
+      '',
+      'Set your portal password to manage this branch:',
+      setupLink,
+      '',
+      'Your branch portal shows only your branch — HQ manages its own view separately.',
+      'Keep this link safe: anyone with it can claim this branch account.',
+    ].join('\n')
+  )
+```
+
+### Call 2
+
+```ts
+sendWhatsAppMessage(
+    branch.phone,
+    [
+      `🏢 *BRANCH INVITE (re-sent): ${actor.orgName}*`,
+      '',
+      `Here is your portal setup link again for *${branch.name}*${branch.branch_label ? ` (${branch.branch_label})` : ''}.`,
+      'Any earlier link for this branch no longer works.',
+      '',
+      'Set your portal password to manage this branch:',
+      setupLink,
+      '',
+      'Your branch portal shows only your branch — HQ manages its own view separately.',
+      'Keep this link safe: anyone with it can claim this branch account.',
+    ].join('\n')
+  )
+```
+
+## app/api/portal/businesses/bulk-delete/route.ts (1 calls)
+
+### Call 1
+
+```ts
+sendWhatsAppMessage(
+        '+' + digits,
+        [
+          `🗑️ *LISTING REMOVED: ${b.name}*`,
+          '',
+          'Your listing on WA Directory has been removed by your organization.',
+          '',
+          'If you believe this was a mistake or want to re-list, please contact your organization admin.',
+        ].join('\n')
+      )
 ```
+
+## app/api/portal/ranking/route.ts (1 calls)
 
-## app/api/name-contest/route.ts
-
-### Message 1
-
-```
-Contestant: ${contestant_name.trim()} (${contestant_phone.trim()})
-```
-
-## app/api/pay/simulate/route.ts
-
-### Message 1
-
-```
-Enjoy full statistics, conversations, bidding and competitor insights until ${expiresAt.toISOString().slice(0, 10)}.
-```
-
-## app/api/portal/billing/activate-trial/route.ts
-
-### Message 1
-
-```
-Your business listing is now live on WA Directory!
-```
-
-## app/api/portal/billing/renew-listing/route.ts
-
-### Message 1
-
-```
-Business: ${business.name}
-```
-
-## app/api/portal/billing/upgrade/route.ts
-
-### Message 1
-
-```
-Business: *${business.name}*
-```
-
-## app/api/portal/branches/route.ts
-
-### Message 1
-
-```
-🏢 *BRANCH INVITE: ${actor.orgName}*
-```
-
-### Message 2
-
-```
-🏢 *BRANCH INVITE (re-sent): ${actor.orgName}*
-```
-
-## app/api/portal/businesses/bulk-delete/route.ts
-
-### Message 1
-
+### Call 1
+
+```ts
+sendWhatsAppMessage(
+      admin,
+      [
+        '💼 *NEW BID*',
+        '',
+        `Business: *${business?.name || 'Unknown'}*`,
+        `Category: ${category}`,
+        `Location: ${city || 'Nationwide'}`,
+        'Bidding for: #1 (live auction)',
+        `Bid: $${fee.toFixed(2)}`,
+        resolved.mode === 'takeover'
+          ? `Takeover (2× local fee $${currentFee.toFixed(2)})`
+          : resolved.mode === 'nationwide'
+            ? `Nationwide slot ($${NATIONWIDE_TOWN_FEE.toFixed(2)} × ${resolved.towns} open towns)`
+            : currentFee > 0
+              ? `Outbids current #1 ($${currentFee.toFixed(2)})`
+              : 'Spot was open',
+        `Payer EcoCash: +${payerClean}`,
+        '',
+        `Review: ${SITE_URL}/admin`,
+      ].join('\n')
+    )
 ```
-🗑️ *LISTING REMOVED: ${b.name}*
-```
 
-## app/api/portal/ranking/route.ts
+## app/api/webhook/route.ts (34 calls)
 
-### Message 1
+### Call 1
 
+```ts
+sendWhatsAppMessage(
+      admin,
+      [
+        '⚠️ *Verification message NOT delivered*',
+        '',
+        `${biz?.name || hit.businessName} · +${hit.phone}`,
+        `Reason: ${reason}`,
+        links.profile ? `Profile: ${links.profile}` : '',
+        links.website ? `Website: ${links.website}` : '',
+        '',
+        `Relay it from Admin → Verifications, or run *verify message ${biz?.name || hit.businessName}* in the bot.`,
+      ]
+        .filter(Boolean)
+        .join('\n')
+    )
 ```
-Business: *${business?.name || 'Unknown'}*
-```
-
-## app/api/webhook/route.ts
 
-### Message 1
+### Call 2
 
+```ts
+sendWhatsAppMessage(phone, 'Nothing to cancel right now. Type *help* to see what you can do, or just tell me what you are looking for.')
 ```
-${biz?.name || hit.businessName} · +${hit.phone}
-```
-
-### Message 2
 
-```
-To confirm your bid of $${amount.toFixed(2)} (one-time), reply with:
-\`confirm ${amount.toFixed(2)} <your-ecocash-phone> <category> [in <city> | nationwide]\`
+### Call 3
 
-Example: \`confirm ${amount.toFixed(2)} 0771234567 plumbing in Harare\`
+```ts
+sendWhatsAppMessage(phone, `To confirm your bid of $${amount.toFixed(2)} (one-time), reply with:\n\`confirm ${amount.toFixed(2)} <your-ecocash-phone> <category> [in <city> | nationwide]\`\n\nExample: \`confirm ${amount.toFixed(2)} 0771234567 plumbing in Harare\``)
 ```
 
-### Message 3
-
-```
-To confirm your bid of $${amount.toFixed(2)} (one-time), reply with:
-\`confirm ${amount.toFixed(2)} <your-ecocash-phone> <category> [in <city> | nationwide]\`
+### Call 4
 
-Example: \`confirm ${amount.toFixed(2)} 0771234567 plumbing in Harare\`
+```ts
+sendWhatsAppMessage(
+            phone,
+            category
+              ? `Type the amount, then confirm in this format:\n\`confirm <amount> <ecocash-number> ${category}${city ? ` in ${city}` : ' nationwide'}\``
+              : 'Reply with: `confirm <amount> <phone> <category> [in <city> | nationwide]`'
+          )
 ```
 
-### Message 4
+### Call 5
 
+```ts
+sendWhatsAppMessage(phone, 'No business found for this WhatsApp number. Register first with *register*.')
 ```
-Type the amount, then confirm in this format:
-\`confirm <amount> <ecocash-number> ${category}${city ?
-```
 
-### Message 5
+### Call 6
 
-```
-register
+```ts
+sendWhatsAppMessage(phone, 'No business found for this WhatsApp number. Register first with `register`.')
 ```
 
-### Message 6
+### Call 7
 
+```ts
+sendWhatsAppMessage(phone, 'Your listing has no categories. Add categories via the portal to bid.')
 ```
-register
-```
 
-### Message 7
+### Call 8
 
+```ts
+sendWhatsAppMessage(phone, response)
 ```
-*Your Ranking Status* 📊
-Business: *${business.name}* (${business.business_id})
-```
-
-### Message 8
 
+### Call 9
+
+```ts
+sendWhatsAppMessage(
+      phone,
+      `✅ *Package Selected: ${plan.label} — USD ${formatUsd(plan.price)}*\n\n` +
+      `Now please provide your *EcoCash number* (must be an Econet number starting with 077, 078, or 073) to proceed with payment.\n\n` +
+      `Example: 0771234567`
+    )
 ```
-✅ *Package Selected: ${plan.label} — USD ${formatUsd(plan.price)}*
-```
-
-### Message 9
 
-```
-✅ *Package Selected: ${plan.label} — USD ${formatUsd(plan.price)}*
-```
+### Call 10
 
-### Message 10
+```ts
+sendWhatsAppMessage(phone, '❌ Session error: business ID missing. Please contact support.')
+```
 
-```
-❌ ${result.error || 'Could not activate the trial.'}
-```
+### Call 11
 
-### Message 11
+```ts
+sendWhatsAppMessage(
+      phone,
+      `❌ ${result.error || 'Could not activate the trial.'}\n\n` +
+        `You can still activate with a paid plan by typing *payment*.`
+    )
+```
+
+### Call 12
 
-```
-❌ ${result.error || 'Could not activate the trial.'}
+```ts
+sendWhatsAppMessage(
+    phone,
+    `🎉 *${TRIAL_PLAN_LABEL} activated!*\n\n` +
+      `Your business *${context.businessName}* is now live on WA Directory!\n\n` +
+      `📅 Trial period: ${new Date().toISOString().slice(0, 10)} to ${result.trialExpiresAt.slice(0, 10)}\n\n` +
+      `No payment is required and you will not be charged automatically. ` +
+      `We will remind you 7 days and 3 days before it ends.\n\n` +
+      `• Profile: ${SITE_URL}/business/${context.businessSlug || context.businessName}\n\n` +
+      `Reply *help* anytime.`
+  )
 ```
 
-### Message 12
+### Call 13
 
+```ts
+sendWhatsAppMessage(
+    phone,
+    `Reply with:\n` +
+      `• *trial* — Start your ${TRIAL_PLAN_LABEL} (no payment)\n` +
+      `• *1* or *1m* — Pay ${formatUsd(PLAN_CONFIG['1m'].price)} for 1 month\n` +
+      `• *6* or *6m* — Pay ${formatUsd(PLAN_CONFIG['6m'].price)} for 6 months\n` +
+      `• *12* or *12m* — Pay ${formatUsd(PLAN_CONFIG['12m'].price)} for 12 months`
+  )
 ```
-🎉 *${TRIAL_PLAN_LABEL} activated!*
-```
 
-### Message 13
+### Call 14
 
+```ts
+sendWhatsAppMessage(
+    phone,
+    `Your 90-day free trial is active until *${context.trialExpiresAt?.slice(0, 10) || 'TBD'}*.\n\n` +
+    `Type *paid* for subscription status, or *help* for commands.`
+  )
 ```
-Reply with:
-```
 
-### Message 14
+### Call 15
 
-```
-Your 90-day free trial is active until *${context.trialExpiresAt?.slice(0, 10) || 'TBD'}*.
+```ts
+sendWhatsAppMessage(
+    phone,
+    `⏳ *Trial Expiring Soon*\n\n` +
+    `Your 90-day free trial expires in 3 days.\n\n` +
+    `Type *paid* to renew now or *help* to see options.`
+  )
 ```
 
-### Message 15
+### Call 16
 
+```ts
+sendWhatsAppMessage(
+    phone,
+    `⏰ *Trial Expired*\n\n` +
+    `Your 90-day free trial has ended.\n\n` +
+    `Your listing is now inactive.\n\n` +
+    `Type *paid* to renew your subscription and go live again.\n\n` +
+    `Contact support if you need assistance.`
+  )
 ```
-⏳ *Trial Expiring Soon*
-```
 
-### Message 16
+### Call 17
 
-```
-⏰ *Trial Expired*
+```ts
+sendWhatsAppMessage(
+    phone,
+    `🤖 *WA Directory Help*\n\n` +
+    `📊 Trial ends in ${daysRem > 0 ? `${daysRem} days` : 'soon'}\n\n` +
+    `*Commands:*\n` +
+    `• *paid* — Check subscription status\n` +
+    `• *pay* — Renew subscription\n` +
+    `• *help* — This menu\n\n` +
+    `Your listing: ${SITE_URL}/business/${context.businessSlug || context.businessName || 'your-listing'}`
+  )
 ```
 
-### Message 17
+### Call 18
 
+```ts
+sendWhatsAppMessage(
+    phone,
+    `📊 *Subscription Status*\n\n` +
+    `Type: FREE TRIAL\n` +
+    `Expires: ${context.trialExpiresAt?.slice(0, 10)}\n` +
+    `Days remaining: ${daysRem > 0 ? `${daysRem} days` : 'Expired'}\n\n` +
+    `When trial ends, renew with \`pay\` for your preferred plan.`
+  )
 ```
-🤖 *WA Directory Help*
-```
 
-### Message 18
+### Call 19
 
+```ts
+sendWhatsAppMessage(
+      phone,
+      '❌ *Invalid EcoCash Number*\n\n' +
+      'Please enter a valid Econet number (starts with 077, 078, or 073).\n\n' +
+      'Example: 0771234567 or 263771234567'
+    )
 ```
-📊 *Subscription Status*
-```
 
-### Message 19
+### Call 20
 
-```
-LISTING-${businessId}-${Date.now()}
+```ts
+sendWhatsAppMessage(
+      phone,
+      '❌ *EcoCash requires an Econet number*\n\n' +
+      'Please provide a number starting with 077, 078, or 073.\n\n' +
+      'Other networks (NetOne, Telecel) are not supported for EcoCash payments.'
+    )
 ```
 
-### Message 20
+### Call 21
 
+```ts
+sendWhatsAppMessage(phone, '❌ Session error: no package selected. Please start over.')
 ```
-LISTING-${businessId}-${Date.now()}
-```
 
-### Message 21
+### Call 22
 
-```
-LISTING-${businessId}-${Date.now()}
+```ts
+sendWhatsAppMessage(
+      phone,
+      '💚 *Listing is free right now* — there is no payment to make.\n\n' +
+        'Our team will continue with your listing. Type *help* if you need anything.'
+    )
 ```
 
-### Message 22
+### Call 23
 
+```ts
+sendWhatsAppMessage(phone, '❌ Session error: business ID missing. Please contact support.')
 ```
-LISTING-${businessId}-${Date.now()}
-```
 
-### Message 23
+### Call 24
 
+```ts
+sendWhatsAppMessage(phone, '❌ Failed to create payment record. Please try again.')
 ```
-LISTING-${businessId}-${Date.now()}
-```
 
-### Message 24
+### Call 25
 
-```
-LISTING-${subscriptionId}
+```ts
+sendWhatsAppMessage(phone, '❌ Failed to prepare the payment record. Please try again.')
 ```
 
-### Message 25
+### Call 26
 
+```ts
+sendWhatsAppMessage(
+      phone,
+      `❌ *Payment Initiation Failed*\n\n${result.error || 'Could not start EcoCash payment. Please try again.'}`
+    )
 ```
-LISTING-${subscriptionId}
-```
-
-### Message 26
 
-```
-❌ *Payment Initiation Failed*
+### Call 27
 
-${result.error || 'Could not start EcoCash payment. Please try again.'}
+```ts
+sendWhatsAppMessage(
+    phone,
+    `✅ *EcoCash Payment Initiated*\n\n` +
+    `A payment request for *$${amount.toFixed(2)}* has been sent to *${formatPhone(normalized)}*.\n\n` +
+    `Action Required:\n` +
+    `1. Check your phone for the EcoCash prompt\n` +
+    `2. Enter your EcoCash PIN to authorize\n` +
+    `3. You'll receive a confirmation SMS\n\n` +
+    `⏳ This will complete automatically. Do not send another number.\n\n` +
+    `*Reference:* ${paynowRef}`
+  )
 ```
 
-### Message 27
+### Call 28
 
+```ts
+sendWhatsAppMessage(
+      phone,
+      `⏳ *Payment Still Pending*\n\n` +
+      `Your EcoCash payment is being processed. This usually takes 1-2 minutes.\n\n` +
+      `Reference: ${context.paynowReference || 'N/A'}\n\n` +
+      `If you authorized the payment but it's not completing, type *retry* or wait a moment.`
+    )
 ```
-✅ *EcoCash Payment Initiated*
-```
 
-### Message 28
+### Call 29
 
-```
-⏳ *Payment Still Pending*
+```ts
+sendWhatsAppMessage(
+    phone,
+    `⏳ Your payment is still processing. Please wait for the EcoCash confirmation SMS.\n\n` +
+    `Type *status* to check, or *retry* to resend the payment prompt.`
+  )
 ```
 
-### Message 29
+### Call 30
 
+```ts
+sendWhatsAppMessage(
+      phone,
+      `🔄 *Resubmit Your Listing*\n\n` +
+      `Your previous listing was rejected: ${reason}\n\n` +
+      `To submit a new listing, send *register* and follow the prompts.`
+    )
 ```
-⏳ Your payment is still processing. Please wait for the EcoCash confirmation SMS.
-```
 
-### Message 30
+### Call 31
 
-```
-🔄 *Resubmit Your Listing*
+```ts
+sendWhatsAppMessage(
+    phone,
+    `❌ *Listing Rejected*\n\n` +
+    `Reason: ${reason}\n\n` +
+    `You can:\n` +
+    `• Type *resubmit* to start a new listing\n` +
+    `• Contact support if you believe this was an error`
+  )
 ```
 
-### Message 31
+### Call 32
 
+```ts
+sendWhatsAppMessage(phone, trialBody)
 ```
-❌ *Listing Rejected*
-```
 
-### Message 32
+### Call 33
 
+```ts
+sendWhatsAppMessage(phone, trialBody)
 ```
-ok
-```
 
-### Message 33
+### Call 34
 
-```
-❌ *Listing Not Approved*
+```ts
+sendWhatsAppMessage(business.phone, rejectionBody)
 ```
 

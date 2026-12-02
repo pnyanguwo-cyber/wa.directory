@@ -810,7 +810,7 @@ async function BusinessContent({ slug }: { slug: string }) {
             </div>
           )}
 
-          <div className="fixed bottom-0 left-0 right-0 p-3 sm:p-4 bg-white border-t border-gray-200 sm:hidden z-40 flex flex-col gap-2">
+          <div className="fixed bottom-0 left-0 right-0 p-3 sm:p-4 bg-white border-t border-gray-200 sm:hidden z-40 flex flex-col gap-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             {hasWhatsAppChannel(business) && (
               <WhatsAppButton phone={business.phone} businessId={business.id} />
             )}
