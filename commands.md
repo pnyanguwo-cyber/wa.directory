@@ -1,7 +1,9 @@
 # WA Directory — WhatsApp bot command reference
 
-Last updated: 2026-11-11 · Bot number +263716150206 · Web app wadirectory.co.zw
-Everything below works in plain WhatsApp text. Bold = a literal word.
+Last updated: 2026-12-01 · Bot number +263716150206 · Web app wadirectory.co.zw
+Everything below works in plain WhatsApp text. Bold = a literal word you type exactly.
+
+How to read this file: each table row is `command → what it does`. Commands are not case-sensitive for the first word in most cases, but type them as shown. Words in `<angle brackets>` are things you replace with your own value (e.g. `<name>`). Numbers like `2` refer to the position in a numbered list the bot just showed you.
 
 ## Customer commands (anyone)
 
@@ -135,4 +137,4 @@ The owner number comes from the `ADMIN_WHATSAPP` production env; extra admins li
 - **Approvals expire** — approving (bot or dashboard) grants 30 days by default; a typed day count (`verify <name> 90`) overrides. When the grant lapses, the existing cron hides the listing and pings the owner to renew.
 - **Registration fields** (living form, N/10): name, category, city, phone, area, description, prices (cheapest item → most expensive), website, catalog (`wa.me/c/…`), address. Photos/voice notes sent mid-registration are read into the form; a photo doubles as the queued logo.
 - **Categories are only applied when the match is certain**: the same name, a one-letter typo, or the same words minus filler ("plumbing services" → *Plumber*). Anything looser keeps the owner's own words and raises a category request — the listing shows the wording and says the team will confirm. Admin clears it with `requests` → `approve req <n>` (or `connect req <n> <existing category>` when it is the same thing as a category we already have) from WhatsApp, or on the web Admin panel. Locations (city/area) work the same way and are approved automatically when the business is verified.
-- **After go-live**, an owner can send a product photo and reply `name price` (e.g. `bread $2`) — the bot stocks it on the auto-website's shop shelf (`business_items`), no portal needed.
+- **After go-live**, an owner can stock the shop three ways: send a product photo and reply `name price` (e.g. `bread $2`); type `add bread $2` (or `product bread`) directly in WhatsApp with no photo; OR add name + price from the portal (photo optional). All land on the auto-website's shop shelf (`business_items`) and update the website/portfolio/channel.

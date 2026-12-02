@@ -77,11 +77,6 @@ export default function Footer() {
                   Pay for a Listing
                 </Link>
               </li>
-              <li>
-                <Link href="/admin-login" className="hover:text-whatsapp-600 transition-colors">
-                  Admin Login
-                </Link>
-              </li>
             </ul>
           </div>
 

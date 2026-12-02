@@ -131,6 +131,10 @@ export async function GET() {
     ai_usage_limits: aiUsageLimits,
     ai_model_config: aiModelConfig,
     ai_quota_alerts: aiQuotaAlerts,
+    // Payment + pricing controls (admin can toggle gateway and edit prices)
+    paymentSettings: await getJsonSetting('payment_settings', null),
+    // Bot message overrides (key -> text)
+    botMessages: await getJsonSetting('bot_messages', {}),
   })
 }
 
@@ -227,6 +231,16 @@ export async function POST(request: Request) {
 
     if (action === 'channel_clear') {
       await setBotSetting('channel_link', '')
+      return NextResponse.json({ ok: true })
+    }
+
+    if (action === 'payment_settings_set') {
+      await setBotSetting('payment_settings', JSON.stringify(body?.settings || {}))
+      return NextResponse.json({ ok: true })
+    }
+
+    if (action === 'bot_messages_set') {
+      await setBotSetting('bot_messages', JSON.stringify(body?.messages || {}))
       return NextResponse.json({ ok: true })
     }
 

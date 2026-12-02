@@ -634,9 +634,12 @@ async function sendPackageSelectionList(phone: string, context: any): Promise<bo
   // the first approval.
   await setConversationState(phone, 'APPROVED_AWAITING_PACKAGE', context)
 
+  // Prices come from admin settings when overridden (falls back to PLAN_CONFIG).
+  const { getPaymentSettings } = await import('@/lib/bot-pricing')
+  const ps = await getPaymentSettings()
   const rows = Object.entries(PLAN_CONFIG).map(([key, plan]) => ({
     id: `pkg_${key}`,
-    title: `${plan.label} — ${formatUsd(plan.price)}`,
+    title: `${plan.label} — ${formatUsd(ps.business[key as keyof typeof ps.business] ?? plan.price)}`,
     description: `${plan.days} days of verified listing`,
   }))
 

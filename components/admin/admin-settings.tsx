@@ -52,6 +52,18 @@ export default function AdminSettings() {
   const [countMode, setCountMode] = useState<'reset' | 'clear'>('reset')
   const [loading, setLoading] = useState(true)
   const [msg, setMsg] = useState('')
+  // Payment gateway + pricing controls
+  const [payEnabled, setPayEnabled] = useState(true)
+  const [payBusiness, setPayBusiness] = useState({ '1m': 2, '6m': 10, '12m': 20 })
+  const [payPersonal, setPayPersonal] = useState({ '1m': 1, '6m': 5, '12m': 10 })
+  const [payBidMin, setPayBidMin] = useState(0.10)
+  const [payBidTakeover, setPayBidTakeover] = useState(2)
+  const [payBidNationwide, setPayBidNationwide] = useState(0.10)
+  const [payMsg, setPayMsg] = useState('')
+  const [payBusy, setPayBusy] = useState(false)
+  // Bot message overrides (JSON editor)
+  const [botMessagesText, setBotMessagesText] = useState('{}')
+  const [botMsgMsg, setBotMsgMsg] = useState('')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -76,6 +88,24 @@ export default function AdminSettings() {
     })
     setLaunchAt(data?.launchAt || null)
     setCountAt(data?.countAt || null)
+    // Payment settings
+    const ps = data?.paymentSettings
+    if (ps && typeof ps === 'object') {
+      setPayEnabled(ps.enabled !== false)
+      if (ps.business) setPayBusiness({ '1m': ps.business['1m'] ?? 2, '6m': ps.business['6m'] ?? 10, '12m': ps.business['12m'] ?? 20 })
+      if (ps.personal) setPayPersonal({ '1m': ps.personal['1m'] ?? 1, '6m': ps.personal['6m'] ?? 5, '12m': ps.personal['12m'] ?? 10 })
+      if (ps.bidding) {
+        setPayBidMin(ps.bidding.minBid ?? 0.10)
+        setPayBidTakeover(ps.bidding.takeoverMultiplier ?? 2)
+        setPayBidNationwide(ps.bidding.nationwideTownFee ?? 0.10)
+      }
+    }
+    // Bot messages
+    try {
+      setBotMessagesText(JSON.stringify(data?.botMessages || {}, null, 2))
+    } catch {
+      setBotMessagesText('{}')
+    }
     setLoading(false)
   }, [])
 
@@ -259,6 +289,39 @@ export default function AdminSettings() {
         : 'Count reset cleared — totals include every business again.'
     )
     load()
+  }
+
+  async function savePaymentSettings() {
+    setPayBusy(true)
+    setPayMsg('')
+    const settings = {
+      enabled: payEnabled,
+      business: payBusiness,
+      personal: payPersonal,
+      bidding: { minBid: payBidMin, takeoverMultiplier: payBidTakeover, nationwideTownFee: payBidNationwide },
+    }
+    const { ok, data } = await adminFetch('/api/admin/bot-settings', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'payment_settings_set', settings }),
+    })
+    setPayBusy(false)
+    setPayMsg(ok ? 'Saved — payment settings updated.' : `Failed: ${data?.error || 'unknown'}`)
+  }
+
+  async function saveBotMessages() {
+    setBotMsgMsg('')
+    let parsed: Record<string, string>
+    try {
+      parsed = JSON.parse(botMessagesText || '{}')
+    } catch {
+      setBotMsgMsg('Invalid JSON — fix and try again.')
+      return
+    }
+    const { ok, data } = await adminFetch('/api/admin/bot-settings', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'bot_messages_set', messages: parsed }),
+    })
+    setBotMsgMsg(ok ? 'Saved — bot message overrides updated.' : `Failed: ${data?.error || 'unknown'}`)
   }
 
   const activeLink = chOverride || chEnv
@@ -698,6 +761,103 @@ export default function AdminSettings() {
       <div className="pt-2">
         <AdminPricing />
       </div>
+
+      {!loading && (
+        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold text-text-primary">💳 Payment gateway &amp; pricing</h3>
+              <p className="text-xs text-text-secondary mt-1">
+                Toggle whether the bot asks for payment, and set the prices shown to customers. Changes apply
+                to new payment prompts; existing pending payments keep their original amount.
+              </p>
+            </div>
+            <button
+              onClick={() => setPayEnabled(v => !v)}
+              aria-pressed={payEnabled}
+              className={`shrink-0 h-8 px-3 rounded-xl text-xs font-bold ${
+                payEnabled ? 'bg-whatsapp-500 text-white' : 'bg-gray-100 text-text-secondary'
+              }`}
+            >
+              {payEnabled ? 'ON' : 'OFF'}
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <p className="text-xs font-semibold text-text-secondary mb-1">Business plans (USD)</p>
+              {(['1m', '6m', '12m'] as const).map(k => (
+                <label key={k} className="flex items-center justify-between text-xs py-1">
+                  <span>{k}</span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={payBusiness[k]}
+                    onChange={e => setPayBusiness(b => ({ ...b, [k]: Number(e.target.value) || 0 }))}
+                    className="w-24 h-8 px-2 rounded-lg border border-gray-200 text-xs"
+                  />
+                </label>
+              ))}
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-text-secondary mb-1">Personal plans (USD)</p>
+              {(['1m', '6m', '12m'] as const).map(k => (
+                <label key={k} className="flex items-center justify-between text-xs py-1">
+                  <span>{k}</span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={payPersonal[k]}
+                    onChange={e => setPayPersonal(b => ({ ...b, [k]: Number(e.target.value) || 0 }))}
+                    className="w-24 h-8 px-2 rounded-lg border border-gray-200 text-xs"
+                  />
+                </label>
+              ))}
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <label className="text-xs">
+              <span className="font-semibold text-text-secondary">Bid minimum (USD)</span>
+              <input type="number" step="0.01" value={payBidMin} onChange={e => setPayBidMin(Number(e.target.value) || 0)} className="mt-1 w-full h-8 px-2 rounded-lg border border-gray-200 text-xs" />
+            </label>
+            <label className="text-xs">
+              <span className="font-semibold text-text-secondary">Takeover multiplier</span>
+              <input type="number" step="0.1" value={payBidTakeover} onChange={e => setPayBidTakeover(Number(e.target.value) || 1)} className="mt-1 w-full h-8 px-2 rounded-lg border border-gray-200 text-xs" />
+            </label>
+            <label className="text-xs">
+              <span className="font-semibold text-text-secondary">Nationwide town fee (USD)</span>
+              <input type="number" step="0.01" value={payBidNationwide} onChange={e => setPayBidNationwide(Number(e.target.value) || 0)} className="mt-1 w-full h-8 px-2 rounded-lg border border-gray-200 text-xs" />
+            </label>
+          </div>
+          <div className="flex items-center gap-2">
+            <button onClick={savePaymentSettings} disabled={payBusy} className="btn-secondary h-9 px-4 text-xs font-semibold disabled:opacity-50">
+              {payBusy ? 'Saving…' : 'Save payment settings'}
+            </button>
+            {payMsg && <span className="text-xs font-semibold text-whatsapp-700">{payMsg}</span>}
+          </div>
+        </div>
+      )}
+
+      {!loading && (
+        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3">
+          <div>
+            <h3 className="text-sm font-bold text-text-primary">💬 Bot message overrides</h3>
+            <p className="text-xs text-text-secondary mt-1">
+              Override any bot message without touching code. Keys are message identifiers; values replace the
+              default wording. Use the catalog (CHATBOT_MESSAGES.md) to find the keys. Stored as JSON.
+            </p>
+          </div>
+          <textarea
+            value={botMessagesText}
+            onChange={e => setBotMessagesText(e.target.value)}
+            rows={12}
+            className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-mono outline-none focus:border-whatsapp-400"
+          />
+          <div className="flex items-center gap-2">
+            <button onClick={saveBotMessages} className="btn-secondary h-9 px-4 text-xs font-semibold">Save overrides</button>
+            {botMsgMsg && <span className="text-xs font-semibold text-whatsapp-700">{botMsgMsg}</span>}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

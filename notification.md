@@ -38,10 +38,13 @@ Hi {{1}}, you have a new order:
 
 {{2}}
 
-Reply to this message to confirm the order.
+Reply to confirm, or send a question/photo and I'll pass it to the buyer.
 ```
 
-- **Buttons:** add one Quick Reply button with text `I can supply`
+- **Buttons:** add three Quick Reply buttons:
+  1. `I can supply`
+  2. `I can't supply`
+  3. `Request contact` (shortened from "Request buyer contact" to fit WhatsApp's 20-character button limit)
 
 Submit and wait for approval (a few hours to one day). You get an email when approved.
 
@@ -57,6 +60,12 @@ Note: the buyer's phone number is NOT included. The buyer's number is only share
 - Sample for `{{2}}` (items): `2x Zzcart Sourdough Round, 1x Zzcart Cement Sacks`
 
 ---
+
+## What if the supplier has a question or wants to send a picture?
+
+The supplier just replies to the notification message with text or a photo. The bot acts as a middleman and forwards it to the buyer (and back). Neither side ever sees the other's phone number. No extra button is needed — normal WhatsApp replies work.
+
+Note: WhatsApp only allows 3 quick reply buttons per template, so the three buttons stay as: `I can supply`, `I can't supply`, `Request contact`.
 
 ## Where does the supplier's phone number come from?
 
