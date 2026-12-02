@@ -918,3 +918,20 @@ html.admin-dark .bg-slate-800, html.dark .bg-slate-800 { background-color: #121a
 html.admin-dark .bg-white\/75, html.dark .bg-white\/75 { background-color: rgba(18, 26, 33, 0.92) !important; }
 html.admin-dark .bg-white\/95, html.dark .bg-white\/95 { background-color: rgba(18, 26, 33, 0.96) !important; }
 html.admin-dark .bg-white\/40, html.dark .bg-white\/40 { background-color: rgba(18, 26, 33, 0.75) !important; }
+
+/* Responsive-prefixed light surfaces (portal shell sidebar uses lg:bg-white/95).
+   Tailwind emits these with the breakpoint prefix in the class name, so the
+   unprefixed dark overrides above never matched them. */
+html.admin-dark .sm\:bg-white, html.admin-dark .md\:bg-white, html.admin-dark .lg\:bg-white, html.admin-dark .xl\:bg-white,
+html.admin-dark .sm\:bg-white\/75, html.admin-dark .md\:bg-white\/75, html.admin-dark .lg\:bg-white\/75, html.admin-dark .xl\:bg-white\/75,
+html.admin-dark .sm\:bg-white\/80, html.admin-dark .md\:bg-white\/80, html.admin-dark .lg\:bg-white\/80, html.admin-dark .xl\:bg-white\/80,
+html.admin-dark .sm\:bg-white\/90, html.admin-dark .md\:bg-white\/90, html.admin-dark .lg\:bg-white\/90, html.admin-dark .xl\:bg-white\/90,
+html.admin-dark .sm\:bg-white\/95, html.admin-dark .md\:bg-white\/95, html.admin-dark .lg\:bg-white\/95, html.admin-dark .xl\:bg-white\/95
+{ background-color: #121a21 !important; }
+html.admin-dark .sm\:border-white\/80, html.admin-dark .md\:border-white\/80, html.admin-dark .lg\:border-white\/80, html.admin-dark .xl\:border-white\/80
+{ border-color: #1e2b34 !important; }
+
+/* Variant-prefixed white surfaces in the chat workspace */
+html.admin-dark .supports-\[backdrop-filter\]\:bg-white\/80,
+html.admin-dark .hover\:bg-white\/80:hover,
+html.admin-dark .focus\:bg-white:focus { background-color: #121a21 !important; }

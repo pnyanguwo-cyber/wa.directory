@@ -354,7 +354,14 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
     const id = setInterval(() => {
       router.refresh()
     }, 120000)
-    return () => clearInterval(id)
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') router.refresh()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      clearInterval(id)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
   }, [router])
   const [mounted, setMounted] = useState(false)
 
