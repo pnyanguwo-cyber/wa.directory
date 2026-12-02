@@ -151,7 +151,7 @@ export async function POST(request: Request) {
           ownerMessage,
           actorPhone: attribution.phone,
           actorName: attribution.name,
-          via: operator?.superAdmin ? 'admin' : 'agent',
+          via: operator?.agent ? 'agent' : 'admin',
         })
         forwardedTo = result.forwardedTo
       } else {

@@ -20,6 +20,8 @@ export interface AdminOperator {
   phone: string
   name: string
   superAdmin: boolean
+  /** Explicitly appointed by the super admin — never auto-assigned. */
+  agent: boolean
 }
 
 /**
@@ -60,11 +62,21 @@ export async function adminOperators(): Promise<AdminOperator[]> {
   const superAdmin = digitsOnly(
     process.env.SUPER_ADMIN_WHATSAPP || (await getBotSetting('super_admin')) || SUPER_ADMIN
   )
+  let agents: string[] = []
+  try {
+    const parsed = JSON.parse((await getBotSetting('agent_allowlist')) || '[]')
+    if (Array.isArray(parsed)) agents = parsed.map(x => digitsOnly(String(x))).filter(Boolean)
+  } catch {
+    agents = []
+  }
   const phones = [...new Set([superAdmin, root, ...extras].filter(Boolean))]
   return phones.map(phone => ({
     phone,
     name: names[phone] || (phone === superAdmin ? 'Super admin' : ''),
     superAdmin: phone === superAdmin,
+    // Agent status is only ever set by an explicit allowlist entry — never
+    // inferred from "not the super admin".
+    agent: agents.includes(phone),
   }))
 }
 

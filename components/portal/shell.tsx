@@ -289,7 +289,7 @@ export default function PortalShell({
   )
 
   return (
-    <div className="min-h-screen bg-[#f6f8f7] lg:h-screen lg:overflow-hidden">
+    <div className="min-h-screen overflow-x-hidden bg-[#f6f8f7] lg:h-screen lg:overflow-hidden">
       <div className={`mx-auto flex w-full flex-col lg:h-full lg:min-h-0 ${fullBleed ? 'max-w-[1800px]' : 'max-w-[1680px]'} px-2.5 sm:px-4 py-2.5 sm:py-4`}>
         {/* Mobile bar */}
         <div className="mb-2.5 flex items-center gap-2.5 rounded-2xl border border-white/80 bg-white/90 px-3 py-2 shadow-card lg:hidden">

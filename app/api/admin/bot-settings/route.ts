@@ -53,6 +53,19 @@ async function readAllowlist(): Promise<string[]> {
   return []
 }
 
+async function readAgentAllowlist(): Promise<string[]> {
+  const raw = await getBotSetting('agent_allowlist')
+  try {
+    const parsed = JSON.parse(raw || '[]')
+    if (Array.isArray(parsed)) {
+      return [...new Set(parsed.map((x: unknown) => digitsOnly(String(x))).filter(Boolean))] as string[]
+    }
+  } catch {
+    // fallthrough
+  }
+  return []
+}
+
 async function getJsonSetting<T>(key: string, defaultValue: T): Promise<T> {
   const raw = await getBotSetting(key)
   if (!raw) return defaultValue
@@ -98,6 +111,7 @@ export async function GET() {
     botNumber: digitsOnly(process.env.WHATSAPP_BOT_NUMBER || ''),
     root: root ? `+${root}` : '',
     allowlist: await readAllowlist(),
+    agents: await readAgentAllowlist(),
     channelLink: { override, env: envLink },
     // Portal switch for the bot's "can you make me a website" reply, so this
     // no longer needs a code change. Missing keys mean on + built-in wording.
@@ -163,6 +177,18 @@ export async function POST(request: Request) {
       }
       await setBotSetting('admin_allowlist', JSON.stringify(next))
       return NextResponse.json({ ok: true, allowlist: next })
+    }
+
+    if (action === 'agent_add' || action === 'agent_del') {
+      const num = digitsOnly(String(body?.number || ''))
+      if (!num || num.length < 10) return NextResponse.json({ error: 'use a full phone number, e.g. 2637…' }, { status: 400 })
+      const current = await readAgentAllowlist()
+      const next =
+        action === 'agent_add'
+          ? [...new Set([...current, num])]
+          : current.filter(n => n !== num)
+      await setBotSetting('agent_allowlist', JSON.stringify(next))
+      return NextResponse.json({ ok: true, agents: next })
     }
 
     if (action === 'website_reply_set') {

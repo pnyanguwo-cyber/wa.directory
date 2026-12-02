@@ -1045,7 +1045,7 @@ export default function ChatWorkspace({
             </div>
           ) : (
             <>
-              <header className="flex items-center gap-2 border-b border-gray-200/70 bg-white/95 px-3 py-2.5 backdrop-blur-sm supports-[backdrop-filter]:bg-white/80">
+              <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-gray-200/70 bg-white/95 px-3 py-2.5 backdrop-blur-sm supports-[backdrop-filter]:bg-white/80">
                 <button
                   type="button"
                   onClick={() => {

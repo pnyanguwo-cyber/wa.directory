@@ -44,7 +44,8 @@ type RequiredField = (typeof REQUIRED_FIELDS)[number]
 const FIELD_LABELS: Record<string, string> = {
   business_name: 'Business name',
   category: 'Category',
-  phone: 'WhatsApp / phone number',
+  phone: 'WhatsApp number',
+  voice_phone: 'Calls number',
   city: 'City or town',
   description: 'What your business offers',
 }
@@ -268,10 +269,11 @@ export async function handleRegistrationMessage(phone: string, text: string, con
         const fieldValue = parts.slice(1).join(':').trim()
         const fields = context.fields || {}
 
-        let key: RequiredField | 'phone' | 'website' | 'address' | 'area' | '' = ''
+        let key: RequiredField | 'phone' | 'voice_phone' | 'website' | 'address' | 'area' | '' = ''
         if (fieldName.includes('name')) key = 'business_name'
         else if (fieldName.includes('category')) key = 'category'
         else if (fieldName.includes('city')) key = 'city'
+        else if (fieldName.includes('call')) key = 'voice_phone'
         else if (fieldName.includes('phone') || fieldName.includes('whatsapp')) key = 'phone'
         else if (fieldName.includes('description') || fieldName.includes('offer')) key = 'description'
         else if (fieldName.includes('website')) key = 'website'
@@ -311,6 +313,7 @@ export async function handleRegistrationMessage(phone: string, text: string, con
         if (fieldName.includes('name')) key = 'name'
         else if (fieldName.includes('category')) key = 'categories'
         else if (fieldName.includes('city')) key = 'city'
+        else if (fieldName.includes('call')) key = 'voicePhone'
         else if (fieldName.includes('phone')) key = 'phone'
         else if (fieldName.includes('description') || fieldName.includes('bio')) key = 'description'
         else if (fieldName.includes('website')) key = 'website'
@@ -420,21 +423,20 @@ export async function handleRegistrationImage(phone: string, imageBytes: Uint8Ar
       return
     }
 
-    await setConversationState(phone, 'REGISTRATION_REVIEW_EXTRACTED', {
-      step: 'review_extracted',
+    await setConversationState(phone, 'REGISTRATION_COLLECTING_FIELDS', {
+      step: 'collecting_fields',
       approvedPlan,
       trialRequested,
       draft,
       fields,
       missing: [],
+      voicePhoneAsked: true,
     })
     logOnboarding('registration_image_extracted', { phone: maskPhone(phone), missing: 0 })
 
-    msg += `\n\nAll required information found. Please review it above and confirm.`
-    await sendInteractiveButtons(phone, msg, [
-      { id: REGISTRATION_BUTTONS.proceed, title: '✅ Looks good' },
-      { id: REGISTRATION_BUTTONS.edit, title: '✏️ Edit details' },
-    ])
+    msg += `\n\nAll required information found.`
+    msg += `\n\n📞 *Calls number*\n\nThe WhatsApp number you used to register (${phone}) is your WhatsApp number.\n\nWhich number can your customers *call* you on? Reply with a number, or type *skip* if it's the same.`
+    await sendWhatsAppMessage(phone, msg)
   } catch (err) {
     console.error('[bot-registration] Image analysis error:', err)
     await setConversationState(phone, 'REGISTRATION_AWAITING_IMAGE', {
@@ -460,7 +462,9 @@ function getPromptForField(field: string): string {
     case 'category':
       return `Which category best describes your business? (e.g. Food & Restaurant, Hardware, Clothing & Fashion)`
     case 'phone':
-      return `Which phone number should customers use on WhatsApp?`
+      return `Which WhatsApp number should customers use? (leave blank to keep the number you are chatting from)`
+    case 'voice_phone':
+      return `📞 Which number can your customers *call* you on? Reply with a number, or *skip* if it's the same as your WhatsApp number.`
     case 'city':
       return `📍 Which city or town is your business in?`
     case 'description':
@@ -472,6 +476,23 @@ function getPromptForField(field: string): string {
 
 async function handleFieldCollection(phone: string, text: string, context: any) {
   const fields = context.fields || {}
+  // If we just asked for the calls number, capture the answer now.
+  if (context.voicePhoneAsked && !context.voicePhoneDone) {
+    const ans = text.trim().toLowerCase()
+    if (ans && ans !== 'skip' && ans !== 'same' && ans !== 'none') {
+      setFieldValue(fields, 'voice_phone', text.trim())
+    }
+    await setConversationState(phone, 'REGISTRATION_FINAL_REVIEW', {
+      ...context,
+      fields,
+      missing: context.missing || [],
+      currentMissingIndex: (context.missing || []).length,
+      step: 'final_review',
+      voicePhoneDone: true,
+    })
+    await showFinalReview(phone, { ...context, fields })
+    return
+  }
   let missing: string[] = [...(context.missing || [])]
   const index = context.currentMissingIndex || 0
 
@@ -517,13 +538,31 @@ async function handleFieldCollection(phone: string, text: string, context: any) 
     return
   }
 
-  // All required fields collected — move to final review.
+  // All required fields collected — ask for the calls number once before review.
+  if (!context.voicePhoneAsked) {
+    await setConversationState(phone, 'REGISTRATION_COLLECTING_FIELDS', {
+      ...context,
+      fields,
+      missing,
+      currentMissingIndex: missing.length,
+      voicePhoneAsked: true,
+    })
+    await sendWhatsAppMessage(
+      phone,
+      `📞 *Calls number*\n\n` +
+        `The WhatsApp number you used to register (${phone}) is your WhatsApp number.\n\n` +
+        `Which number can your customers *call* you on? Reply with a number, or type *skip* if it's the same.`
+    )
+    return
+  }
+
   await setConversationState(phone, 'REGISTRATION_FINAL_REVIEW', {
     ...context,
     fields,
     missing,
     currentMissingIndex: missing.length,
     step: 'final_review',
+    voicePhoneDone: true,
   })
   await showFinalReview(phone, { ...context, fields })
 }
@@ -535,6 +574,7 @@ async function showFinalReview(phone: string, context: any) {
   const category = f.category?.value || 'Other'
   const city = f.city?.value || 'Harare'
   const phoneVal = f.phone?.value || phone
+  const voicePhoneVal = f.voice_phone?.value || ''
   const area = f.area?.value || ''
   const description = f.description?.value || ''
   const website = f.website?.value || ''
@@ -545,6 +585,7 @@ async function showFinalReview(phone: string, context: any) {
     categories: [category],
     city,
     phone: phoneVal,
+    voicePhone: voicePhoneVal,
     area,
     description,
     website,
@@ -566,6 +607,7 @@ async function showFinalReview(phone: string, context: any) {
       `✓ Category: ${category}\n` +
       `✓ City: ${city}\n` +
       `✓ Phone: ${phoneVal}\n` +
+      `${voicePhoneVal ? `✓ Calls: ${voicePhoneVal}\n` : ''}` +
       `${area ? `✓ Area: ${area}\n` : ''}` +
       `${description ? `✓ Description: ${description}\n` : ''}` +
       `${website ? `✓ Website: ${website}\n` : ''}` +
@@ -628,6 +670,7 @@ async function submitRegistration(phone: string, context: any) {
     categories: listingData.categories || ['Other'],
     city: listingData.city || 'Harare',
     phone: listingData.phone || phone,
+    voicePhone: listingData.voicePhone || listingData.voice_phone || '',
     areas: listingData.area ? [listingData.area] : [],
     description: listingData.description || '',
     website: listingData.website || '',

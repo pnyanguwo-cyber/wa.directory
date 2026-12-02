@@ -25,7 +25,9 @@ export default function AdminSettings() {
   const [botNumber, setBotNumber] = useState('')
   const [root, setRoot] = useState('')
   const [allowlist, setAllowlist] = useState<string[]>([])
+  const [agents, setAgents] = useState<string[]>([])
   const [newAdmin, setNewAdmin] = useState('')
+  const [newAgent, setNewAgent] = useState('')
   const [adminMsg, setAdminMsg] = useState('')
   const [chOverride, setChOverride] = useState('')
   const [chEnv, setChEnv] = useState('')
@@ -60,6 +62,7 @@ export default function AdminSettings() {
     setBotNumber(String(data?.botNumber || ''))
     setRoot(data?.root || '')
     setAllowlist(Array.isArray(data?.allowlist) ? data.allowlist : [])
+    setAgents(Array.isArray(data?.agents) ? data.agents : [])
     setChOverride(data?.channelLink?.override || '')
     setChEnv(data?.channelLink?.env || '')
     setActivityPublic(data?.activityFeedPublic === true)
@@ -103,6 +106,16 @@ export default function AdminSettings() {
     if (action === 'admin_add') setNewAdmin('')
     if (action === 'admin_add') setAdminMsg('Added — they can now run bot commands.')
     if (action === 'admin_del') setAdminMsg('Removed.')
+    load()
+  }
+
+  async function agentAction(action: 'agent_add' | 'agent_del', number?: string) {
+    const { ok, data } = await adminFetch('/api/admin/bot-settings', {
+      method: 'POST',
+      body: JSON.stringify({ action, number: number || newAgent }),
+    })
+    if (!ok) return
+    if (action === 'agent_add') setNewAgent('')
     load()
   }
 
@@ -471,6 +484,30 @@ export default function AdminSettings() {
             </button>
           </div>
           {adminMsg && <p className="text-xs font-semibold text-whatsapp-700">{adminMsg}</p>}
+        </div>
+      )}
+
+      {!loading && (
+        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3">
+          <div>
+            <h3 className="text-sm font-bold text-text-primary">🤝 Appointed agents</h3>
+            <p className="text-xs text-text-secondary mt-1">
+              Only numbers you add here are tagged as agents. Everyone else on the admin list is treated as an admin.
+            </p>
+          </div>
+          <ul className="space-y-1.5">
+            {agents.map(n => (
+              <li key={n} className="flex items-center justify-between text-sm">
+                <span className="font-medium text-text-primary">+{n}</span>
+                <button onClick={() => agentAction('agent_del', n)} className="text-xs font-semibold text-text-secondary hover:text-red-600">Remove</button>
+              </li>
+            ))}
+            {agents.length === 0 && <li className="text-xs text-text-secondary">No agents appointed yet.</li>}
+          </ul>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input value={newAgent} onChange={e => setNewAgent(e.target.value)} placeholder="2637… (full number)" inputMode="numeric" className="flex-1 h-10 px-3 rounded-xl border border-gray-200 bg-white text-sm outline-none focus:border-whatsapp-400" />
+            <button onClick={() => agentAction('agent_add')} disabled={!newAgent.trim()} className="h-10 px-4 rounded-xl bg-whatsapp-500 text-white text-xs font-bold disabled:opacity-50">Appoint agent</button>
+          </div>
         </div>
       )}
 

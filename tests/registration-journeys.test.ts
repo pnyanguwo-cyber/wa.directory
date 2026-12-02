@@ -126,6 +126,11 @@ describe('Journey A — trial registration is image-first, then manual', () => {
       if (current?.state === 'REGISTRATION_FINAL_REVIEW') break
     }
 
+    // Answer the calls-number step introduced for WhatsApp registration.
+    if ((await state())?.state !== 'REGISTRATION_FINAL_REVIEW') {
+      await answer('skip')
+    }
+
     await answer('publish')
 
     expect(h.createListing).toHaveBeenCalledTimes(1)
@@ -154,11 +159,10 @@ describe('Journey B — paid registration uses the same image-first step and $2'
     await chooseRegistrationPlan(PHONE, 'reg_plan_paid')
     await handleRegistrationImage(PHONE, new Uint8Array([1, 2, 3]), '')
 
-    expect((await state())?.state).toBe('REGISTRATION_REVIEW_EXTRACTED')
-    expect(h.buttons[h.buttons.length - 1].body).toContain('Acme Bakery')
-    expect(h.buttons[h.buttons.length - 1].buttons.map(b => b.id)).toEqual(['reg_proceed', 'reg_edit'])
+    expect((await state())?.state).toBe('REGISTRATION_COLLECTING_FIELDS')
+    expect(h.messages[h.messages.length - 1].text).toMatch(/calls number/i)
 
-    await answer('reg_proceed')
+    await answer('skip')
     await answer('publish')
 
     expect(h.requestTrial).not.toHaveBeenCalled()
