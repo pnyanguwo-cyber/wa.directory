@@ -7,6 +7,7 @@ import { sweepStaleOrders } from '@/lib/orders'
 import { releaseDueCasts } from '@/lib/casts'
 import { pruneActivity } from '@/lib/activity-log'
 import { adminOperators } from '@/lib/admin-actor'
+import { getBotSetting } from '@/lib/bot-settings'
 import { SITE_URL } from '@/lib/site-url'
 import { formatPhone } from '@/lib/chat'
 
@@ -34,18 +35,35 @@ async function tracePush(supabase: ReturnType<typeof getSupabase>, id: number, t
 }
 
 const WINDOW_WARN_PREFIX = 'wa_window_warn:'
+const DEFAULT_WINDOW_WARN_LEAD = 3
+
+async function windowWarnConfig(): Promise<{ enabled: boolean; leadHours: number }> {
+  const [enabledRaw, leadRaw] = await Promise.all([
+    getBotSetting('wa_window_warn_enabled'),
+    getBotSetting('wa_window_warn_lead_hours'),
+  ])
+  const lead = Math.round(Number(leadRaw))
+  return {
+    enabled: (enabledRaw || 'on').trim() !== 'off',
+    leadHours:
+      Number.isFinite(lead) && lead >= 1 && lead <= 12 ? lead : DEFAULT_WINDOW_WARN_LEAD,
+  }
+}
 
 /**
- * Nudge admins ~3h before the 24h WhatsApp reply window closes. The marker
- * stores the customer message's timestamp, which both de-duplicates the hourly
- * runs and re-arms on the next inbound.
+ * Nudge admins before the 24h WhatsApp reply window closes. The lead time is
+ * configurable in Admin → Settings. The marker stores the customer message's
+ * timestamp, which both de-duplicates the hourly runs and re-arms on the next
+ * inbound.
  */
 async function warnClosingReplyWindows(
   supabase: ReturnType<typeof getSupabase>
 ): Promise<number> {
+  const { enabled, leadHours } = await windowWarnConfig()
+  if (!enabled) return 0
   const now = Date.now()
   const inboundStart = new Date(now - 24 * 3600_000).toISOString()
-  const inboundEnd = new Date(now - 21 * 3600_000).toISOString()
+  const inboundEnd = new Date(now - (24 - leadHours) * 3600_000).toISOString()
   const operations = await adminOperators()
   const admins = [...new Set(operations.map(o => o.phone).filter(Boolean))]
   if (!admins.length) return 0

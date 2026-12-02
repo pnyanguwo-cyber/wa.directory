@@ -123,6 +123,14 @@ export async function GET() {
     // Off by default: the floating live-activity feed is an admin tool unless
     // this switch publishes it to every visitor.
     activityFeedPublic: ((await getBotSetting('activity_feed_public')) || 'off').trim() === 'on',
+    // Admin WhatsApp warning before a customer's 24h reply window closes.
+    replyWindowAlert: {
+      enabled: ((await getBotSetting('wa_window_warn_enabled')) || 'on').trim() !== 'off',
+      leadHours: Math.min(
+        12,
+        Math.max(1, Math.round(Number(await getBotSetting('wa_window_warn_lead_hours')) || 3))
+      ),
+    },
     // Who receives what after a registration (owner confirmation, admin
     // forwarding copies, agent receipt).
     registrationRouting: await getRegistrationRouting(),
@@ -234,6 +242,17 @@ export async function POST(request: Request) {
     if (action === 'channel_clear') {
       await setBotSetting('channel_link', '')
       return NextResponse.json({ ok: true })
+    }
+
+    if (action === 'reply_window_set') {
+      const enabled = body?.enabled !== false
+      const raw = Math.round(Number(body?.leadHours))
+      if (!Number.isFinite(raw) || raw < 1 || raw > 12) {
+        return NextResponse.json({ error: 'lead time must be between 1 and 12 hours' }, { status: 400 })
+      }
+      await setBotSetting('wa_window_warn_enabled', enabled ? 'on' : 'off')
+      await setBotSetting('wa_window_warn_lead_hours', String(raw))
+      return NextResponse.json({ ok: true, enabled, leadHours: raw })
     }
 
     if (action === 'payment_settings_set') {

@@ -35,6 +35,9 @@ export default function AdminSettings() {
   const [chMsg, setChMsg] = useState('')
   const [activityPublic, setActivityPublic] = useState(false)
   const [activityMsg, setActivityMsg] = useState('')
+  const [windowAlertEnabled, setWindowAlertEnabled] = useState(true)
+  const [windowAlertLead, setWindowAlertLead] = useState(3)
+  const [windowAlertMsg, setWindowAlertMsg] = useState('')
   const [websiteEnabled, setWebsiteEnabled] = useState(true)
   const [websitePitch, setWebsitePitch] = useState('')
   const [websiteMsg, setWebsiteMsg] = useState('')
@@ -78,6 +81,8 @@ export default function AdminSettings() {
     setChOverride(data?.channelLink?.override || '')
     setChEnv(data?.channelLink?.env || '')
     setActivityPublic(data?.activityFeedPublic === true)
+    setWindowAlertEnabled(data?.replyWindowAlert?.enabled !== false)
+    setWindowAlertLead(Number(data?.replyWindowAlert?.leadHours) || 3)
     setWebsiteEnabled(data?.websiteReply?.enabled !== false)
     setWebsitePitch(data?.websiteReply?.pitch || '')
     setRouting({
@@ -180,6 +185,29 @@ export default function AdminSettings() {
         ? 'Saved — the live activity feed now shows to every visitor.'
         : 'Saved — the live activity feed is admin-only again.'
     )
+  }
+
+  async function saveReplyWindowAlert(nextEnabled: boolean) {
+    setWindowAlertMsg('')
+    const { ok, data } = await adminFetch('/api/admin/bot-settings', {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'reply_window_set',
+        enabled: nextEnabled,
+        leadHours: windowAlertLead,
+      }),
+    })
+    if (!ok) {
+      setWindowAlertMsg(`Failed: ${data?.error || 'unknown'}`)
+      return
+    }
+    setWindowAlertEnabled(nextEnabled)
+    setWindowAlertMsg(
+      nextEnabled
+        ? `Saved — admins are warned ${windowAlertLead}h before the 24h window closes.`
+        : 'Saved — reply-window warnings are OFF.'
+    )
+    load()
   }
 
   async function saveWebsiteReply(nextEnabled: boolean) {
@@ -463,6 +491,51 @@ export default function AdminSettings() {
             </div>
           )}
           {countMsg && <p className="text-xs font-semibold text-whatsapp-700">{countMsg}</p>}
+        </div>
+      )}
+
+      {!loading && (
+        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold text-text-primary">⏰ Reply-window alerts</h3>
+              <p className="text-xs text-text-secondary mt-1">
+                WhatsApp only allows a free reply within 24 hours of the customer's last message. Every admin
+                number gets one warning before that window closes. Choose how many hours ahead it goes out, or
+                turn the warnings off entirely.
+              </p>
+            </div>
+            <button
+              onClick={() => setWindowAlertEnabled(v => !v)}
+              aria-pressed={windowAlertEnabled}
+              className={`shrink-0 h-8 px-3 rounded-xl text-xs font-bold ${
+                windowAlertEnabled ? 'bg-whatsapp-500 text-white' : 'bg-gray-100 text-text-secondary'
+              }`}
+            >
+              {windowAlertEnabled ? 'ON' : 'OFF'}
+            </button>
+          </div>
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="text-xs">
+              <span className="font-semibold text-text-secondary">Warn this many hours before it closes</span>
+              <input
+                type="number"
+                min={1}
+                max={12}
+                step={1}
+                value={windowAlertLead}
+                onChange={e => setWindowAlertLead(Math.min(12, Math.max(1, Math.round(Number(e.target.value) || 1))))}
+                className="mt-1 block w-24 h-9 px-2 rounded-lg border border-gray-200 text-xs"
+              />
+            </label>
+            <button
+              onClick={() => saveReplyWindowAlert(windowAlertEnabled)}
+              className="btn-secondary h-9 px-4 text-xs font-semibold"
+            >
+              Save alert settings
+            </button>
+            {windowAlertMsg && <span className="text-xs font-semibold text-whatsapp-700">{windowAlertMsg}</span>}
+          </div>
         </div>
       )}
 

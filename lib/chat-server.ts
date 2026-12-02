@@ -495,6 +495,68 @@ export async function sendAdminReply(
   return { ok: true }
 }
 
+type DeliveryReceipt = {
+  body: string
+  created_at: string
+  delivery_status?: string | null
+}
+
+const DELIVERY_STATES = new Set(['sent', 'delivered', 'read', 'failed'])
+
+/**
+ * The portal transcript is a snapshot in chat_logs, so receipts that Meta
+ * sends later only exist on bot_messages. Read them for this customer and
+ * attach them to the snapshot copy; only messages already in the log are
+ * touched, so nothing from another business can leak into the portal.
+ */
+async function loadDeliveryReceipts(
+  supabase: ReturnType<typeof getSupabase>,
+  phone: string
+): Promise<DeliveryReceipt[]> {
+  const build = (columns: string) =>
+    supabase
+      .from('bot_messages')
+      .select(columns)
+      .in('phone', phoneVariants(phoneDigits(phone)))
+      .eq('dir', 'out')
+      .order('created_at', { ascending: false })
+      .limit(500)
+  const full = await build('body, created_at, delivery_status')
+  if (!full.error) return (full.data || []) as unknown as DeliveryReceipt[]
+  // Migration 048 not applied yet: no receipts to show.
+  return []
+}
+
+function withDelivery(messages: ChatMessage[], receipts: DeliveryReceipt[]): ChatMessage[] {
+  const usable = receipts.filter(row => row.delivery_status && DELIVERY_STATES.has(row.delivery_status))
+  if (!usable.length) return messages
+  const collapse = (value: string) => String(value || '').replace(/\s+/g, ' ').trim()
+  const used = new Set<number>()
+  for (const message of messages) {
+    if (message.direction !== 'out' || message.delivery || !message.at) continue
+    const text = collapse(message.text)
+    if (!text) continue
+    const at = Date.parse(message.at)
+    let best = -1
+    let bestGap = 10 * 60_000
+    usable.forEach((row, index) => {
+      if (used.has(index)) return
+      const rowText = collapse(row.body)
+      if (!rowText || (rowText !== text && !rowText.startsWith(text) && !text.startsWith(rowText))) return
+      const gap = Math.abs(Date.parse(row.created_at) - at)
+      if (gap <= bestGap) {
+        best = index
+        bestGap = gap
+      }
+    })
+    if (best >= 0) {
+      used.add(best)
+      message.delivery = usable[best].delivery_status as ChatMessage['delivery']
+    }
+  }
+  return messages
+}
+
 async function fetchBusinessIdsSafe(ids: string[]): Promise<Map<string, Record<string, unknown>>> {
   if (!ids.length) return new Map()
   try {
@@ -561,7 +623,7 @@ export async function getBusinessChat(
 ): Promise<ChatDetail | null> {
   if (!phone) return null
   const supabase = getSupabase()
-  const [{ data: log }, flags] = await Promise.all([
+  const [{ data: log }, flags, receipts] = await Promise.all([
     supabase
       .from('chat_logs')
       .select('id, customer_phone, messages, found_via, created_at, updated_at')
@@ -569,10 +631,11 @@ export async function getBusinessChat(
       .eq('customer_phone', phone)
       .maybeSingle(),
     loadFlags(`biz:${businessId}`),
+    loadDeliveryReceipts(supabase, phone),
   ])
   if (!log) return null
 
-  const messages = normalizeMessages(log.messages, phone)
+  const messages = withDelivery(normalizeMessages(log.messages, phone), receipts)
   const flag = flags.get(phoneDigits(phone))
   const last = messages[messages.length - 1]
   const inbound = messages.filter(message => message.direction === 'in').length
