@@ -16,10 +16,14 @@ import {
   Download,
   Copy,
   ExternalLink,
+  Globe,
+  Images,
   Info,
+  Loader2,
   MapPin,
   MessageCircle,
   MoreHorizontal,
+  PencilLine,
   Phone,
   Search,
   Send,
@@ -135,6 +139,34 @@ interface ConfirmState {
   run: () => Promise<void>
 }
 
+/** The listing behind a chat number, editable without leaving the inbox. */
+type ChatProfile = {
+  id: string
+  name: string
+  username: string
+  slug: string
+  phone: string
+  voicePhone: string
+  city: string
+  area: string
+  address: string
+  bio: string
+  website: string
+  verified: boolean
+  paymentStatus: string
+  links: { profile: string; site: string; portfolio: string }
+}
+
+const EMPTY_PROFILE_FORM = {
+  name: '',
+  businessPhone: '',
+  city: '',
+  area: '',
+  address: '',
+  bio: '',
+  website: '',
+}
+
 export default function ChatWorkspace({
   endpoint,
   branchId,
@@ -148,6 +180,7 @@ export default function ChatWorkspace({
   subtitle,
   adminNumbers = [],
   businessNumbers = [],
+  profileTools = false,
 }: {
   endpoint: string
   branchId?: string
@@ -161,6 +194,8 @@ export default function ChatWorkspace({
   subtitle?: string
   adminNumbers?: string[]
   businessNumbers?: string[]
+  /** Admin only: view and edit the linked listing from the chat. */
+  profileTools?: boolean
 }) {
   const [threads, setThreads] = useState<ChatThread[]>([])
   const [loading, setLoading] = useState(true)
@@ -182,6 +217,18 @@ export default function ChatWorkspace({
   const [confirm, setConfirm] = useState<ConfirmState | null>(null)
   const [toast, setToast] = useState('')
   const [muted, setMuted] = useState(false)
+  const [profile, setProfile] = useState<ChatProfile | null>(null)
+  const [profileState, setProfileState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
+  const [profileError, setProfileError] = useState('')
+  const [profileEditing, setProfileEditing] = useState(false)
+  const [profileSaving, setProfileSaving] = useState(false)
+  const [profileForm, setProfileForm] = useState(EMPTY_PROFILE_FORM)
+  const [profileSearch, setProfileSearch] = useState('')
+  const [profileResults, setProfileResults] = useState<
+    { id: string; name: string; username: string; phone: string; city: string; verified: boolean }[]
+  >([])
+  const [profileSearching, setProfileSearching] = useState(false)
+  const [preview, setPreview] = useState<{ title: string; url: string } | null>(null)
   const latestMessageAt = detail?.messages[detail.messages.length - 1]?.at || null
   const messageEndRef = useRef<HTMLDivElement | null>(null)
   const messagesRef = useRef<HTMLDivElement | null>(null)
@@ -302,6 +349,37 @@ export default function ChatWorkspace({
     },
     [endpoint, withBranch]
   )
+
+  const loadProfile = useCallback(async (phone: string) => {
+    setProfileState('loading')
+    setProfileError('')
+    try {
+      const res = await fetch(`/api/admin/chat-profile?phone=${encodeURIComponent(phone)}`, {
+        cache: 'no-store',
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data?.error || 'Could not load the linked listing')
+      setProfile((data.business as ChatProfile) || null)
+      setProfileState('ready')
+    } catch (err) {
+      setProfile(null)
+      setProfileState('error')
+      setProfileError(err instanceof Error ? err.message : 'Could not load the linked listing')
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!profileTools || !selectedPhone) {
+      setProfile(null)
+      setProfileState('idle')
+      setProfileEditing(false)
+      return
+    }
+    setProfileEditing(false)
+    setProfileSearch('')
+    setProfileResults([])
+    void loadProfile(selectedPhone)
+  }, [selectedPhone, profileTools, loadProfile])
 
   useEffect(() => {
     loadThreads()
@@ -655,6 +733,86 @@ export default function ChatWorkspace({
     )
   }
 
+  function startEditProfile() {
+    if (!profile) return
+    setProfileForm({
+      name: profile.name,
+      businessPhone: profile.phone,
+      city: profile.city,
+      area: profile.area,
+      address: profile.address,
+      bio: profile.bio,
+      website: profile.website,
+    })
+    setProfileEditing(true)
+    setDetailsOpen(true)
+  }
+
+  async function saveProfile() {
+    if (!profile) return
+    setProfileSaving(true)
+    try {
+      const res = await fetch('/api/admin/chat-profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          phone: selectedThread?.phone || '',
+          businessId: profile.id,
+          ...profileForm,
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data?.error || 'Could not save those changes')
+      setProfile(data.business as ChatProfile)
+      setProfileEditing(false)
+      setToast('Business profile updated')
+      loadThreads(true)
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : 'Could not save those changes')
+    } finally {
+      setProfileSaving(false)
+    }
+  }
+
+  function openPreview(title: string, url: string) {
+    setMoreOpen(false)
+    setPreview({ title, url })
+  }
+
+  async function searchProfiles(term: string) {
+    const q = term.trim()
+    if (q.length < 2) {
+      setProfileResults([])
+      return
+    }
+    setProfileSearching(true)
+    try {
+      const res = await fetch(`/api/admin/chat-profile?q=${encodeURIComponent(q)}`, { cache: 'no-store' })
+      const data = await res.json().catch(() => ({}))
+      setProfileResults(Array.isArray(data.results) ? data.results : [])
+    } catch {
+      setProfileResults([])
+    } finally {
+      setProfileSearching(false)
+    }
+  }
+
+  async function pickProfile(id: string) {
+    try {
+      const res = await fetch(`/api/admin/chat-profile?businessId=${encodeURIComponent(id)}`, {
+        cache: 'no-store',
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!data.business) return
+      setProfile(data.business as ChatProfile)
+      setProfileState('ready')
+      setProfileResults([])
+      setProfileSearch('')
+    } catch {
+      // leave the search results in place so the admin can try again
+    }
+  }
+
   const detailsPanel = selectedThread ? (
     <div className="flex h-full flex-col">
       <div className="flex items-start justify-between gap-2 border-b border-gray-100 px-3.5 py-3.5">
@@ -709,6 +867,170 @@ export default function ChatWorkspace({
             <InfoRow label="Business" value={selectedThread.businessName || 'No chat opened yet'} />
           )}
         </section>
+
+        {profileTools && (
+          <section>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-gray-400">Business profile</p>
+              {profile && !profileEditing && (
+                <button
+                  type="button"
+                  onClick={startEditProfile}
+                  className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-bold text-whatsapp-700 hover:bg-whatsapp-50"
+                >
+                  <PencilLine className="h-3 w-3" /> Edit
+                </button>
+              )}
+            </div>
+
+            {profileState === 'loading' && (
+              <p className="flex items-center gap-1.5 rounded-lg border border-gray-100 bg-surface/60 px-2 py-2 text-[11px] text-text-secondary">
+                <Loader2 className="h-3 w-3 animate-spin" /> Finding the linked listing…
+              </p>
+            )}
+            {profileState === 'error' && <p className="text-[11px] text-red-600">{profileError}</p>}
+            {profileState === 'ready' && !profile && (
+              <div className="space-y-1.5">
+                <p className="rounded-lg border border-gray-100 bg-surface/60 px-2 py-2 text-[11px] leading-relaxed text-text-secondary">
+                  No listing uses this number. Search for the owner’s listing to edit it here.
+                </p>
+                <form
+                  onSubmit={event => {
+                    event.preventDefault()
+                    void searchProfiles(profileSearch)
+                  }}
+                  className="flex gap-1"
+                >
+                  <input
+                    value={profileSearch}
+                    onChange={event => setProfileSearch(event.target.value)}
+                    placeholder="Search listings by name…"
+                    aria-label="Search listings"
+                    className="h-8 min-w-0 flex-1 rounded-lg border border-gray-200 bg-white px-2 text-[11px] outline-none focus:border-whatsapp-400 focus:ring-2 focus:ring-whatsapp-500/15"
+                  />
+                  <button
+                    type="submit"
+                    disabled={profileSearching || profileSearch.trim().length < 2}
+                    className="flex h-8 items-center gap-1 rounded-lg bg-whatsapp-600 px-2 text-[10.5px] font-bold text-white hover:bg-whatsapp-700 disabled:opacity-40"
+                  >
+                    {profileSearching ? <Loader2 className="h-3 w-3 animate-spin" /> : <Search className="h-3 w-3" />}{' '}
+                    Find
+                  </button>
+                </form>
+                {profileResults.length > 0 && (
+                  <div className="overflow-hidden rounded-lg border border-gray-200 bg-white">
+                    {profileResults.map(item => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => void pickProfile(item.id)}
+                        className="flex w-full items-center gap-2 border-b border-gray-100 px-2 py-1.5 text-left transition-colors last:border-0 hover:bg-surface"
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[11.5px] font-bold text-text-primary">{item.name}</span>
+                          <span className="block truncate text-[10px] text-text-secondary">
+                            {item.username ? `@${item.username} · ` : ''}
+                            {item.city || 'No city'}
+                          </span>
+                        </span>
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-whatsapp-600" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {profile && !profileEditing && (
+              <div className="space-y-2">
+                <div className="rounded-lg border border-gray-100 bg-surface/60 px-2.5 py-2">
+                  <p className="truncate text-[12px] font-bold text-text-primary">{profile.name}</p>
+                  <p className="truncate text-[10.5px] text-text-secondary">
+                    {profile.username ? `@${profile.username} · ` : ''}
+                    {profile.city || 'No city'}
+                    {profile.verified ? ' · Verified' : ''}
+                  </p>
+                  {profile.website && (
+                    <p className="mt-0.5 truncate text-[10px] font-semibold text-whatsapp-700">{profile.website}</p>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setPreview({ title: `${profile.name} — website`, url: profile.links.site })}
+                    className="action-button"
+                  >
+                    <Globe className="h-3.5 w-3.5" /> View site
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPreview({ title: `${profile.name} — portfolio`, url: profile.links.portfolio })}
+                    className="action-button"
+                  >
+                    <Images className="h-3.5 w-3.5" /> Portfolio
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {profile && profileEditing && (
+              <form
+                onSubmit={event => {
+                  event.preventDefault()
+                  void saveProfile()
+                }}
+                className="space-y-1.5"
+              >
+                {(
+                  [
+                    ['name', 'Business name', 'text'],
+                    ['businessPhone', 'WhatsApp number', 'tel'],
+                    ['city', 'City / town', 'text'],
+                    ['area', 'Suburb / area', 'text'],
+                    ['address', 'Address', 'text'],
+                    ['website', 'Website (https://…)', 'url'],
+                  ] as const
+                ).map(([key, label, type]) => (
+                  <label key={key} className="block">
+                    <span className="mb-0.5 block text-[9.5px] font-bold uppercase tracking-wide text-gray-400">{label}</span>
+                    <input
+                      type={type}
+                      value={profileForm[key]}
+                      onChange={event => setProfileForm(prev => ({ ...prev, [key]: event.target.value }))}
+                      className="h-8 w-full rounded-lg border border-gray-200 bg-white px-2 text-[11.5px] outline-none focus:border-whatsapp-400 focus:ring-2 focus:ring-whatsapp-500/15"
+                    />
+                  </label>
+                ))}
+                <label className="block">
+                  <span className="mb-0.5 block text-[9.5px] font-bold uppercase tracking-wide text-gray-400">Description</span>
+                  <textarea
+                    rows={3}
+                    value={profileForm.bio}
+                    onChange={event => setProfileForm(prev => ({ ...prev, bio: event.target.value }))}
+                    className="w-full resize-y rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-[11.5px] outline-none focus:border-whatsapp-400 focus:ring-2 focus:ring-whatsapp-500/15"
+                  />
+                </label>
+                <div className="flex gap-1.5">
+                  <button
+                    type="submit"
+                    disabled={profileSaving}
+                    className="flex h-8 flex-1 items-center justify-center gap-1 rounded-lg bg-whatsapp-600 text-[11px] font-bold text-white hover:bg-whatsapp-700 disabled:opacity-50"
+                  >
+                    {profileSaving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />}{' '}
+                    Save
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setProfileEditing(false)}
+                    className="h-8 rounded-lg border border-gray-200 px-2.5 text-[11px] font-semibold text-text-secondary hover:bg-surface"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            )}
+          </section>
+        )}
 
         <section>
           <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-gray-400">Quick insights</p>
@@ -1158,6 +1480,32 @@ export default function ChatWorkspace({
                           aria-label="Close menu"
                         />
                         <div className="absolute right-0 top-9 z-30 w-56 overflow-hidden rounded-xl border border-gray-200 bg-white py-1 shadow-dropdown">
+                          {profileTools && profile && (
+                            <>
+                              <MenuButton
+                                icon={<PencilLine className="h-3.5 w-3.5" />}
+                                onClick={() => {
+                                  setMoreOpen(false)
+                                  startEditProfile()
+                                }}
+                              >
+                                Edit business profile
+                              </MenuButton>
+                              <MenuButton
+                                icon={<Globe className="h-3.5 w-3.5" />}
+                                onClick={() => openPreview(`${profile.name} — website`, profile.links.site)}
+                              >
+                                View website
+                              </MenuButton>
+                              <MenuButton
+                                icon={<Images className="h-3.5 w-3.5" />}
+                                onClick={() => openPreview(`${profile.name} — portfolio`, profile.links.portfolio)}
+                              >
+                                View portfolio
+                              </MenuButton>
+                              <div className="my-1 border-t border-gray-100" />
+                            </>
+                          )}
                           {onHarvest && (
                             <MenuButton
                               icon={<Sprout className="h-3.5 w-3.5" />}
@@ -1433,6 +1781,37 @@ export default function ChatWorkspace({
                 {confirm.confirmLabel}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {preview && (
+        <div className="fixed inset-0 z-[65] flex flex-col bg-black/45 p-2 backdrop-blur-sm sm:p-6">
+          <div className="mx-auto flex h-full w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div className="flex items-center gap-2 border-b border-gray-200 px-3 py-2.5">
+              <p className="min-w-0 flex-1 truncate text-[12.5px] font-bold text-text-primary">{preview.title}</p>
+              <a
+                href={preview.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex h-8 shrink-0 items-center gap-1 rounded-lg border border-gray-200 px-2 text-[10.5px] font-semibold text-text-secondary hover:bg-surface"
+              >
+                <ExternalLink className="h-3.5 w-3.5" /> New tab
+              </a>
+              <button
+                type="button"
+                onClick={() => setPreview(null)}
+                aria-label="Close preview"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-gray-200 text-text-secondary hover:bg-surface"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <iframe
+              src={preview.url}
+              title={preview.title}
+              className="min-h-0 w-full flex-1 border-0 bg-white"
+            />
           </div>
         </div>
       )}

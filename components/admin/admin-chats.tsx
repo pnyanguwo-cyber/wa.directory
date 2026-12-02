@@ -49,6 +49,7 @@ export default function AdminChats({ onHarvest }: { onHarvest: (phone: string) =
       harvestLabel="Harvest This Chat"
       adminNumbers={adminNumbers}
       businessNumbers={businessNumbers}
+      profileTools
     />
   )
 }
