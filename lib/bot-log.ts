@@ -1,5 +1,6 @@
 import { getSupabase } from './supabase-server'
 import { logActivity } from './activity-log'
+import { takeDeliveryId } from './whatsapp'
 
 // ── S16 logging engines ──────────────────────────────────────────────────
 // bot_messages: word-for-word bot conversation transcripts (60-day trim
@@ -22,12 +23,20 @@ export async function logBotMessage(
     kind: kind.slice(0, 20) || 'text',
     body: (body || '').slice(0, 3500),
   }
-  if (delivery?.wamid) row.wamid = delivery.wamid
-  if (delivery?.status) row.delivery_status = delivery.status
+  // Every outbound send parks its wamid in the WhatsApp helper. Claim (and
+  // always drain) the entry for this row so receipts light ticks for bot, cast
+  // and cron messages too — not only replies typed by an admin. Draining even
+  // when the caller passed its own id keeps a stale entry from being claimed
+  // by a later message.
+  const parked = dir === 'out' ? takeDeliveryId(phone, body) : undefined
+  const wamid = delivery?.wamid || parked
+  const status = delivery?.status || (wamid ? 'sent' : undefined)
+  if (wamid) row.wamid = wamid
+  if (status) row.delivery_status = status
   try {
     const { error } = await getSupabase().from('bot_messages').insert(row)
     // Migration 048 not applied yet: keep the transcript, drop the tick data.
-    if (error && (delivery?.wamid || delivery?.status)) {
+    if (error && (row.wamid || row.delivery_status)) {
       delete row.wamid
       delete row.delivery_status
       await getSupabase().from('bot_messages').insert(row)

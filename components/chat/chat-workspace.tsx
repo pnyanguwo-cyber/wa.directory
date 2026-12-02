@@ -65,6 +65,29 @@ function outsideWindow(iso: string | null | undefined): boolean {
   return Date.now() - ms > 24 * 60 * 60 * 1000
 }
 
+/** Countdown chip for an unanswered thread: green with hours to spare, amber
+ * inside 6h, red inside 2h, so the inbox can be triaged by urgency. */
+function replyWindowBadge(
+  iso: string | null | undefined
+): { label: string; tone: string } | null {
+  if (!iso) return null
+  const ms = new Date(iso).getTime() - Date.now()
+  if (Number.isNaN(ms) || ms <= 0) return null
+  const mins = Math.max(1, Math.floor(ms / 60_000))
+  const hours = Math.floor(mins / 60)
+  const label =
+    hours >= 1
+      ? `${hours}h${hours < 6 && mins % 60 ? ` ${mins % 60}m` : ''} left`
+      : `${mins}m left`
+  const tone =
+    ms <= 2 * 3600_000
+      ? 'bg-red-50 text-red-700 ring-red-200'
+      : ms <= 6 * 3600_000
+        ? 'bg-amber-50 text-amber-700 ring-amber-200'
+        : 'bg-emerald-50 text-emerald-700 ring-emerald-200'
+  return { label, tone }
+}
+
 function isAdminNumber(phone: string, admins: string[]): boolean {
   const digits = phoneDigits(phone)
   return admins.some(item => phoneDigits(item) === digits)
@@ -967,11 +990,24 @@ export default function ChatWorkspace({
                         <WhatsAppText text={thread.lastText} />
                       </div>
                       <div className="mt-1 flex flex-wrap items-center gap-1">
-                        {outsideWindow(thread.lastAt) && (
-                          <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-amber-700 ring-1 ring-amber-200">
-                            Outside 24h
-                          </span>
-                        )}
+                        {(() => {
+                          const badge = replyWindowBadge(thread.replyWindowEndsAt)
+                          if (badge) {
+                            return (
+                              <span
+                                title="Time left to send a free-form reply before WhatsApp's 24h window closes"
+                                className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide ring-1 ${badge.tone}`}
+                              >
+                                ⏳ {badge.label}
+                              </span>
+                            )
+                          }
+                          return outsideWindow(thread.lastAt) ? (
+                            <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-amber-700 ring-1 ring-amber-200">
+                              Outside 24h
+                            </span>
+                          ) : null
+                        })()}
                         {isAdminNumber(thread.phone, adminNumbers) && (
                           <span className="rounded bg-violet-50 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-violet-700 ring-1 ring-violet-200">
                             Admin

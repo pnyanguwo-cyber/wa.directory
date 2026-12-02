@@ -59,6 +59,8 @@ export interface ChatThread {
   businessName?: string
   location?: string
   channel: 'bot' | 'business'
+  /** 24h WhatsApp reply window close time, set while the thread awaits a reply. */
+  replyWindowEndsAt?: string | null
 }
 
 export interface ChatDetail {

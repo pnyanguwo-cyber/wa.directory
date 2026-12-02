@@ -1,10 +1,79 @@
 const WHATSAPP_API = 'https://graph.facebook.com/v18.0'
 
+// ── Outbound receipt tracking ─────────────────────────────────────────────
+// Meta returns a per-message id (wamid) on every accepted send, and delivery
+// receipts quote it back. Callers log the transcript a moment after the send,
+// so the id is parked here by number and claimed by logBotMessage — that gives
+// every outbound row its own ticks, not just admin replies.
+type SentMessage = { id: string; at: number; body: string }
+const SENT_TTL_MS = 10 * 60_000
+const sentByPhone = new Map<string, SentMessage[]>()
+
+const digitsOf = (value: string) => String(value || '').replace(/\D/g, '')
+
+function trackSend(to: string, id: string | undefined, payload: unknown) {
+  if (!id) return
+  const key = digitsOf(to)
+  if (!key) return
+  const p = payload as {
+    text?: { body?: string }
+    image?: { caption?: string }
+    document?: { caption?: string }
+  }
+  const now = Date.now()
+  const list = (sentByPhone.get(key) || []).filter(item => now - item.at < SENT_TTL_MS)
+  list.push({ id, at: now, body: p?.text?.body || p?.image?.caption || p?.document?.caption || '' })
+  if (list.length > 20) list.splice(0, list.length - 20)
+  sentByPhone.set(key, list)
+}
+
+/**
+ * Claim the newest send id for a number, preferring one whose body matches the
+ * row about to be logged. Consumed on read: one send lights exactly one row.
+ * Returns undefined once the 10-minute shelf life has passed.
+ */
+export function takeDeliveryId(to: string, body?: string): string | undefined {
+  const key = digitsOf(to)
+  if (!key) return undefined
+  const now = Date.now()
+  const list = sentByPhone.get(key) || []
+  while (list.length && now - list[0].at >= SENT_TTL_MS) list.shift()
+  if (!list.length) {
+    sentByPhone.delete(key)
+    return undefined
+  }
+  const text = String(body || '').replace(/\s+/g, ' ').trim()
+  let index = list.length - 1
+  if (text) {
+    let found = -1
+    for (let i = list.length - 1; i >= 0; i--) {
+      const sent = list[i].body.replace(/\s+/g, ' ').trim()
+      if (!sent) continue
+      if (sent === text || sent.startsWith(text) || text.startsWith(sent)) {
+        found = i
+        break
+      }
+    }
+    if (found >= 0) {
+      index = found
+    } else {
+      // No exact text match (interactive/template sends carry no body): use the
+      // newest send that does carry text rather than a body-less reaction.
+      const withBody = list.map((item, i) => (item.body.trim() ? i : -1)).filter(i => i >= 0)
+      if (withBody.length) index = withBody[withBody.length - 1]
+    }
+  }
+  const [claimed] = list.splice(index, 1)
+  if (!list.length) sentByPhone.delete(key)
+  return claimed?.id
+}
+
 async function postToWhatsAppResult(
   phoneNumberId: string,
   accessToken: string,
   payload: unknown
 ): Promise<{ ok: boolean; id?: string }> {
+  const to = String((payload as { to?: string }).to || '')
   try {
     // Test mode: log instead of sending so message-flow changes can be
     // validated end-to-end without delivering anything to real users.
@@ -36,6 +105,7 @@ async function postToWhatsAppResult(
     } catch {
       // Body was not JSON; the send still succeeded.
     }
+    trackSend(to, id, payload)
     return { ok: true, id }
   } catch (err) {
     console.error('[whatsapp] Network error:', err)

@@ -207,6 +207,9 @@ export async function listAdminChats(): Promise<ChatThread[]> {
     const status = flag?.status || 'active'
     const held = !!(session?.data && typeof session.data === 'object' && (session.data as Record<string, unknown>).held)
     const lastDir = lastAny?.dir || ''
+    // An inbound message is still unanswered: surface when free-form replies
+    // stop working, so the inbox can be triaged by urgency.
+    const windowEnd = lastDir === 'in' && lastAny?.at ? Date.parse(lastAny.at) + 24 * 3600_000 : 0
     const lastText =
       lastTextByPhone.get(phone) ||
       (session?.step ? `Bot step: ${session.step}` : '') ||
@@ -230,6 +233,7 @@ export async function listAdminChats(): Promise<ChatThread[]> {
       businessName: business ? String(business.name || '') : '',
       location: cityFromSession(session?.data),
       channel: 'bot',
+      replyWindowEndsAt: windowEnd > Date.now() ? new Date(windowEnd).toISOString() : null,
     })
   }
 
@@ -392,6 +396,9 @@ export async function getAdminChat(phone: string, before = ''): Promise<ChatDeta
   const lastInboundAt = [...messages].reverse().find(message => message.direction === 'in')?.at
   const replyWindowOpen =
     !!lastInboundAt && Date.now() - Date.parse(lastInboundAt) < 24 * 3600_000
+  if (replyWindowOpen && last?.direction === 'in' && lastInboundAt) {
+    thread.replyWindowEndsAt = new Date(Date.parse(lastInboundAt) + 24 * 3600_000).toISOString()
+  }
   if (latestLog?.found_via) insights.push({ label: 'Found via', value: latestLog.found_via })
   if (business) insights.push({ label: 'Business attributed', value: String(business.name || '—') })
 
