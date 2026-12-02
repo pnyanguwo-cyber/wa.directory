@@ -75,7 +75,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{var p=location.pathname;if(p.indexOf('/admin')===0){if(localStorage.getItem('admin-theme')==='dark')document.documentElement.classList.add('admin-dark')}else{var mq=window.matchMedia('(prefers-color-scheme: dark)');if(mq.matches)document.documentElement.classList.add('dark');mq.addEventListener('change',function(e){document.documentElement.classList.toggle('dark',e.matches)})}}catch(e){}",
+              "try{var p=location.pathname;if(p.indexOf('/admin')===0){if(localStorage.getItem('admin-theme')==='dark')document.documentElement.classList.add('admin-dark')}}catch(e){}",
           }}
         />
         <ScrollToTop />
