@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   Activity,
   AlertTriangle,
@@ -118,6 +118,11 @@ type FeedMode = 'admin' | 'public' | 'off'
 
 const UI_COOKIE = 'admin_ui'
 const PUBLIC_CACHE = 'activity-feed-public'
+// Remembered as distance from the right/bottom edges, so a dragged pill keeps
+// its corner through rotation and window resizing instead of drifting away.
+const POS_KEY = 'admin-activity-pos'
+
+type FeedPos = { right: number; bottom: number }
 
 // Cheap, request-free check: the admin login sets a readable `admin_ui` cookie
 // that carries no authority. Without it (and away from /admin) the feed never
@@ -168,6 +173,115 @@ export default function ActivityFeed() {
   openRef.current = open
   const eventsRef = useRef<ActivityEvent[]>([])
   eventsRef.current = events
+
+  // Dragging: the pill can be moved anywhere so it stops covering the screen,
+  // and its spot is remembered for this browser.
+  const [pos, setPos] = useState<FeedPos | null>(null)
+  const posRef = useRef<FeedPos | null>(null)
+  posRef.current = pos
+  const [pillHeight, setPillHeight] = useState(44)
+  const [viewport, setViewport] = useState({ w: 0, h: 0 })
+  const pillRef = useRef<HTMLButtonElement | null>(null)
+  const dragRef = useRef<{
+    startX: number
+    startY: number
+    right: number
+    bottom: number
+    w: number
+    h: number
+    moved: boolean
+  } | null>(null)
+  const suppressClickRef = useRef(false)
+
+  useEffect(() => {
+    function measure() {
+      setViewport({ w: window.innerWidth, h: window.innerHeight })
+    }
+    measure()
+    try {
+      const raw = localStorage.getItem(POS_KEY)
+      if (raw) {
+        const saved = JSON.parse(raw) as Partial<FeedPos> | null
+        if (typeof saved?.right === 'number' && typeof saved?.bottom === 'number') {
+          setPos({ right: saved.right, bottom: saved.bottom })
+        }
+      }
+    } catch {
+      // Storage blocked or corrupt: keep the default corner.
+    }
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [])
+
+  // Keep a remembered spot on screen when the window shrinks or rotates.
+  useEffect(() => {
+    if (!pos || !viewport.w) return
+    const pill = pillRef.current
+    const w = pill?.offsetWidth ?? 120
+    const h = pill?.offsetHeight ?? pillHeight
+    const right = Math.min(Math.max(8, pos.right), Math.max(8, viewport.w - w - 8))
+    const bottom = Math.min(Math.max(8, pos.bottom), Math.max(8, viewport.h - h - 8))
+    if (right !== pos.right || bottom !== pos.bottom) setPos({ right, bottom })
+  }, [pos, viewport, pillHeight])
+
+  function startDrag(event: React.PointerEvent<HTMLButtonElement>) {
+    const pill = pillRef.current
+    if (!pill) return
+    // A fresh press always counts as a tap until it actually moves.
+    suppressClickRef.current = false
+    const rect = pill.getBoundingClientRect()
+    dragRef.current = {
+      startX: event.clientX,
+      startY: event.clientY,
+      right: pos ? pos.right : window.innerWidth - rect.right,
+      bottom: pos ? pos.bottom : window.innerHeight - rect.bottom,
+      w: rect.width,
+      h: rect.height,
+      moved: false,
+    }
+    setPillHeight(rect.height)
+    try {
+      pill.setPointerCapture(event.pointerId)
+    } catch {
+      // Pointer capture is a nicety; moves still arrive on the button.
+    }
+  }
+
+  function moveDrag(event: React.PointerEvent<HTMLButtonElement>) {
+    const drag = dragRef.current
+    if (!drag) return
+    const dx = event.clientX - drag.startX
+    const dy = event.clientY - drag.startY
+    // A small wobble should still count as a tap, not a drag.
+    if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 6) return
+    drag.moved = true
+    const vw = window.innerWidth
+    const vh = window.innerHeight
+    const next: FeedPos = {
+      right: Math.min(Math.max(8, drag.right - dx), Math.max(8, vw - drag.w - 8)),
+      bottom: Math.min(Math.max(8, drag.bottom - dy), Math.max(8, vh - drag.h - 8)),
+    }
+    posRef.current = next
+    setPos(next)
+  }
+
+  function endDrag(event: React.PointerEvent<HTMLButtonElement>) {
+    const drag = dragRef.current
+    dragRef.current = null
+    try {
+      pillRef.current?.releasePointerCapture(event.pointerId)
+    } catch {
+      // Already released.
+    }
+    if (!drag || !drag.moved) return
+    // Stop the click that follows the drag from toggling the panel.
+    suppressClickRef.current = true
+    try {
+      localStorage.setItem(POS_KEY, JSON.stringify(posRef.current))
+    } catch {
+      // Preference is not worth failing over.
+    }
+  }
 
   const load = useCallback(async (initial: boolean) => {
     if (!mode || mode === 'off') return
@@ -335,10 +449,32 @@ export default function ActivityFeed() {
 
   if (!mode || mode === 'off') return null
 
+  // The panel opens towards whichever side has room, so the pill can live
+  // anywhere on the screen, including the top half.
+  const pillBottomInset = pos ? pos.bottom : 16
+  const spaceAbove = Math.max(0, viewport.h - pillBottomInset - pillHeight - 8)
+  const spaceBelow = Math.max(0, pillBottomInset - 8)
+  const openUp = spaceAbove >= spaceBelow
+  const panelStyle: CSSProperties = pos
+    ? {
+        ...(openUp ? { bottom: 'calc(100% + 0.5rem)' } : { top: 'calc(100% + 0.5rem)' }),
+        ...(viewport.w - pos.right < viewport.w / 2 ? { left: 0 } : { right: 0 }),
+        maxHeight: Math.max(200, openUp ? spaceAbove : spaceBelow),
+      }
+    : { bottom: 'calc(100% + 0.5rem)', right: 0, maxHeight: 'min(70vh, 30rem)' }
+
   return (
-    <div className="fixed bottom-4 right-4 z-40 flex w-[min(23rem,calc(100vw-2rem))] flex-col items-end gap-2 print:hidden">
+    <div
+      className={`fixed z-40 flex flex-col items-end gap-2 print:hidden ${
+        pos ? '' : 'bottom-4 right-4 w-[min(23rem,calc(100vw-2rem))]'
+      }`}
+      style={pos ? { right: pos.right, bottom: pos.bottom } : undefined}
+    >
       {open && (
-        <div className="w-full overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-dropdown">
+        <div
+          style={panelStyle}
+          className="absolute flex w-[min(23rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-dropdown"
+        >
           <div className="flex items-center gap-2 border-b border-gray-100 bg-gradient-to-r from-white to-whatsapp-50/60 px-3 py-2.5">
             <span
               className={`h-2 w-2 shrink-0 rounded-full ${
@@ -409,7 +545,7 @@ export default function ActivityFeed() {
             ))}
           </div>
 
-          <div ref={listRef} className="max-h-[46vh] min-h-[7rem] overflow-y-auto">
+          <div ref={listRef} className="min-h-[7rem] flex-1 overflow-y-auto">
             {visible.length === 0 ? (
               <div className="flex flex-col items-center justify-center gap-1 px-4 py-8 text-center">
                 <Radio className="h-4 w-4 text-gray-300" />
@@ -487,11 +623,24 @@ export default function ActivityFeed() {
       )}
 
       <button
+        ref={pillRef}
         type="button"
-        onClick={toggle}
-        className="flex cursor-pointer items-center gap-2 rounded-full border border-gray-200 bg-white px-3.5 py-2.5 shadow-card transition-all duration-150 hover:-translate-y-0.5 hover:border-whatsapp-200 hover:shadow-card-hover active:translate-y-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-whatsapp-400 focus-visible:ring-offset-2"
+        onPointerDown={startDrag}
+        onPointerMove={moveDrag}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onClick={() => {
+          // A drag ends with a click; that must not also toggle the panel.
+          if (suppressClickRef.current) {
+            suppressClickRef.current = false
+            return
+          }
+          toggle()
+        }}
+        style={{ touchAction: 'none' }}
+        className="flex cursor-grab touch-none select-none items-center gap-2 rounded-full border border-gray-200 bg-white px-3.5 py-2.5 shadow-card transition-all duration-150 hover:border-whatsapp-200 hover:shadow-card-hover active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-whatsapp-400 focus-visible:ring-offset-2"
         aria-expanded={open}
-        title={open ? 'Hide live activity' : 'Show live activity'}
+        title={`${open ? 'Hide live activity' : 'Show live activity'} — drag to move`}
       >
         <span className="relative flex h-2 w-2">
           <span

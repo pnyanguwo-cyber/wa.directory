@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { usePathname } from 'next/navigation'
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>
@@ -18,6 +19,8 @@ function isInstalledNow(): boolean {
 }
 
 export default function InstallPWA() {
+  const pathname = usePathname()
+  const inPortal = Boolean(pathname?.startsWith('/admin') || pathname?.startsWith('/portal'))
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null)
   const [showIOS, setShowIOS] = useState(false)
   const [installed, setInstalled] = useState(false)
@@ -96,7 +99,9 @@ export default function InstallPWA() {
     setShowIOSSheet(false)
   }
 
-  if (installed || dismissed || (!deferred && !showIOS)) return null
+  // The install pill belongs on the public directory. Inside the admin or
+  // owner portal it only floats over the workspace, so it is not offered there.
+  if (inPortal || installed || dismissed || (!deferred && !showIOS)) return null
 
   return (
     <>

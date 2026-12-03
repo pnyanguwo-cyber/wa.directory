@@ -1185,10 +1185,12 @@ export default function ChatWorkspace({
       <div
         className={`relative flex flex-1 overflow-hidden bg-white lg:min-h-0 lg:grid lg:grid-cols-[minmax(250px,30fr)_minmax(0,70fr)] lg:grid-rows-[minmax(0,1fr)] xl:grid-cols-[minmax(240px,27fr)_minmax(0,50fr)_minmax(244px,23fr)] ${
           selectedPhone
-            ? // A phone has no room for the inbox and the chat side by side: the
+            ?               // A phone has no room for the inbox and the chat side by side: the
               // open conversation fills the screen, with the header at the top
-              // and the composer pinned to the bottom.
-              'max-lg:fixed max-lg:inset-0 max-lg:z-40 max-lg:h-[100dvh]'
+              // and the composer pinned to the bottom. The overlay must sit above
+              // the site navbar (z-50) or that ribbon covers the chat header and
+              // its Call / Map / More controls.
+              'max-lg:fixed max-lg:inset-0 max-lg:z-[60] max-lg:h-[100dvh]'
             : 'max-lg:h-[calc(100dvh-11rem)] max-lg:min-h-[420px] max-lg:rounded-2xl max-lg:border max-lg:border-gray-200/80 max-lg:shadow-[0_10px_36px_-12px_rgba(11,20,26,0.18)] max-lg:ring-1 max-lg:ring-black/[0.02]'
         }`}
       >
@@ -1908,6 +1910,8 @@ function parseMedia(text: string): { id: string; caption: string } | null {
 // were sent before the download button existed.
 function inboundMedia(message: ChatMessage): { src: string; download: string; caption: string } | null {
   if (message.direction !== 'in') return null
+  // Voice notes share the "wa-media:" storage shape but are audio, not photos.
+  if (['audio', 'voice', 'ptt'].includes(message.kind)) return null
   const parsed = parseMedia(message.text)
   if (parsed) {
     return {
@@ -1933,6 +1937,54 @@ function inboundMedia(message: ChatMessage): { src: string; download: string; ca
   return null
 }
 
+// Inbound voice notes live behind a Meta media id too, so they stream through
+// the same admin route and play inline. Older rows carry the id in the body;
+// newer ones carry the resolved URL in the preview.
+function inboundVoice(message: ChatMessage): { src: string; download: string } | null {
+  if (message.direction !== 'in') return null
+  if (!['audio', 'voice', 'ptt'].includes(message.kind)) return null
+  const id =
+    parseMedia(message.text)?.id ||
+    message.preview?.href?.match(/\/api\/admin\/media\/([A-Za-z0-9_-]+)/)?.[1]
+  if (!id) return null
+  return {
+    src: `/api/admin/media/${id}`,
+    download: `/api/admin/media/${id}?download=1`,
+  }
+}
+
+/** WhatsApp voice notes are Opus-in-Ogg, which some phone browsers refuse to
+ * play inline. Offer the player, then a download when it cannot decode. */
+function VoiceNote({ src, download }: { src: string; download: string }) {
+  const [failed, setFailed] = useState(false)
+  return (
+    <div className="space-y-1.5">
+      {failed ? (
+        <p className="text-[11.5px] leading-snug text-text-secondary">
+          This phone won’t play this recording inline — download it to listen.
+        </p>
+      ) : (
+        <audio
+          controls
+          preload="metadata"
+          src={src}
+          onError={() => setFailed(true)}
+          className="h-10 w-[min(16rem,62vw)]"
+          aria-label="Voice message"
+        />
+      )}
+      <a
+        href={download}
+        download
+        className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-surface px-2.5 py-1 text-[11px] font-bold text-text-primary transition-colors hover:border-whatsapp-300 hover:bg-whatsapp-50"
+      >
+        <Download className="h-3 w-3" />
+        Download voice note
+      </a>
+    </div>
+  )
+}
+
 function MessageBubble({ message }: { message: ChatMessage }) {
   if (message.direction === 'system') {
     return (
@@ -1954,7 +2006,11 @@ function MessageBubble({ message }: { message: ChatMessage }) {
             : 'rounded-bl-md bg-white text-[#111b21] ring-1 ring-black/[0.045]'
         }`}
       >
-        {message.preview && <MessagePreview preview={message.preview} />}
+        {(() => {
+          const voice = !outgoing ? inboundVoice(message) : null
+          return voice ? <VoiceNote src={voice.src} download={voice.download} /> : null
+        })()}
+        {message.preview && !inboundVoice(message) && <MessagePreview preview={message.preview} />}
         {(() => {
           const media = !outgoing ? inboundMedia(message) : null
           if (media) {

@@ -230,6 +230,19 @@ function parseTranscriptMarkers(
   }
   if (kind === 'audio' || kind === 'voice' || kind === 'ptt') {
     const trimmed = text.trim()
+    // Voice notes are stored as "wa-media:<id>\n[voice note]" — the id streams
+    // back through the admin media route so the note can actually be played.
+    const stored = trimmed.match(/wa-media:([A-Za-z0-9_-]+)/)
+    if (stored) {
+      return {
+        text: 'Voice message',
+        preview: {
+          kind: 'media',
+          title: 'Voice message',
+          href: `/api/admin/media/${stored[1]}`,
+        },
+      }
+    }
     return {
       text: trimmed && !URL_RE.test(trimmed) ? trimmed : 'Voice message',
       preview: { kind: 'media', title: 'Voice message' },
