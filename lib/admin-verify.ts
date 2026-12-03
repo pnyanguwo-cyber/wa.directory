@@ -194,8 +194,23 @@ export async function notifyBusinessLive(
   opts: { actor?: 'dashboard' | 'bot'; reason?: string | null; ownerPhone?: string | null } = {}
 ): Promise<void> {
   // The owner is the person who registered with the bot, so that chat number
-  // wins over the listing's public number when a caller knows it.
-  const ownerPhone = digitsOnly(opts.ownerPhone || biz.phone || '')
+  // wins over the listing's public number when a caller knows it. Older rows
+  // were saved with a different number typed into the listing (the calls
+  // number); the attribution column links them back to the registrant.
+  let registrant = ''
+  if (!opts.ownerPhone) {
+    try {
+      const { data } = await getSupabase()
+        .from('businesses')
+        .select('added_by_phone, added_via')
+        .eq('id', biz.id)
+        .maybeSingle()
+      if (data && data.added_via === 'self') registrant = digitsOnly(data.added_by_phone || '')
+    } catch {
+      // A missing attribution column must never block the go-live message.
+    }
+  }
+  const ownerPhone = digitsOnly(opts.ownerPhone || registrant || biz.phone || '')
   if (!ownerPhone) {
     await recordVerification({
       businessId: biz.id,

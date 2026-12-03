@@ -687,6 +687,9 @@ async function submitRegistration(phone: string, context: any) {
     categories: listingData.categories || ['Other'],
     city: listingData.city || 'Harare',
     phone,
+    // The chat number is the owner: record it as the registrant so the
+    // go-live message always reaches the person who registered.
+    registeredByPhone: phone,
     voicePhone: listingData.voicePhone || listingData.voice_phone || '',
     areas: listingData.area ? [listingData.area] : [],
     description: listingData.description || '',

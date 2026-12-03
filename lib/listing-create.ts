@@ -1,7 +1,7 @@
 import { getSupabase } from '@/lib/supabase-server'
 import { zimbabweCities } from '@/data/zimbabwe-locations'
 import { categories as staticCategories } from '@/data/categories'
-import { toFullPhone, normalizeVoicePhone } from '@/lib/phone'
+import { digitsOnly, toFullPhone, normalizeVoicePhone } from '@/lib/phone'
 import { generateBusinessId } from '@/lib/business-id'
 import { normalizeUsername, suggestUsername } from '@/lib/username'
 import { generateSiteContent } from '@/lib/site-generation'
@@ -43,6 +43,13 @@ export interface ListingInput {
   requestedUsername?: string
   /** Up to 3 social links (personal contacts): handles or plain URLs. */
   socials?: string[]
+  /**
+   * The number that registered this listing. Only set for self-registrations
+   * (the web form or the bot chat), never for admin/agent additions: there the
+   * actor is the agent, not the owner. It links the listing to its registrant
+   * so the go-live message reaches the number that talks to the bot.
+   */
+  registeredByPhone?: string
   bio?: string
   description?: string
   notify?: boolean
@@ -228,6 +235,8 @@ export async function createListing(body: Partial<ListingInput>): Promise<Listin
         edit_token: editToken,
         generate_site: generateSite === true,
         site_contact_email: typeof body.siteContactEmail === 'string' && body.siteContactEmail.trim() ? body.siteContactEmail.trim() : '',
+        added_by_phone: typeof body.registeredByPhone === 'string' ? digitsOnly(body.registeredByPhone) : '',
+        added_via: body.registeredByPhone ? 'self' : '',
         verified: false,
         rating: 0,
         review_count: 0,
