@@ -162,7 +162,9 @@ export async function listAdminChats(): Promise<ChatThread[]> {
           0,
           digits
         )
-        const previewText = message.preview?.title && !message.text ? message.preview.title : message.text
+        const previewText =
+          message.preview?.transcript ||
+          (message.preview?.title && !message.text ? message.preview.title : message.text)
         if (previewText && previewText !== 'Unsupported message') {
           lastTextByPhone.set(digits, previewText.slice(0, 220))
         }

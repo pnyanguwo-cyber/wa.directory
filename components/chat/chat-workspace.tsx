@@ -1940,7 +1940,9 @@ function inboundMedia(message: ChatMessage): { src: string; download: string; ca
 // Inbound voice notes live behind a Meta media id too, so they stream through
 // the same admin route and play inline. Older rows carry the id in the body;
 // newer ones carry the resolved URL in the preview.
-function inboundVoice(message: ChatMessage): { src: string; download: string } | null {
+function inboundVoice(
+  message: ChatMessage
+): { src: string; download: string; transcript?: string } | null {
   if (message.direction !== 'in') return null
   if (!['audio', 'voice', 'ptt'].includes(message.kind)) return null
   const id =
@@ -1950,12 +1952,21 @@ function inboundVoice(message: ChatMessage): { src: string; download: string } |
   return {
     src: `/api/admin/media/${id}`,
     download: `/api/admin/media/${id}?download=1`,
+    transcript: message.preview?.transcript,
   }
 }
 
 /** WhatsApp voice notes are Opus-in-Ogg, which some phone browsers refuse to
  * play inline. Offer the player, then a download when it cannot decode. */
-function VoiceNote({ src, download }: { src: string; download: string }) {
+function VoiceNote({
+  src,
+  download,
+  transcript,
+}: {
+  src: string
+  download: string
+  transcript?: string
+}) {
   const [failed, setFailed] = useState(false)
   return (
     <div className="space-y-1.5">
@@ -1972,6 +1983,12 @@ function VoiceNote({ src, download }: { src: string; download: string }) {
           className="h-10 w-[min(16rem,62vw)]"
           aria-label="Voice message"
         />
+      )}
+      {transcript && (
+        <p className="rounded-lg bg-black/[0.03] px-2 py-1 text-[11.5px] leading-snug text-text-primary">
+          <span className="font-semibold text-text-secondary">Said: </span>
+          {transcript}
+        </p>
       )}
       <a
         href={download}
@@ -2008,7 +2025,9 @@ function MessageBubble({ message }: { message: ChatMessage }) {
       >
         {(() => {
           const voice = !outgoing ? inboundVoice(message) : null
-          return voice ? <VoiceNote src={voice.src} download={voice.download} /> : null
+          return voice ? (
+            <VoiceNote src={voice.src} download={voice.download} transcript={voice.transcript} />
+          ) : null
         })()}
         {message.preview && !inboundVoice(message) && <MessagePreview preview={message.preview} />}
         {(() => {

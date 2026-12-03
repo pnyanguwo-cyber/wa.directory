@@ -22,6 +22,8 @@ export interface ChatPreview {
   lat?: number
   lng?: number
   imageUrl?: string
+  /** Voice notes: what the bot's speech-to-text heard, once it has run. */
+  transcript?: string
   items?: { title: string; subtitle?: string; href?: string }[]
   buttons?: string[]
   rows?: string[]
@@ -232,7 +234,10 @@ function parseTranscriptMarkers(
     const trimmed = text.trim()
     // Voice notes are stored as "wa-media:<id>\n[voice note]" — the id streams
     // back through the admin media route so the note can actually be played.
+    // A moment later the bot appends "\nTranscript: …" to the same row, so the
+    // words are readable next to the recording.
     const stored = trimmed.match(/wa-media:([A-Za-z0-9_-]+)/)
+    const said = voiceTranscript(trimmed)
     if (stored) {
       return {
         text: 'Voice message',
@@ -240,15 +245,29 @@ function parseTranscriptMarkers(
           kind: 'media',
           title: 'Voice message',
           href: `/api/admin/media/${stored[1]}`,
+          transcript: said || undefined,
         },
       }
     }
     return {
       text: trimmed && !URL_RE.test(trimmed) ? trimmed : 'Voice message',
-      preview: { kind: 'media', title: 'Voice message' },
+      preview: { kind: 'media', title: 'Voice message', transcript: said || undefined },
     }
   }
   return { text }
+}
+
+/** Speech-to-text the bot appends to an inbound voice note, if it has run. */
+function voiceTranscript(text: string): string {
+  const m = text.match(/\nTranscript:\s*([\s\S]+)$/)
+  if (!m) return ''
+  return m[1]
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^["“']+/, '')
+    .replace(/["”']+$/, '')
+    .trim()
+    .slice(0, 1200)
 }
 
 function firstString(obj: Record<string, unknown>, keys: string[]): string {
