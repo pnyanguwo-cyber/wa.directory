@@ -1423,7 +1423,7 @@ export default function ChatWorkspace({
             </div>
           ) : (
             <>
-              <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-gray-200/70 bg-white/95 px-3 py-2.5 backdrop-blur-sm supports-[backdrop-filter]:bg-white/80">
+              <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-gray-200/70 bg-white/95 px-3 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] backdrop-blur-sm supports-[backdrop-filter]:bg-white/80">
                 <button
                   type="button"
                   onClick={() => {
@@ -1659,7 +1659,7 @@ export default function ChatWorkspace({
                 )}
               </div>
 
-              <div className="border-t border-gray-200/70 bg-white/95 px-3 py-2.5 backdrop-blur-sm sm:px-4">
+              <div className="border-t border-gray-200/70 bg-white/95 px-3 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-2.5 backdrop-blur-sm sm:px-4">
                 {detail?.canReply ? (
                   <form
                     onSubmit={event => {

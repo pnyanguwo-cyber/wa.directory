@@ -124,6 +124,13 @@ const POS_KEY = 'admin-activity-pos'
 
 type FeedPos = { right: number; bottom: number }
 
+// Bottom edge of the sticky site navbar, or 8px when there is no navbar.
+function navBottom(): number {
+  if (typeof document === 'undefined') return 8
+  const nav = document.querySelector('nav[aria-label="Main navigation"]')
+  return nav ? Math.max(8, nav.getBoundingClientRect().bottom) : 8
+}
+
 // Cheap, request-free check: the admin login sets a readable `admin_ui` cookie
 // that carries no authority. Without it (and away from /admin) the feed never
 // mounts, so visitors do not poll an endpoint that would only 401 them.
@@ -180,7 +187,11 @@ export default function ActivityFeed() {
   const posRef = useRef<FeedPos | null>(null)
   posRef.current = pos
   const [pillHeight, setPillHeight] = useState(44)
+  const [pillWidth, setPillWidth] = useState(110)
   const [viewport, setViewport] = useState({ w: 0, h: 0 })
+  // Installed on a phone the browser draws its home indicator over the bottom
+  // safe area, so a pill parked at 8px would sit on top of it.
+  const [safeBottom, setSafeBottom] = useState(0)
   const pillRef = useRef<HTMLButtonElement | null>(null)
   const dragRef = useRef<{
     startX: number
@@ -196,6 +207,12 @@ export default function ActivityFeed() {
   useEffect(() => {
     function measure() {
       setViewport({ w: window.innerWidth, h: window.innerHeight })
+      const probe = document.createElement('div')
+      probe.style.cssText =
+        'position:fixed;bottom:0;left:0;width:0;height:env(safe-area-inset-bottom);visibility:hidden;pointer-events:none'
+      document.body.appendChild(probe)
+      setSafeBottom(probe.getBoundingClientRect().height || 0)
+      probe.remove()
     }
     measure()
     try {
@@ -213,16 +230,24 @@ export default function ActivityFeed() {
     return () => window.removeEventListener('resize', measure)
   }, [])
 
+  // The site navbar is sticky above the pill: a spot under it would leave the
+  // pill visible but impossible to tap, so the top of that bar is the ceiling.
+  const topInset = Math.max(8, navBottom())
+
   // Keep a remembered spot on screen when the window shrinks or rotates.
   useEffect(() => {
     if (!pos || !viewport.w) return
     const pill = pillRef.current
-    const w = pill?.offsetWidth ?? 120
+    const w = pill?.offsetWidth ?? pillWidth
     const h = pill?.offsetHeight ?? pillHeight
+    const edge = 8 + safeBottom
     const right = Math.min(Math.max(8, pos.right), Math.max(8, viewport.w - w - 8))
-    const bottom = Math.min(Math.max(8, pos.bottom), Math.max(8, viewport.h - h - 8))
+    const bottom = Math.min(
+      Math.max(edge, pos.bottom),
+      Math.max(edge, viewport.h - h - topInset - 8)
+    )
     if (right !== pos.right || bottom !== pos.bottom) setPos({ right, bottom })
-  }, [pos, viewport, pillHeight])
+  }, [pos, viewport, pillHeight, pillWidth, safeBottom, topInset])
 
   function startDrag(event: React.PointerEvent<HTMLButtonElement>) {
     const pill = pillRef.current
@@ -240,6 +265,7 @@ export default function ActivityFeed() {
       moved: false,
     }
     setPillHeight(rect.height)
+    setPillWidth(rect.width)
     try {
       pill.setPointerCapture(event.pointerId)
     } catch {
@@ -257,9 +283,13 @@ export default function ActivityFeed() {
     drag.moved = true
     const vw = window.innerWidth
     const vh = window.innerHeight
+    const edge = 8 + safeBottom
     const next: FeedPos = {
       right: Math.min(Math.max(8, drag.right - dx), Math.max(8, vw - drag.w - 8)),
-      bottom: Math.min(Math.max(8, drag.bottom - dy), Math.max(8, vh - drag.h - 8)),
+      bottom: Math.min(
+        Math.max(edge, drag.bottom - dy),
+        Math.max(edge, vh - drag.h - topInset - 8)
+      ),
     }
     posRef.current = next
     setPos(next)
@@ -402,6 +432,13 @@ export default function ActivityFeed() {
       setOpen(false)
       return
     }
+    // A phone has no room for the panel and the page under it: the inbox would
+    // open hidden behind the feed. There the pill is the whole story until it
+    // is tapped.
+    if (!window.matchMedia('(min-width: 1024px)').matches) {
+      setOpen(false)
+      return
+    }
     try {
       if (localStorage.getItem('admin-activity-collapsed') === '1') return
       setOpen(true)
@@ -452,21 +489,40 @@ export default function ActivityFeed() {
   // The panel opens towards whichever side has room, so the pill can live
   // anywhere on the screen, including the top half.
   const pillBottomInset = pos ? pos.bottom : 16
-  const spaceAbove = Math.max(0, viewport.h - pillBottomInset - pillHeight - 8)
-  const spaceBelow = Math.max(0, pillBottomInset - 8)
+  // Nothing may slide under the sticky navbar: it would cover the panel's own
+  // title row and swallow taps meant for it.
+  const spaceAbove = Math.max(0, viewport.h - pillBottomInset - pillHeight - topInset - 16)
+  const spaceBelow = Math.max(0, pillBottomInset - 16)
   const openUp = spaceAbove >= spaceBelow
-  const panelStyle: CSSProperties = pos
+  // Anchored to the viewport rather than to the pill: a pill dragged to the
+  // middle of a phone screen used to open the panel half past the edge.
+  const panelWidth = Math.min(368, Math.max(0, viewport.w - 16))
+  const pillRightEdge = viewport.w - (pos ? pos.right : 16)
+  const pillLeftEdge = pillRightEdge - pillWidth
+  const roomRight = viewport.w - pillLeftEdge - 8
+  const preferredLeft = roomRight >= panelWidth ? pillLeftEdge : pillRightEdge - panelWidth
+  const panelLeft = Math.min(Math.max(8, preferredLeft), Math.max(8, viewport.w - panelWidth - 8))
+  const panelStyle: CSSProperties = viewport.w
     ? {
-        ...(openUp ? { bottom: 'calc(100% + 0.5rem)' } : { top: 'calc(100% + 0.5rem)' }),
-        ...(viewport.w - pos.right < viewport.w / 2 ? { left: 0 } : { right: 0 }),
-        maxHeight: Math.max(200, openUp ? spaceAbove : spaceBelow),
+        position: 'fixed',
+        left: panelLeft,
+        width: panelWidth,
+        ...(openUp
+          ? { bottom: pillBottomInset + pillHeight + 8 }
+          : { top: viewport.h - pillBottomInset + 8 }),
+        maxHeight: Math.min(
+          Math.max(200, Math.round(viewport.h * 0.7)),
+          Math.max(120, openUp ? spaceAbove : spaceBelow)
+        ),
       }
     : { bottom: 'calc(100% + 0.5rem)', right: 0, maxHeight: 'min(70vh, 30rem)' }
 
   return (
     <div
       className={`fixed z-40 flex flex-col items-end gap-2 print:hidden ${
-        pos ? '' : 'bottom-4 right-4 w-[min(23rem,calc(100vw-2rem))]'
+        pos
+          ? ''
+          : 'bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 w-[min(23rem,calc(100vw-2rem))]'
       }`}
       style={pos ? { right: pos.right, bottom: pos.bottom } : undefined}
     >

@@ -27,7 +27,18 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     }
     const meta = (await metaRes.json()) as { url?: string; mime_type?: string }
 
-    const bin = await fetch(meta.url || '', { headers: { Authorization: `Bearer ${token}` } })
+    // Audio players need a total size before they will show a duration or let
+    // the admin scrub, and a plain stream has none. Pass the size and any
+    // byte-range request through so voice notes behave like real files.
+    const download = new URL(request.url).searchParams.get('download') === '1'
+    const range = download ? null : request.headers.get('range')
+
+    const bin = await fetch(meta.url || '', {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(range ? { range } : {}),
+      },
+    })
     if (!bin.ok || !bin.body) {
       return NextResponse.json({ error: 'Could not download media' }, { status: 502 })
     }
@@ -36,11 +47,17 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const ext = mime.split('/')[1]?.replace(/[^a-z0-9]/gi, '') || 'jpg'
     // ?download=1 turns the same stream into an attachment so the admin can
     // keep a copy as evidence instead of only viewing it inline.
-    const download = new URL(request.url).searchParams.get('download') === '1'
+    const length = bin.headers.get('content-length')
+    const contentRange = bin.headers.get('content-range')
+    const acceptRanges = bin.headers.get('accept-ranges')
 
     return new NextResponse(bin.body, {
+      status: bin.status === 206 ? 206 : 200,
       headers: {
         'content-type': mime,
+        ...(length ? { 'content-length': length } : {}),
+        ...(contentRange ? { 'content-range': contentRange } : {}),
+        ...(acceptRanges ? { 'accept-ranges': acceptRanges } : {}),
         ...(download
           ? { 'content-disposition': `attachment; filename="whatsapp-${id}.${ext}"` }
           : {}),
