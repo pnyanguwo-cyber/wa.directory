@@ -191,7 +191,9 @@ export function parseThemeSelection(raw: unknown): ThemeSelection {
 export async function buildSiteView(
   business: Business,
   itemList: BusinessItem[],
-  testimonials: SiteTestimonial[]
+  testimonials: SiteTestimonial[],
+  /** Admin-managed cover for this business's category, when it has no hero. */
+  options?: { categoryHero?: string | null }
 ): Promise<SiteView> {
   const cleanCats = dedupeCategories(business.category)
   const content =
@@ -272,7 +274,11 @@ export async function buildSiteView(
   const contactCtaText = getContrastColor(contactBg)
 
   const coverImage =
-    blocks.visuals?.hero || blocks.gallery?.[0] || itemPhotos[0] || getCategoryImage(business.category)
+    blocks.visuals?.hero ||
+    blocks.gallery?.[0] ||
+    itemPhotos[0] ||
+    options?.categoryHero ||
+    getCategoryImage(business.category)
   const isHeroDark = coverImage ? true : heroBg ? isDark(heroBg) : accentDark
 
   // A custom hero (often an animated GIF) has no measured luminance, so it

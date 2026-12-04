@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import { ImagePlus, Trash2 } from 'lucide-react'
 import { ConfirmDialog, adminFetch, AdminSectionHeader } from './shared'
 
 interface CategoryRow {
@@ -12,6 +13,13 @@ interface CategoryRow {
   active: boolean
   special: boolean
   business_count: number
+}
+
+// One default website cover: sites in this category with no hero of their own
+// pick one of these, so the admin never has to chase generated sites one by one.
+interface CoverImage {
+  name: string
+  url: string
 }
 
 export default function AdminCategories() {
@@ -28,10 +36,66 @@ export default function AdminCategories() {
   const [editIcon, setEditIcon] = useState('')
   const [editKeywords, setEditKeywords] = useState('')
   const [editSpecial, setEditSpecial] = useState(false)
+  const [coversFor, setCoversFor] = useState<CategoryRow | null>(null)
+  const [covers, setCovers] = useState<CoverImage[]>([])
+  const [coversLoading, setCoversLoading] = useState(false)
+  const [uploading, setUploading] = useState(false)
 
   useEffect(() => {
     load()
   }, [])
+
+  async function openCovers(row: CategoryRow) {
+    setCoversFor(row)
+    setCovers([])
+    setCoversLoading(true)
+    const { ok, data } = await adminFetch(`/api/admin/category-images?category=${encodeURIComponent(row.name)}`)
+    if (ok) setCovers(data.images || [])
+    setCoversLoading(false)
+  }
+
+  async function uploadCovers(category: string, files: FileList | null) {
+    const list = files ? Array.from(files) : []
+    if (!list.length) return
+    setUploading(true)
+    setMessage('')
+
+    const form = new FormData()
+    form.append('category', category)
+    for (const file of list) form.append('files', file)
+
+    const res = await fetch('/api/admin/category-images', { method: 'POST', body: form })
+    const data = await res.json().catch(() => null)
+    setUploading(false)
+
+    if (!res.ok) {
+      setMessage(data?.error || 'Could not upload those covers')
+      return
+    }
+
+    if (coversFor && coversFor.name === category) await openCovers(coversFor)
+    setMessage(
+      [
+        data.added ? `${data.added} cover${data.added === 1 ? '' : 's'} added to ${category}` : '',
+        data.rejected?.length ? `${data.rejected.length} file${data.rejected.length === 1 ? '' : 's'} skipped` : '',
+      ]
+        .filter(Boolean)
+        .join(' · ') || data.error || 'Nothing was uploaded'
+    )
+  }
+
+  async function removeCover(image: CoverImage) {
+    if (!coversFor) return
+    const { ok, data } = await adminFetch('/api/admin/category-images', {
+      method: 'DELETE',
+      body: JSON.stringify({ category: coversFor.name, name: image.name }),
+    })
+    if (!ok) {
+      setMessage(data?.error || 'Could not remove that cover')
+      return
+    }
+    setCovers(previous => previous.filter(item => item.name !== image.name))
+  }
 
   async function load() {
     const { ok, status, data } = await adminFetch('/api/admin/categories')
@@ -182,6 +246,88 @@ export default function AdminCategories() {
         </div>
       )}
 
+      {coversFor && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-black/40 backdrop-blur-sm animate-fade-in">
+          <div className="bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl max-w-2xl w-full p-6 space-y-4 animate-slide-up border border-white max-h-[90vh] overflow-y-auto">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="text-lg font-bold text-text-primary">
+                  Website covers — {coversFor.icon} {coversFor.name}
+                </h2>
+                <p className="mt-1 text-[11.5px] leading-relaxed text-text-secondary">
+                  A generated site in this category with no hero of its own gets one of these, picked per site.
+                  An owner who uploads their own hero always keeps it.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCoversFor(null)}
+                className="btn-secondary h-9 px-3 text-xs font-semibold shrink-0"
+              >
+                Close
+              </button>
+            </div>
+
+            <label
+              className={`flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed px-4 py-6 text-center transition-colors ${
+                uploading
+                  ? 'border-gray-200 bg-surface/60 text-text-secondary'
+                  : 'border-whatsapp-200 bg-whatsapp-50/40 text-whatsapp-800 hover:border-whatsapp-300 hover:bg-whatsapp-50'
+              }`}
+            >
+              <ImagePlus className="h-5 w-5" />
+              <span className="text-xs font-semibold">
+                {uploading ? 'Uploading…' : 'Choose cover images — pick as many as you like'}
+              </span>
+              <span className="text-[10.5px] text-text-secondary">
+                JPG, PNG, WebP or GIF · up to 6MB each · used across every site in this category
+              </span>
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                multiple
+                disabled={uploading}
+                className="hidden"
+                onChange={event => {
+                  void uploadCovers(coversFor.name, event.target.files)
+                  // Let the same file be picked again after a remove.
+                  event.target.value = ''
+                }}
+              />
+            </label>
+
+            {coversLoading ? (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {[1, 2, 3].map(i => (
+                  <div key={i} className="skeleton aspect-video w-full rounded-xl" />
+                ))}
+              </div>
+            ) : covers.length === 0 ? (
+              <p className="rounded-xl border border-gray-100 bg-surface/60 px-4 py-6 text-center text-xs text-text-secondary">
+                No covers yet — sites in this category still fall back to the old built-in photo.
+              </p>
+            ) : (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {covers.map(image => (
+                  <div key={image.name} className="group relative overflow-hidden rounded-xl border border-gray-200">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={image.url} alt="" className="aspect-video w-full object-cover" />
+                    <button
+                      type="button"
+                      onClick={() => removeCover(image)}
+                      aria-label="Remove cover"
+                      className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-lg bg-black/55 text-white backdrop-blur-sm transition-colors hover:bg-red-600"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       <AdminSectionHeader
         title="Categories"
         subtitle={`${rows.length} categories, ${rows.filter(r => r.active).length} active`}
@@ -228,12 +374,13 @@ export default function AdminCategories() {
         <p className="text-center text-text-secondary text-sm py-10">No categories yet.</p>
       ) : (
         <div className="neo-card overflow-x-auto">
-          <table className="w-full text-sm min-w-[480px]">
+          <table className="w-full text-sm min-w-[560px]">
             <thead>
               <tr className="text-left text-xs text-text-secondary border-b border-gray-100">
                 <th className="px-4 py-3 font-semibold">Category</th>
                 <th className="px-4 py-3 font-semibold hidden sm:table-cell">Keywords</th>
                 <th className="px-4 py-3 font-semibold">Used by</th>
+                <th className="px-4 py-3 font-semibold">Covers</th>
                 <th className="px-4 py-3 font-semibold">Status</th>
                 <th className="px-4 py-3 font-semibold text-right">Actions</th>
               </tr>
@@ -249,6 +396,14 @@ export default function AdminCategories() {
                     {(r.keywords || []).join(', ')}
                   </td>
                   <td className="px-4 py-3 text-text-secondary">{r.business_count}</td>
+                  <td className="px-4 py-3">
+                    <button
+                      onClick={() => openCovers(r)}
+                      className="rounded-full bg-surface px-2.5 py-1 text-xs font-semibold text-text-primary transition-all hover:bg-whatsapp-50"
+                    >
+                      Manage
+                    </button>
+                  </td>
                   <td className="px-4 py-3">
                     <button
                       onClick={() => toggleActive(r)}

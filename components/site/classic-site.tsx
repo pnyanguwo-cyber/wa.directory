@@ -61,12 +61,15 @@ export default async function ClassicSiteView({
   itemList,
   testimonials,
   designOverride,
+  categoryHero,
 }: {
   business: Business
   itemList: BusinessItem[]
   testimonials: PreviewTestimonial[]
   /** Unsaved preset picked in the portal editor. */
   designOverride?: string
+  /** Admin-managed cover for this category, used when the owner has none. */
+  categoryHero?: string | null
 }) {
   const cleanCats = dedupeCategories(business.category)
   const content =
@@ -168,7 +171,11 @@ export default async function ClassicSiteView({
   // 5-tier resolution: custom hero visual → owner gallery → active item photo
   // → category → procedural mesh (null)
   const coverImage =
-    blocks.visuals?.hero || blocks.gallery?.[0] || itemPhotos[0] || getCategoryImage(business.category)
+    blocks.visuals?.hero ||
+    blocks.gallery?.[0] ||
+    itemPhotos[0] ||
+    categoryHero ||
+    getCategoryImage(business.category)
   // Section art the owner uploaded for the services and contact bands.
   const servicesVisual = blocks.visuals?.services || ''
   const contactVisual = blocks.visuals?.contact || ''

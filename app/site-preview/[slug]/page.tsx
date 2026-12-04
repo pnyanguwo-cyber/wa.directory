@@ -8,6 +8,7 @@ import { isAdmin } from '@/lib/admin-auth'
 import { getActingPortalBusiness } from '@/lib/portal'
 import { resolveTheme, type WebsiteThemeEntry } from '@/registry/websites'
 import { ORIENTATIONS, buildSiteView, type ThemeProps } from '@/lib/site-view'
+import { categoryHeroFor } from '@/lib/category-heroes'
 import { CartProvider } from '@/components/order/cart'
 import ClassicSiteView from '@/components/site/classic-site'
 import { applySitePreviewDraft, decodeSitePreviewDraft } from '@/lib/site-preview-draft'
@@ -86,7 +87,8 @@ export default async function SitePreviewPage({
     .filter((r) => r.comment.trim())
     .slice(0, 6)
 
-  const site = await buildSiteView(business, itemList, testimonials)
+  const categoryHero = await categoryHeroFor(business)
+  const site = await buildSiteView(business, itemList, testimonials, { categoryHero })
 
   const requestedTheme = typeof searchParams.theme === 'string' ? searchParams.theme.trim() : ''
   // Fall back to the saved design so the pane works without a query param.
@@ -104,6 +106,7 @@ export default async function SitePreviewPage({
         itemList={itemList}
         testimonials={testimonials}
         designOverride={themeId || undefined}
+        categoryHero={categoryHero}
       />
     )
   }

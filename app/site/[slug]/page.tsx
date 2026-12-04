@@ -5,6 +5,7 @@ import type { Metadata } from 'next'
 import type { Business, BusinessItem } from '@/types'
 import { resolveTheme } from '@/registry/websites'
 import { buildSiteView, type ThemeProps } from '@/lib/site-view'
+import { categoryHeroFor } from '@/lib/category-heroes'
 import type { ComponentType } from 'react'
 
 import ClassicSiteView from '@/components/site/classic-site'
@@ -81,7 +82,10 @@ export default async function BusinessSitePage({ params }: { params: { slug: str
     .filter((r) => r.comment.trim())
     .slice(0, 6)
 
-  const site = await buildSiteView(business, itemList, testimonials)
+  // Admin-managed default cover for this category: the last fallback before
+  // the static category photo, and never ahead of the owner's own images.
+  const categoryHero = await categoryHeroFor(business)
+  const site = await buildSiteView(business, itemList, testimonials, { categoryHero })
 
   const themeEntry = await resolveTheme(site.theme.design)
   if (themeEntry) {
@@ -123,6 +127,7 @@ export default async function BusinessSitePage({ params }: { params: { slug: str
         business={business}
         itemList={itemList}
         testimonials={testimonials}
+        categoryHero={categoryHero}
       />
     </>
   )
