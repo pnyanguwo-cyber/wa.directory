@@ -67,13 +67,15 @@
     @apply inline-flex items-center justify-center w-4 h-4 sm:w-5 sm:h-5 shrink-0 drop-shadow-sm;
   }
 
-  /* Primary action button - Mac style */
+  /* Primary action button - WhatsApp green gradient */
   .btn-primary {
-    @apply bg-[var(--whatsapp-primary)] text-white font-medium rounded-xl transition-all duration-200 ease-out shadow-sm;
+    background: linear-gradient(to right, rgb(var(--whatsapp-secondary)), rgb(var(--whatsapp-primary)));
+    @apply text-white font-medium rounded-xl transition-all duration-200 ease-out shadow-sm;
     box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
   }
   .btn-primary:hover {
-    @apply bg-[var(--whatsapp-secondary)] hover:-translate-y-0.5 hover:shadow-md;
+    background: linear-gradient(to right, rgb(var(--whatsapp-primary)), rgb(var(--whatsapp-secondary)));
+    @apply hover:-translate-y-0.5 hover:shadow-md;
   }
   .btn-primary:active {
     @apply translate-y-0.5 scale-[0.96];

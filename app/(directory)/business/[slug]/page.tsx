@@ -329,21 +329,14 @@ async function BusinessContent({ slug }: { slug: string }) {
 
           <div className="card overflow-hidden">
             <div className="h-20 sm:h-40 relative overflow-hidden">
-              {getCategoryImage(business.category) ? (
-                <Image
-                  src={getCategoryImage(business.category)!}
-                  alt=""
-                  fill
-                  sizes="(max-width: 640px) 100vw, 768px"
-                  className="object-cover"
-                />
-              ) : (
-                <div className={`w-full h-full bg-gradient-to-r ${
-                  yellow
-                    ? 'from-amber-100 via-amber-200 to-yellow-200'
-                    : 'from-whatsapp-100 to-whatsapp-200'
-                }`} />
-              )}
+              <Image
+                src="/wad1.webp"
+                alt=""
+                fill
+                sizes="(max-width: 640px) 100vw, 768px"
+                className="object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-transparent to-white/40" />
               <CategoryDoodle
                 categories={business.category}
                 strokeWidth={0.9}
