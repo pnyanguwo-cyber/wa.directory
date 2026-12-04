@@ -319,7 +319,7 @@ export async function POST(request: Request) {
     // by the admin password because zeroing live inventory numbers is easy to
     // confuse with a data wipe.
     if (action === 'launch_counts_reset' || action === 'launch_counts_clear') {
-      if (!verifyAdminPassword(body?.password)) {
+      if (!(await verifyAdminPassword(body?.password))) {
         return NextResponse.json({ error: 'wrong password' }, { status: 401 })
       }
       const at = action === 'launch_counts_reset' ? new Date().toISOString() : null

@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 import { createHmac, timingSafeEqual, createHash } from 'node:crypto'
+import { getBotSetting } from './bot-settings'
 
 const COOKIE = 'admin_token'
 const MAX_AGE_MS = 24 * 60 * 60 * 1000
@@ -45,8 +46,11 @@ export function verifyAdminToken(token: string | undefined | null): boolean {
 
 // Constant-time password check that does not leak length. Both sides are
 // hashed to a fixed-width digest before comparison.
-export function verifyAdminPassword(input: unknown): boolean {
-  const expected = process.env.ADMIN_PASSWORD
+// Checks bot_settings 'admin_password' first (user-changed), then falls
+// back to process.env.ADMIN_PASSWORD.
+export async function verifyAdminPassword(input: unknown): Promise<boolean> {
+  let expected = await getBotSetting('admin_password')
+  if (!expected) expected = process.env.ADMIN_PASSWORD || ''
   if (!expected) return false
   const a = createHash('sha256').update(String(input)).digest()
   const b = createHash('sha256').update(expected).digest()

@@ -17,7 +17,7 @@ export async function POST(request: Request) {
 
     const ip = headers().get('x-forwarded-for')?.split(',')[0]?.trim() || ''
 
-    if (verifyAdminPassword(password)) {
+    if (await verifyAdminPassword(password)) {
       await logActivity({
         kind: 'admin_login',
         channel: 'admin',

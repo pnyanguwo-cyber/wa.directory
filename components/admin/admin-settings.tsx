@@ -73,6 +73,11 @@ export default function AdminSettings() {
   const [countConfirm, setCountConfirm] = useState(false)
   const [countPassword, setCountPassword] = useState('')
   const [countMode, setCountMode] = useState<'reset' | 'clear'>('reset')
+  const [pwdCurrent, setPwdCurrent] = useState('')
+  const [pwdNew, setPwdNew] = useState('')
+  const [pwdConfirm, setPwdConfirm] = useState('')
+  const [pwdMsg, setPwdMsg] = useState('')
+  const [pwdBusy, setPwdBusy] = useState(false)
   const [loading, setLoading] = useState(true)
   const [msg, setMsg] = useState('')
   // Payment gateway + pricing controls
@@ -534,6 +539,82 @@ export default function AdminSettings() {
             </div>
           )}
           {countMsg && <p className="text-xs font-semibold text-whatsapp-700">{countMsg}</p>}
+        </div>
+      )}
+
+      {!loading && (
+        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3">
+          <div>
+            <h3 className="text-sm font-bold text-text-primary">🔑 Change admin password</h3>
+            <p className="text-xs text-text-secondary mt-1">
+              Update the shared admin password. You will need the current password to confirm. The new password
+              takes effect immediately for the next login.
+            </p>
+          </div>
+          <div className="space-y-2">
+            <input
+              type="password"
+              value={pwdCurrent}
+              onChange={e => setPwdCurrent(e.target.value)}
+              placeholder="Current password"
+              autoComplete="current-password"
+              className="h-9 px-3 rounded-xl border border-gray-200 text-xs w-full max-w-xs"
+            />
+            <input
+              type="password"
+              value={pwdNew}
+              onChange={e => setPwdNew(e.target.value)}
+              placeholder="New password"
+              autoComplete="new-password"
+              className="h-9 px-3 rounded-xl border border-gray-200 text-xs w-full max-w-xs"
+            />
+            <input
+              type="password"
+              value={pwdConfirm}
+              onChange={e => setPwdConfirm(e.target.value)}
+              placeholder="Confirm new password"
+              autoComplete="new-password"
+              className="h-9 px-3 rounded-xl border border-gray-200 text-xs w-full max-w-xs"
+            />
+            <div className="flex items-center gap-2">
+              <button
+                onClick={async () => {
+                  if (pwdNew !== pwdConfirm) {
+                    setPwdMsg('New passwords do not match')
+                    return
+                  }
+                  if (pwdNew.length < 4) {
+                    setPwdMsg('New password must be at least 4 characters')
+                    return
+                  }
+                  setPwdBusy(true)
+                  setPwdMsg('')
+                  try {
+                    const res = await adminFetch('/api/admin/reset-password', {
+                      method: 'POST',
+                      body: JSON.stringify({ currentPassword: pwdCurrent, newPassword: pwdNew }),
+                    })
+                    if (res.ok && res.data?.success) {
+                      setPwdMsg('Password changed successfully')
+                      setPwdCurrent('')
+                      setPwdNew('')
+                      setPwdConfirm('')
+                    } else {
+                      setPwdMsg(res.data?.error || 'Failed to change password')
+                    }
+                  } catch {
+                    setPwdMsg('Network error')
+                  }
+                  setPwdBusy(false)
+                }}
+                disabled={pwdBusy || !pwdCurrent || !pwdNew || !pwdConfirm}
+                className="h-9 px-4 rounded-xl bg-whatsapp-500 text-white text-xs font-bold disabled:opacity-50"
+              >
+                {pwdBusy ? 'Changing…' : 'Change password'}
+              </button>
+            </div>
+            {pwdMsg && <p className="text-xs font-semibold text-whatsapp-700">{pwdMsg}</p>}
+          </div>
         </div>
       )}
 
