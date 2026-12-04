@@ -22,7 +22,7 @@ export default function AdminSiteEditor({
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-surface" role="dialog" aria-modal="true" aria-label={`Website editor for ${business.name}`}>
       <header className="shrink-0 border-b border-gray-200 bg-white/95 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-[1680px] flex-wrap items-center gap-2 px-4 py-3 sm:px-6 lg:px-8">
           <div className="min-w-0 flex-1">
             <p className="text-[11px] font-bold uppercase tracking-wider text-text-secondary">Website editor</p>
             <h2 className="truncate text-base font-bold text-text-primary">{business.name}</h2>
@@ -53,7 +53,7 @@ export default function AdminSiteEditor({
       </header>
 
       <div className="flex-1 overflow-y-auto overscroll-contain">
-        <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6">
+        <div className="mx-auto max-w-[1680px] px-4 py-5 sm:px-6 lg:px-8">
           <PortalSite
             businessId={business.id}
             businessSlug={slug}
