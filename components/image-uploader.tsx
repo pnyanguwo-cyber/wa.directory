@@ -37,6 +37,32 @@ interface ImageUploaderProps {
 
 const DEFAULT_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif'
 const DEFAULT_MAX_BYTES = 6 * 1024 * 1024
+const DEFAULT_QUALITY = 0.85
+
+function compressImage(file: File, quality = DEFAULT_QUALITY): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = (e) => {
+      const img = new Image()
+      img.onload = () => {
+        const canvas = document.createElement('canvas')
+        canvas.width = img.width
+        canvas.height = img.height
+        const ctx = canvas.getContext('2d')
+        if (!ctx) return reject(new Error('Could not get canvas context'))
+        ctx.drawImage(img, 0, 0)
+        canvas.toBlob(
+          (blob) => resolve(blob || new Blob([], { type: file.type })),
+          file.type || 'image/jpeg',
+          quality,
+        )
+      }
+      img.src = e.target?.result as string
+    }
+    reader.onerror = () => reject(new Error('Could not read file'))
+    reader.readAsDataURL(file)
+  })
+}
 
 function prettyFileName(name: string): string {
   const base = name.replace(/\.[^.]+$/, '')
@@ -170,17 +196,21 @@ export function ImageUploader({
         })
         continue
       }
-      if (file.size > maxBytes) {
+      // Compress large images to reduce upload size
+      const compressed = file.size > maxBytes
+        ? await compressImage(file, 0.7)
+        : file
+      if (compressed.size > maxBytes) {
         localErrors.push({
           id: `error-${file.name}-${Math.random().toString(36).slice(2, 7)}`,
           displayName: prettyFileName(file.name),
           progress: 0,
           status: 'error',
-          error: `Too large (max ${Math.round(maxBytes / (1024 * 1024))}MB)`,
+          error: `Too large after compression (max ${Math.round(maxBytes / (1024 * 1024))}MB)`,
         })
         continue
       }
-      valid.push(file)
+      valid.push(compressed as File)
     }
 
     if (localErrors.length) {
