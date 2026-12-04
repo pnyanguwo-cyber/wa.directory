@@ -60,6 +60,8 @@ const QUICK_REPLIES = [
 
 // State for editable quick replies
 const [quickReplyTexts, setQuickReplyTexts] = useState(QUICK_REPLIES)
+const [editingReplyIndex, setEditingReplyIndex] = useState<number | null>(null)
+const [editingReplyText, setEditingReplyText] = useState('')
 
 function chatMessageKey(message: ChatMessage): string {
   return `${message.id}|${message.at || ''}|${message.direction}`
@@ -1676,19 +1678,62 @@ export default function ChatWorkspace({
                         <p className="border-b border-gray-100 px-3 py-1.5 text-[10.5px] font-bold uppercase tracking-wide text-gray-400">
                           Quick replies
                         </p>
-                        {quickReplyTexts.map(text => (
-                          <button
-                            key={text}
-                            type="button"
-                            onClick={() => {
-                              setReply(text)
-                              setQuickOpen(false)
-                              requestAnimationFrame(() => replyRef.current?.focus())
-                            }}
-                            className="block w-full px-3 py-2 text-left text-[12px] leading-snug text-text-primary transition-colors hover:bg-surface"
-                          >
-                            {text}
-                          </button>
+                        {quickReplyTexts.map((text, index) => (
+                          editingReplyIndex === index ? (
+                            <div key={text} className="flex items-center gap-2 px-3 py-2">
+                              <input
+                                type="text"
+                                value={editingReplyText}
+                                onChange={e => setEditingReplyText(e.target.value)}
+                                className="flex-1 rounded border border-gray-300 px-2 py-1 text-[12px] outline-none focus:border-whatsapp-400"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const newTexts = [...quickReplyTexts]
+                                  newTexts[index] = editingReplyText
+                                  setQuickReplyTexts(newTexts)
+                                  setEditingReplyIndex(null)
+                                }}
+                                className="rounded bg-whatsapp-500 px-2 py-1 text-[10px] text-white hover:bg-whatsapp-600"
+                              >
+                                Save
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setEditingReplyIndex(null)}
+                                className="rounded bg-surface px-2 py-1 text-[10px] text-gray-500 hover:bg-gray-100"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          ) : (
+                            <div key={text} className="flex items-center justify-between gap-2 px-3 py-2 hover:bg-surface">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setReply(text)
+                                  setQuickOpen(false)
+                                  requestAnimationFrame(() => replyRef.current?.focus())
+                                }}
+                                className="flex-1 text-left text-[12px] leading-snug text-text-primary"
+                              >
+                                {text}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={e => {
+                                  e.stopPropagation()
+                                  setEditingReplyIndex(index)
+                                  setEditingReplyText(text)
+                                }}
+                                className="rounded p-1 text-[10px] text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+                                title="Edit quick reply"
+                              >
+                                Edit
+                              </button>
+                            </div>
+                          )
                         ))}
                       </div>
                     )}
