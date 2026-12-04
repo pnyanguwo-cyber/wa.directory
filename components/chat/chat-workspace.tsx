@@ -58,6 +58,9 @@ const QUICK_REPLIES = [
   'Thanks for your patience — all sorted on our side.',
 ]
 
+// State for editable quick replies
+const [quickReplyTexts, setQuickReplyTexts] = useState(QUICK_REPLIES)
+
 function chatMessageKey(message: ChatMessage): string {
   return `${message.id}|${message.at || ''}|${message.direction}`
 }
@@ -1673,7 +1676,7 @@ export default function ChatWorkspace({
                         <p className="border-b border-gray-100 px-3 py-1.5 text-[10.5px] font-bold uppercase tracking-wide text-gray-400">
                           Quick replies
                         </p>
-                        {QUICK_REPLIES.map(text => (
+                        {quickReplyTexts.map(text => (
                           <button
                             key={text}
                             type="button"
@@ -1713,6 +1716,8 @@ export default function ChatWorkspace({
                           if (event.key === 'Enter' && !event.shiftKey) {
                             event.preventDefault()
                             void sendReply()
+                          } else if (event.key === 'Enter' && event.shiftKey) {
+                            // New line with Shift+Enter
                           }
                         }}
                         maxLength={4000}
@@ -1731,7 +1736,7 @@ export default function ChatWorkspace({
                     </div>
                     <div className="flex items-center justify-between gap-2 px-1 text-[10.5px] leading-relaxed text-gray-400">
                       <span className="truncate">
-                        {detail?.replyHint || 'Sent from the directory WhatsApp number. Enter sends, Shift+Enter adds a line.'}
+                        {detail?.replyHint || 'Ctrl+Enter sends, Shift+Enter adds a new line.'}
                       </span>
                       <span className={`shrink-0 tabular-nums ${reply.length > 3600 ? 'text-amber-600' : ''}`}>{reply.length}/4000</span>
                     </div>
@@ -1739,8 +1744,7 @@ export default function ChatWorkspace({
                 ) : (
                   <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
                     <p className="min-w-0 flex-1 text-[10px] leading-relaxed text-text-secondary">
-                      {detail?.replyHint ||
-                        'Replies are sent from WhatsApp Business on your phone. This workspace is transcript-only.'}
+                      {detail?.replyHint || 'Ctrl+Enter sends, Shift+Enter adds a new line. Replies are sent from WhatsApp Business on your phone. This workspace is transcript-only.'}
                     </p>
                     <div className="flex shrink-0 gap-1.5">
                       <button
