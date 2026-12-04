@@ -2,8 +2,10 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { ImagePlus, Trash2 } from 'lucide-react'
+import { Image as ImageIcon, Trash2 } from 'lucide-react'
 import { ConfirmDialog, adminFetch, AdminSectionHeader } from './shared'
+import { ImageUploader } from '@/components/image-uploader'
+import { MAX_CATEGORY_COVERS } from '@/lib/category-covers'
 
 interface CategoryRow {
   id: string
@@ -39,7 +41,7 @@ export default function AdminCategories() {
   const [coversFor, setCoversFor] = useState<CategoryRow | null>(null)
   const [covers, setCovers] = useState<CoverImage[]>([])
   const [coversLoading, setCoversLoading] = useState(false)
-  const [uploading, setUploading] = useState(false)
+  const [coversMessage, setCoversMessage] = useState('')
 
   useEffect(() => {
     load()
@@ -48,40 +50,20 @@ export default function AdminCategories() {
   async function openCovers(row: CategoryRow) {
     setCoversFor(row)
     setCovers([])
+    setCoversMessage('')
     setCoversLoading(true)
     const { ok, data } = await adminFetch(`/api/admin/category-images?category=${encodeURIComponent(row.name)}`)
     if (ok) setCovers(data.images || [])
+    else setCoversMessage(data?.error || 'Could not load covers')
     setCoversLoading(false)
   }
 
-  async function uploadCovers(category: string, files: FileList | null) {
-    const list = files ? Array.from(files) : []
-    if (!list.length) return
-    setUploading(true)
-    setMessage('')
-
-    const form = new FormData()
-    form.append('category', category)
-    for (const file of list) form.append('files', file)
-
-    const res = await fetch('/api/admin/category-images', { method: 'POST', body: form })
-    const data = await res.json().catch(() => null)
-    setUploading(false)
-
-    if (!res.ok) {
-      setMessage(data?.error || 'Could not upload those covers')
-      return
-    }
-
-    if (coversFor && coversFor.name === category) await openCovers(coversFor)
-    setMessage(
-      [
-        data.added ? `${data.added} cover${data.added === 1 ? '' : 's'} added to ${category}` : '',
-        data.rejected?.length ? `${data.rejected.length} file${data.rejected.length === 1 ? '' : 's'} skipped` : '',
-      ]
-        .filter(Boolean)
-        .join(' · ') || data.error || 'Nothing was uploaded'
+  function coverUploaded(image: { url: string; name?: string }) {
+    const name = image.name || image.url.split('/').pop() || image.url
+    setCovers(previous =>
+      previous.some(item => item.name === name) ? previous : [...previous, { name, url: image.url }],
     )
+    setCoversMessage('')
   }
 
   async function removeCover(image: CoverImage) {
@@ -91,7 +73,7 @@ export default function AdminCategories() {
       body: JSON.stringify({ category: coversFor.name, name: image.name }),
     })
     if (!ok) {
-      setMessage(data?.error || 'Could not remove that cover')
+      setCoversMessage(data?.error || 'Could not remove that cover')
       return
     }
     setCovers(previous => previous.filter(item => item.name !== image.name))
@@ -248,53 +230,56 @@ export default function AdminCategories() {
 
       {coversFor && (
         <div className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-black/40 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl max-w-2xl w-full p-6 space-y-4 animate-slide-up border border-white max-h-[90vh] overflow-y-auto">
+          <div className="max-h-[90vh] w-full max-w-3xl space-y-5 overflow-y-auto rounded-3xl border border-white bg-white/95 p-6 shadow-2xl backdrop-blur-xl animate-slide-up">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h2 className="text-lg font-bold text-text-primary">
-                  Website covers — {coversFor.icon} {coversFor.name}
-                </h2>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-lg font-bold text-text-primary">
+                    Website covers — {coversFor.icon} {coversFor.name}
+                  </h2>
+                  <span
+                    className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
+                      covers.length >= MAX_CATEGORY_COVERS
+                        ? 'border-amber-200 bg-amber-50 text-amber-700'
+                        : 'border-whatsapp-200 bg-whatsapp-50 text-whatsapp-700'
+                    }`}
+                  >
+                    {covers.length} of {MAX_CATEGORY_COVERS}
+                  </span>
+                </div>
                 <p className="mt-1 text-[11.5px] leading-relaxed text-text-secondary">
-                  A generated site in this category with no hero of its own gets one of these, picked per site.
-                  An owner who uploads their own hero always keeps it.
+                  Generated sites in this category borrow one of these covers, picked per site. Owners who upload
+                  their own hero always keep it.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setCoversFor(null)}
-                className="btn-secondary h-9 px-3 text-xs font-semibold shrink-0"
+                className="btn-secondary h-9 shrink-0 px-3 text-xs font-semibold"
               >
                 Close
               </button>
             </div>
 
-            <label
-              className={`flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed px-4 py-6 text-center transition-colors ${
-                uploading
-                  ? 'border-gray-200 bg-surface/60 text-text-secondary'
-                  : 'border-whatsapp-200 bg-whatsapp-50/40 text-whatsapp-800 hover:border-whatsapp-300 hover:bg-whatsapp-50'
-              }`}
-            >
-              <ImagePlus className="h-5 w-5" />
-              <span className="text-xs font-semibold">
-                {uploading ? 'Uploading…' : 'Choose cover images — pick as many as you like'}
-              </span>
-              <span className="text-[10.5px] text-text-secondary">
-                JPG, PNG, WebP or GIF · up to 6MB each · used across every site in this category
-              </span>
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/webp,image/gif"
-                multiple
-                disabled={uploading}
-                className="hidden"
-                onChange={event => {
-                  void uploadCovers(coversFor.name, event.target.files)
-                  // Let the same file be picked again after a remove.
-                  event.target.value = ''
-                }}
-              />
-            </label>
+            <ImageUploader
+              endpoint="/api/admin/category-images"
+              fieldName="files"
+              fields={{ category: coversFor.name }}
+              multiple
+              maxBytes={6 * 1024 * 1024}
+              limit={Math.max(0, MAX_CATEGORY_COVERS - covers.length)}
+              disabled={coversLoading}
+              label="Add cover images"
+              hint={`Up to ${MAX_CATEGORY_COVERS} covers · PNG, JPEG, WebP or GIF · 6MB each`}
+              onUploaded={coverUploaded}
+              onError={setCoversMessage}
+            />
+
+            {coversMessage && (
+              <p className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-[11.5px] font-medium text-red-700">
+                {coversMessage}
+              </p>
+            )}
 
             {coversLoading ? (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -303,20 +288,36 @@ export default function AdminCategories() {
                 ))}
               </div>
             ) : covers.length === 0 ? (
-              <p className="rounded-xl border border-gray-100 bg-surface/60 px-4 py-6 text-center text-xs text-text-secondary">
-                No covers yet — sites in this category still fall back to the old built-in photo.
-              </p>
+              <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-gray-200 bg-surface/50 px-4 py-8 text-center">
+                <span className="flex h-10 w-10 items-center justify-center rounded-2xl border border-white bg-white text-text-secondary shadow-sm">
+                  <ImageIcon className="h-4 w-4" />
+                </span>
+                <p className="text-xs font-semibold text-text-primary">No covers yet</p>
+                <p className="max-w-sm text-[11px] text-text-secondary">
+                  Sites in this category fall back to the built-in photo until you add a cover.
+                </p>
+              </div>
             ) : (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {covers.map(image => (
-                  <div key={image.name} className="group relative overflow-hidden rounded-xl border border-gray-200">
+                  <div
+                    key={image.name}
+                    className="group relative overflow-hidden rounded-2xl border border-gray-200/80 bg-white p-1.5 shadow-[0_6px_18px_rgba(15,23,42,0.08),inset_0_1px_0_white]"
+                  >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={image.url} alt="" className="aspect-video w-full object-cover" />
+                    <img
+                      src={image.url}
+                      alt=""
+                      className="aspect-video w-full rounded-xl object-cover"
+                    />
+                    <div className="pointer-events-none absolute inset-x-1.5 bottom-1.5 flex items-center justify-between rounded-lg bg-gradient-to-t from-black/55 to-transparent px-2 py-1.5 opacity-0 transition-opacity group-hover:opacity-100">
+                      <span className="truncate text-[10px] font-semibold text-white">Category cover</span>
+                    </div>
                     <button
                       type="button"
                       onClick={() => removeCover(image)}
                       aria-label="Remove cover"
-                      className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-lg bg-black/55 text-white backdrop-blur-sm transition-colors hover:bg-red-600"
+                      className="absolute right-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-lg border border-white/30 bg-black/55 text-white shadow-sm backdrop-blur-sm transition-colors hover:bg-red-600"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

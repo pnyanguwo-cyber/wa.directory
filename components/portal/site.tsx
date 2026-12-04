@@ -1,8 +1,9 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { useRouter } from 'next/navigation'
+import { ImageUploader } from '@/components/image-uploader'
 import { SOCIAL_KEYS, SOCIAL_META, SocialIcon, type SocialKey } from '@/components/social-icons'
 import { SITE_DESIGNS, SITE_FONTS } from '@/lib/site-design'
 import { Check, Droplets, Gem, LayoutTemplate, Layers, Palette, PanelTop, Sparkles, Zap, type LucideIcon } from 'lucide-react'
@@ -204,13 +205,6 @@ export default function PortalSite({
     services: siteContent?.visuals?.services || '',
     contact: siteContent?.visuals?.contact || '',
   })
-  const [uploading, setUploading] = useState(false)
-  const [uploadingVisual, setUploadingVisual] = useState<keyof SiteVisuals | null>(null)
-  // Which section's slot the shared file input is filling.
-  const [uploadTarget, setUploadTarget] = useState<keyof SiteVisuals | null>(null)
-  const uploadInput = useRef<HTMLInputElement>(null)
-  const visualInput = useRef<HTMLInputElement>(null)
-
   const [busy, setBusy] = useState(false)
   const [generating, setGenerating] = useState(false)
   const [error, setError] = useState('')
@@ -326,54 +320,16 @@ export default function PortalSite({
     handleSave(false, { theme: next })
   }
 
-  async function handleUpload(file: File) {
-    if (file.size === 0) return
-    if (file.size > 2 * 1024 * 1024) {
-      setError('Photo too large (max 2MB)')
-      return
-    }
-    setUploading(true)
-    setError('')
-    try {
-      const fd = new FormData()
-      fd.append('file', file)
-      const res = await fetch('/api/upload', { method: 'POST', body: fd })
-      const data = await res.json()
-      if (!res.ok) {
-        setError(data.error || 'Upload failed')
-        return
-      }
-      setGallery(g => (g.length < 8 ? [...g, String(data.url)] : g))
-    } catch {
-      setError('Upload failed. Check your connection and try again.')
-    } finally {
-      setUploading(false)
-      if (uploadInput.current) uploadInput.current.value = ''
-    }
-  }
-
-  // One uploader for the hero + section visuals. GIFs are deliberately allowed:
-  // an animated hero is a real owner request and <img> plays it as-is.
-  async function handleVisualUpload(key: keyof SiteVisuals, file: File) {
+  function addGalleryImage(image: { url: string }) {
     setError('')
     setNotice('')
-    setUploadingVisual(key)
-    try {
-      const fd = new FormData()
-      fd.append('file', file)
-      const res = await fetch('/api/upload', { method: 'POST', body: fd })
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok) {
-        setError(data.error || 'Upload failed')
-        return
-      }
-      setVisuals(v => ({ ...v, [key]: String(data.url) }))
-    } catch {
-      setError('Upload failed. Check your connection and try again.')
-    } finally {
-      setUploadingVisual(null)
-      if (visualInput.current) visualInput.current.value = ''
-    }
+    setGallery(previous => (previous.length < 8 ? [...previous, image.url] : previous))
+  }
+
+  function setVisual(key: keyof SiteVisuals, image: { url: string }) {
+    setError('')
+    setNotice('')
+    setVisuals(previous => ({ ...previous, [key]: image.url }))
   }
 
   const activeRegistryMeta = themeGallery?.find(m => m.id === theme.design) || null
@@ -956,10 +912,12 @@ export default function PortalSite({
             ] as { key: keyof SiteVisuals; label: string; hint: string }[]
           ).map(slot => {
             const value = visuals[slot.key] || ''
-            const busySlot = uploadingVisual === slot.key
             return (
-              <div key={slot.key} className="rounded-2xl border border-gray-200/80 p-2.5">
-                <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-surface border border-gray-100">
+              <div
+                key={slot.key}
+                className="rounded-2xl border border-gray-200/80 bg-white/60 p-2.5 shadow-[0_6px_18px_rgba(15,23,42,0.05),inset_0_1px_0_white]"
+              >
+                <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-gray-100 bg-surface">
                   {value ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={value} alt={slot.label} className="h-full w-full object-cover" />
@@ -974,43 +932,29 @@ export default function PortalSite({
                     <p className="truncate text-xs font-bold text-text-primary">{slot.label}</p>
                     <p className="truncate text-[10px] text-text-secondary">{slot.hint}</p>
                   </div>
-                </div>
-                <div className="mt-2 flex gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setUploadTarget(slot.key)
-                      visualInput.current?.click()
-                    }}
-                    disabled={busySlot}
-                    className="flex-1 rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-[11px] font-semibold text-text-primary transition-colors hover:border-whatsapp-300 hover:bg-whatsapp-50 disabled:opacity-60"
-                  >
-                    {busySlot ? 'Uploading…' : value ? 'Replace' : 'Upload'}
-                  </button>
                   {value && (
                     <button
                       type="button"
                       onClick={() => setVisuals(v => ({ ...v, [slot.key]: '' }))}
-                      className="rounded-lg border border-gray-200 px-2 py-1.5 text-[11px] font-semibold text-red-600 transition-colors hover:border-red-200 hover:bg-red-50"
+                      className="shrink-0 rounded-lg border border-gray-200 px-2 py-1 text-[10px] font-semibold text-red-600 transition-colors hover:border-red-200 hover:bg-red-50"
                     >
                       Clear
                     </button>
                   )}
                 </div>
+                <div className="mt-2">
+                  <ImageUploader
+                    endpoint="/api/upload"
+                    variant="compact"
+                    label={value ? 'Replace image' : 'Upload image'}
+                    hint="PNG, JPEG, WebP or GIF · 6MB max"
+                    onUploaded={image => setVisual(slot.key, image)}
+                    onError={setError}
+                  />
+                </div>
               </div>
             )
           })}
-          <input
-            ref={visualInput}
-            type="file"
-            accept="image/png,image/jpeg,image/webp,image/gif"
-            className="hidden"
-            onChange={e => {
-              const file = e.target.files?.[0]
-              if (file && uploadTarget) handleVisualUpload(uploadTarget, file)
-              if (visualInput.current) visualInput.current.value = ''
-            }}
-          />
         </div>
         </Section>
 
@@ -1020,28 +964,31 @@ export default function PortalSite({
         >
         <div className="flex flex-wrap gap-3">
           {gallery.map((url, i) => (
-            <div key={url + i} className="relative w-20 h-20 rounded-2xl border border-gray-200/80 overflow-hidden group">
+            <div key={url + i} className="group relative h-20 w-20 overflow-hidden rounded-2xl border border-gray-200/80 shadow-[0_4px_12px_rgba(15,23,42,0.06),inset_0_1px_0_white]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={url} alt={`Gallery photo ${i + 1}`} className="w-full h-full object-cover" />
+              <img src={url} alt={`Gallery photo ${i + 1}`} className="h-full w-full object-cover" />
               <button
                 type="button"
                 onClick={() => setGallery(g => g.filter((_, j) => j !== i))}
                 aria-label={`Remove gallery photo ${i + 1}`}
-                className="absolute inset-x-0 bottom-0 bg-black/60 text-white text-[10px] font-bold py-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                className="absolute inset-x-0 bottom-0 bg-black/60 py-1 text-[10px] font-bold text-white opacity-0 transition-opacity group-hover:opacity-100"
               >
                 Remove
               </button>
             </div>
           ))}
-          {gallery.length < 8 && (
-            <label
-              className={`w-20 h-20 rounded-2xl border-2 border-dashed border-gray-300 flex flex-col items-center justify-center gap-1 cursor-pointer hover:border-whatsapp-400 hover:bg-whatsapp-50 transition-colors ${uploading ? 'opacity-60 pointer-events-none' : ''}`}
-            >
-              <svg className="w-5 h-5 text-text-secondary" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 16.5V9.75m0 0 3 3m-3-3-3 3M6.75 19.5a4.5 4.5 0 0 1-1.41-8.775 5.25 5.25 0 0 1 10.233-2.33 3 3 0 0 1 3.758 3.848A3.752 3.752 0 0 1 18 19.5H6.75Z" /></svg>
-              <span className="text-[10px] font-semibold text-text-secondary">{uploading ? 'Uploading…' : 'Add photo'}</span>
-              <input ref={uploadInput} type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) handleUpload(f); else if (uploadInput.current) uploadInput.current.value = '' }} />
-            </label>
-          )}
+        </div>
+        <div className="mt-3">
+          <ImageUploader
+            endpoint="/api/upload"
+            multiple
+            maxBytes={6 * 1024 * 1024}
+            limit={Math.max(0, 8 - gallery.length)}
+            label="Add photos"
+            hint="Up to 8 photos · PNG, JPEG, WebP or GIF · 6MB each"
+            onUploaded={addGalleryImage}
+            onError={setError}
+          />
         </div>
         </Section>
 
