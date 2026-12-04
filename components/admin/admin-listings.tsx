@@ -576,8 +576,8 @@ export default function AdminListings() {
 
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center px-4 py-8 bg-black/40 backdrop-blur-sm animate-fade-in overflow-y-auto">
-          <div className="bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl max-w-lg w-full p-6 space-y-5 animate-slide-up my-auto border border-white">
-            <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+          <div className="bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl w-[95vw] max-w-[1400px] p-6 space-y-5 animate-slide-up my-auto border border-white">
+             <div className="flex items-center justify-between pb-3 border-b border-gray-100">
               <h2 className="text-lg font-bold text-text-primary">Add New Business</h2>
               <button onClick={() => setShowAddModal(false)} className="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-surface text-text-secondary transition-all">
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
@@ -699,8 +699,8 @@ export default function AdminListings() {
       )}
 
       {editingId && editForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center px-4 py-8 bg-black/40 backdrop-blur-sm animate-fade-in overflow-y-auto">
-          <div className="bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl max-w-7xl w-full p-6 space-y-5 animate-slide-up my-auto border border-white">
+        <div className="fixed inset-0 z-50 flex items-center justify-center px-2 py-4 bg-black/40 backdrop-blur-sm animate-fade-in overflow-y-auto">
+          <div className="bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl w-[95vw] max-w-[1400px] p-6 space-y-5 animate-slide-up my-auto border border-white">
             <div className="flex items-center justify-between pb-3 border-b border-gray-100">
               <h2 className="text-lg font-bold text-text-primary">Edit Business</h2>
               <button onClick={() => { setEditingId(null); setEditForm(null) }} className="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-surface text-text-secondary transition-all">
