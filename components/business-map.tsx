@@ -197,7 +197,7 @@ function toFeatureCollection(list: Business[], mode: 'all' | 'products' | 'servi
           if (primary) {
             productName = primary.name
             productPrice = primary.price
-            productImage = primary.image_url
+            productImage = primary.image_url ? 'product-img-' + sanitizeKey(primary.image_url) : ''
           }
         }
         return {
@@ -294,10 +294,9 @@ function ensureSourcesAndLayers(map: MlMap, mode: 'all' | 'products' | 'services
       filter: ['!', ['has', 'point_count']],
       layout: {
         'icon-image': [
-          'match',
-          ['get', 'mode'],
-          'products',
-          // In products mode, use product image if available, otherwise category pin
+          'case',
+          ['all', ['==', ['get', 'mode'], 'products'], ['!=', ['get', 'productImage'], '']],
+          // In products mode, use product image if registered, otherwise category pin
           ['get', 'productImage'],
           // Fall back to category pin
           ['concat', 'wa-pin-default-', ['get', 'catKey']],
@@ -327,10 +326,9 @@ function ensureSourcesAndLayers(map: MlMap, mode: 'all' | 'products' | 'services
       filter: ['==', ['get', 'uid'], '__none__'],
       layout: {
         'icon-image': [
-          'match',
-          ['get', 'mode'],
-          'products',
-          // In products mode, use product-selected image if available
+          'case',
+          ['all', ['==', ['get', 'mode'], 'products'], ['!=', ['get', 'productImage'], '']],
+          // In products mode, use product-selected image if registered
           ['get', 'productImage'],
           // Fall back to category-selected pin
           ['concat', 'wa-pin-selected-', ['get', 'catKey']],
