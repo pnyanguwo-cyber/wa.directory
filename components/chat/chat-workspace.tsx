@@ -58,12 +58,6 @@ const QUICK_REPLIES = [
   'Thanks for your patience — all sorted on our side.',
 ]
 
-// State for editable quick replies
-const [quickReplyTexts, setQuickReplyTexts] = useState(QUICK_REPLIES)
-const [editingReplyIndex, setEditingReplyIndex] = useState<number | null>(null)
-const [editingReplyText, setEditingReplyText] = useState('')
-const [wallpaperUrl, setWallpaperUrl] = useState<string | null>(null)
-
 function chatMessageKey(message: ChatMessage): string {
   return `${message.id}|${message.at || ''}|${message.direction}`
 }
@@ -214,6 +208,22 @@ export default function ChatWorkspace({
 }) {
   const [threads, setThreads] = useState<ChatThread[]>([])
   const [loading, setLoading] = useState(true)
+  // State for editable quick replies
+  const [quickReplyTexts, setQuickReplyTexts] = useState(QUICK_REPLIES)
+  const [editingReplyIndex, setEditingReplyIndex] = useState<number | null>(null)
+  const [editingReplyText, setEditingReplyText] = useState('')
+  const [wallpaperUrl, setWallpaperUrl] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null
+    try { return localStorage.getItem('chat-wallpaper') } catch { return null }
+  })
+
+  // Persist wallpaper preference to localStorage
+  useEffect(() => {
+    try {
+      if (wallpaperUrl) localStorage.setItem('chat-wallpaper', wallpaperUrl)
+      else localStorage.removeItem('chat-wallpaper')
+    } catch {}
+  }, [wallpaperUrl])
   const [error, setError] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const [query, setQuery] = useState('')
