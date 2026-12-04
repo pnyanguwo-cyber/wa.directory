@@ -2156,10 +2156,10 @@ function MessageBubble({ message, setToast }: { message: ChatMessage; setToast: 
                   .then(() => setToast('Message copied'))
                   .catch(() => setToast('Could not copy message'))
               }}
-              className="flex items-center gap-0.5 opacity-60 transition-opacity hover:opacity-100"
+              className="flex items-center gap-0.5 rounded px-1 py-0.5 text-gray-500 opacity-100 transition-colors hover:bg-gray-200/50 hover:text-gray-700"
               title="Copy message"
             >
-              <Copy className="h-3 w-3" />
+              <Copy className="h-3.5 w-3.5" />
             </button>
           )}
           {outgoing && (message.pending ? (
