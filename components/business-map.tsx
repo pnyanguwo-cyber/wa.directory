@@ -397,7 +397,7 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
   useEffect(() => {
     const id = setInterval(() => {
       router.refresh()
-    }, 120000)
+    }, 30000)
     const onVisible = () => {
       if (document.visibilityState === 'visible') router.refresh()
     }

@@ -22,8 +22,7 @@ export const dynamic = 'force-dynamic'
 function withCoordinates(rows: Record<string, unknown>[]): Business[] {
   return rows
     .map((b) => {
-      // Only show businesses that are verified and have active payment status
-      if (b.payment_status !== 'active') return null
+      // Only show verified businesses on the map
       if (b.verified !== true) return null
       
       let lat = typeof b.lat === 'number' ? b.lat : Number(b.lat)
@@ -90,7 +89,6 @@ export default async function MapPage({
         .from('businesses')
         .select(BUSINESS_CARD_COLUMNS)
         .eq('verified', true)
-        .eq('payment_status', 'active')
         .order('rating', { ascending: false })
         .limit(350)
       businesses = withCoordinates((data || []) as unknown as Record<string, unknown>[])
