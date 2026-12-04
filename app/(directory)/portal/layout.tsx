@@ -46,6 +46,7 @@ export default async function PortalLayout(props: any) {
       title: 'Commerce',
       items: [
         { id: 'billing', label: 'Billing', icon: 'billing', href: '/portal/billing' },
+        { id: 'orders', label: 'Orders', icon: 'orders', href: '/portal/orders' },
         { id: 'shop', label: 'Shop', icon: 'shop', href: '/portal/shop' },
         { id: 'card', label: 'Card & QR', icon: 'card', href: '/portal/card' },
       ],

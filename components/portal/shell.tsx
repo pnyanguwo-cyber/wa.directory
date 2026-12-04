@@ -23,6 +23,7 @@ import {
   Receipt,
   Send,
   Settings,
+  ShoppingBag,
   ShieldCheck,
   Sparkles,
   Sprout,
@@ -48,6 +49,7 @@ export type ShellIcon =
   | 'ranking'
   | 'improve'
   | 'billing'
+  | 'orders'
   | 'shop'
   | 'card'
   | 'site'
@@ -78,6 +80,7 @@ const ICONS: Record<ShellIcon, LucideIcon> = {
   ranking: TrendingUp,
   improve: Sparkles,
   billing: Wallet,
+  orders: ShoppingBag,
   shop: Store,
   card: QrCode,
   site: Globe2,
