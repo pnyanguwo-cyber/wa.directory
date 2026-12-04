@@ -32,6 +32,7 @@ export interface CartCtx {
 }
 
 interface CartBusiness {
+  id: string
   slug: string
   name: string
   city?: string
@@ -42,7 +43,7 @@ interface CartBusiness {
 const NO_CART: CartCtx = {
   items: [], counts: {}, add: () => {}, remove: () => {}, setQty: () => {}, clear: () => {},
   total: null, countAll: 0, open: false, setOpen: () => {}, note: '', setNote: () => {},
-  business: { slug: '', name: '' }, whatsappDigits: '', voiceOnly: true,
+  business: { id: '', slug: '', name: '' }, whatsappDigits: '', voiceOnly: true,
 }
 
 const CartContext = createContext<CartCtx>(NO_CART)
@@ -186,6 +187,22 @@ function CartDrawer() {
     note: cart.note,
   })
 
+  // File the order server-side before WhatsApp opens, so the shop's portal and
+  // *orders* view have it even if the buyer never presses send. keepalive lets
+  // the request finish while the browser follows the wa.me link.
+  const recordOrder = () => {
+    try {
+      fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ businessId: cart.business.id, lines, note: cart.note || undefined }),
+        keepalive: true,
+      }).catch(() => {})
+    } catch {
+      // Best-effort: the WhatsApp hand-off below still works.
+    }
+  }
+
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center" role="dialog" aria-modal="true">
       <div className="absolute inset-0 bg-black/50" onClick={() => cart.setOpen(false)} />
@@ -245,7 +262,7 @@ function CartDrawer() {
               href={orderWaHref(cart.whatsappDigits, compiled.text)}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => { cart.clear(); cart.setOpen(false) }}
+              onClick={() => { recordOrder(); cart.clear(); cart.setOpen(false) }}
               className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#25D366] text-white px-5 py-3.5 font-extrabold text-[15px] hover:brightness-105 active:scale-[0.99]"
             >
               <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d={WA_SVG} /></svg>

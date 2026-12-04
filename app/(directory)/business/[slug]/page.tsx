@@ -296,6 +296,7 @@ async function BusinessContent({ slug }: { slug: string }) {
     <>
       <CartProvider
         business={{
+          id: business.id,
           slug: shareSlug,
           name: business.name,
           city: business.city,

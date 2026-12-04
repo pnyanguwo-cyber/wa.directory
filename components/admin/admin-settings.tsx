@@ -41,6 +41,10 @@ export default function AdminSettings() {
   const [websiteEnabled, setWebsiteEnabled] = useState(true)
   const [websitePitch, setWebsitePitch] = useState('')
   const [websiteMsg, setWebsiteMsg] = useState('')
+  // Order-template test send (WhatsApp Utility alert to a chosen number)
+  const [testPhone, setTestPhone] = useState('')
+  const [testBusy, setTestBusy] = useState(false)
+  const [testMsg, setTestMsg] = useState('')
   const [routing, setRouting] = useState<Routing>(DEFAULT_ROUTING)
   const [newForward, setNewForward] = useState('')
   const [routingMsg, setRoutingMsg] = useState('')
@@ -167,6 +171,21 @@ export default function AdminSettings() {
     setChInput('')
     setChMsg(action === 'channel_set' ? 'Channel link saved.' : 'Cleared — using the env link again.')
     load()
+  }
+
+  async function sendTestOrderTemplate() {
+    setTestMsg('')
+    setTestBusy(true)
+    const { ok, data } = await adminFetch('/api/admin/order-template', {
+      method: 'POST',
+      body: JSON.stringify({ phone: testPhone }),
+    })
+    setTestBusy(false)
+    setTestMsg(
+      ok
+        ? `✅ Meta accepted it for ${data?.to || testPhone} — check that handset.`
+        : `⚠️ ${data?.error || 'Send failed.'}`
+    )
   }
 
   async function saveActivityFeed(nextEnabled: boolean) {
@@ -685,6 +704,40 @@ export default function AdminSettings() {
             )}
           </div>
           {chMsg && <p className="text-xs font-semibold text-whatsapp-700">{chMsg}</p>}
+        </div>
+      )}
+
+      {!loading && (
+        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3">
+          <div>
+            <h3 className="text-sm font-bold text-text-primary">🧪 Test the order alert</h3>
+            <p className="text-xs text-text-secondary mt-1">
+              Sends the approved “New order on WA Directory” Utility template (shop name + items) to one
+              number, exactly as a shop receives it when an order is pushed from the bot or a website.
+              No order is created.
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              value={testPhone}
+              onChange={e => setTestPhone(e.target.value)}
+              placeholder="0777240444 or 263777240444"
+              inputMode="tel"
+              className="flex-1 h-10 px-3 rounded-xl border border-gray-200 bg-white text-sm outline-none focus:border-whatsapp-400"
+            />
+            <button
+              onClick={sendTestOrderTemplate}
+              disabled={testBusy || !testPhone.trim()}
+              className="h-10 px-4 rounded-xl bg-whatsapp-500 text-white text-xs font-bold disabled:opacity-50"
+            >
+              {testBusy ? 'Sending…' : 'Send test alert'}
+            </button>
+          </div>
+          {testMsg && (
+            <p className={`text-xs font-semibold ${testMsg.startsWith('✅') ? 'text-whatsapp-700' : 'text-red-600'}`}>
+              {testMsg}
+            </p>
+          )}
         </div>
       )}
 

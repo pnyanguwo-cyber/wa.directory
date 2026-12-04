@@ -132,6 +132,7 @@ export default async function SitePreviewPage({
   return (
     <CartProvider
       business={{
+        id: business.id,
         slug: business.slug || business.id,
         name: business.name,
         city: business.city,

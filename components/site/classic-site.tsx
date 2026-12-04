@@ -257,6 +257,7 @@ export default async function ClassicSiteView({
   return (
   <CartProvider
     business={{
+      id: business.id,
       slug: business.slug || business.id,
       name: business.name,
       city: business.city,

@@ -2,7 +2,7 @@ import { getSupabase } from './supabase-server'
 import crypto from 'node:crypto'
 
 // Meta template name to submit in WhatsApp Manager → Message Templates.
-// Body variables: {{1}} shop name, {{2}} item lines, {{3}} buyer phone.
+// Body variables (exactly two): {{1}} shop name, {{2}} item lines.
 export const SUPPLIER_ORDER_TEMPLATE = '_new_order_supplier_alert'
 
 // ── S18.2 supply_orders storage ────────────────────────────────────────────
