@@ -17,6 +17,8 @@ import Image from 'next/image'
 import type { Metadata } from 'next'
 import { SITE_URL } from '@/lib/site-url'
 import { FAQ_ITEMS } from '@/data/faq'
+import { getActiveVerticalBanners } from '@/lib/vertical-banners'
+import { VerticalBannerRails, VerticalBannerStrip } from '@/components/vertical-banner-rails'
 
 // "Recently added" must reflect a listing the moment it is paid for: activation
 // calls revalidatePath('/') and this short window is the fallback for changes
@@ -118,11 +120,17 @@ export default async function HomePage() {
 
   const featured = (topRated || []).slice(0, 3)
   const allVerified = (topRated || []).slice(3)
+  const [activeBanners] = await Promise.all([
+    getActiveVerticalBanners(),
+    // revalidate from bot_settings KV every 60s via revalidatePath on admin action
+  ])
 
   return (
     <>
       <SideAdRails />
       <main className="min-h-[calc(100vh-3.5rem)]">
+      <VerticalBannerRails banners={activeBanners} />
+      <VerticalBannerStrip banners={activeBanners} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}

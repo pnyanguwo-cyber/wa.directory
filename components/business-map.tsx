@@ -55,7 +55,7 @@ import {
 } from 'lucide-react'
 
 import { categories } from '@/data/categories'
-import type { Business } from '@/types'
+import type { Business, BusinessItem } from '@/types'
 import {
   hasWhatsAppChannel,
   hasVoiceChannel,
@@ -157,13 +157,25 @@ function productCatKeyFor(productCategory: string, businessCategories?: string[]
   return sanitizeKey('Other')
 }
 
+// Get the primary product for a seller in products mode, including image and price
+function primaryProductForSeller(seller: Business, mode: 'products' | 'services' = 'services'): { name: string; price: number | null; image_url: string } | null {
+  if (mode !== 'products') return null
+  const products = (seller as Business & { products?: BusinessItem[] }).products
+  if (!products || products.length === 0) return null
+  const primary = products[0]
+  if (!primary) return null
+  const price = typeof primary.price === 'number' ? primary.price : null
+  const image = typeof primary.image_url === 'string' && primary.image_url.trim() ? primary.image_url : ''
+  return { name: primary.name || '', price, image_url: image }
+}
+
 function toFeatureCollection(list: Business[], mode: 'all' | 'products' | 'services' = 'services'): {
   type: 'FeatureCollection'
   features: Array<{
     type: 'Feature'
     id: string
     geometry: { type: 'Point'; coordinates: [number, number] }
-    properties: WaMarkerProperties
+    properties: WaMarkerProperties & { productName?: string; productPrice?: number | null; productImage?: string }
   }>
 } {
   return {
@@ -176,6 +188,18 @@ function toFeatureCollection(list: Business[], mode: 'all' | 'products' | 'servi
         const catKey = productCategory
           ? productCatKeyFor(productCategory, b.category || [])
           : catKeyFor(b.category || [])
+        // Get primary product info for products mode
+        let productName = ''
+        let productPrice: number | null = null
+        let productImage = ''
+        if (mode === 'products') {
+          const primary = primaryProductForSeller(b, mode)
+          if (primary) {
+            productName = primary.name
+            productPrice = primary.price
+            productImage = primary.image_url
+          }
+        }
         return {
           type: 'Feature' as const,
           id: String(b.slug || b.id),
@@ -186,6 +210,12 @@ function toFeatureCollection(list: Business[], mode: 'all' | 'products' | 'servi
             catKey,
             name: b.name || '',
             featured: !!b.featured_eligible,
+            // Product info for products mode pin display
+            productName,
+            productPrice,
+            productImage,
+            // Mode for conditional icon-image styling
+            mode,
           },
         }
       }),
@@ -263,7 +293,15 @@ function ensureSourcesAndLayers(map: MlMap, mode: 'all' | 'products' | 'services
       source: BUSINESS_SOURCE,
       filter: ['!', ['has', 'point_count']],
       layout: {
-        'icon-image': ['concat', 'wa-pin-default-', ['get', 'catKey']],
+        'icon-image': [
+          'match',
+          ['get', 'mode'],
+          'products',
+          // In products mode, use product image if available, otherwise category pin
+          ['get', 'productImage'],
+          // Fall back to category pin
+          ['concat', 'wa-pin-default-', ['get', 'catKey']],
+        ],
         'icon-anchor': 'bottom',
         'icon-offset': [0, 4],
         'icon-allow-overlap': true,
@@ -288,7 +326,15 @@ function ensureSourcesAndLayers(map: MlMap, mode: 'all' | 'products' | 'services
       source: BUSINESS_SOURCE,
       filter: ['==', ['get', 'uid'], '__none__'],
       layout: {
-        'icon-image': ['concat', 'wa-pin-selected-', ['get', 'catKey']],
+        'icon-image': [
+          'match',
+          ['get', 'mode'],
+          'products',
+          // In products mode, use product-selected image if available
+          ['get', 'productImage'],
+          // Fall back to category-selected pin
+          ['concat', 'wa-pin-selected-', ['get', 'catKey']],
+        ],
         'icon-anchor': 'bottom',
         'icon-offset': [0, 4],
         'icon-allow-overlap': true,
@@ -817,6 +863,36 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
         } catch {
           /* ignore */
         }
+        // In products mode, show the product price on hover
+        if (mode === 'products') {
+          const biz = businessesRef.current.find((b) => String(b.slug || b.id) === id)
+          const productPrice = (hit?.properties?.productPrice as number | null) ?? null
+          const productName = (hit?.properties?.productName as string) ?? ''
+          if (biz && productPrice !== null) {
+            // Show price popup on hover
+            if (userPopupRef.current) {
+              userPopupRef.current.remove()
+              userPopupRef.current = null
+            }
+            userPopupRef.current = new Popup({
+              closeButton: false,
+              offset: [0, -50],
+              maxWidth: '200px',
+            })
+              .setLngLat([biz.lng as number, biz.lat as number])
+              .setHTML(`<div style="background: white; padding: 4px 8px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); font-size: 12px; font-weight: 600; color: #1e293b;">${productName ? `${productName}: ` : ''}$${productPrice.toFixed(2)}</div>`)
+              .addTo(map)
+          } else if (userPopupRef.current) {
+            userPopupRef.current.remove()
+            userPopupRef.current = null
+          }
+        }
+      } else {
+        // Remove price popup when not hovering
+        if (userPopupRef.current) {
+          userPopupRef.current.remove()
+          userPopupRef.current = null
+        }
       }
       map.getCanvas().style.cursor = id ? 'pointer' : ''
     }
@@ -888,7 +964,38 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
     if (!mapReady || !map) return
     let cancelled = false
     void registerPinImages(map, PIN_CATALOG)
-      .then(() => {
+      .then(async () => {
+        if (cancelled) return
+        // In products mode, register product images as map images
+        if (mode === 'products') {
+          const productImages = new Set<string>()
+          for (const b of filteredBusinesses) {
+            const products = (b as Business & { products?: BusinessItem[] }).products
+            if (products && products.length > 0) {
+              const imageUrl = products[0]?.image_url
+              if (imageUrl && typeof imageUrl === 'string' && imageUrl.trim()) {
+                productImages.add(imageUrl)
+              }
+            }
+          }
+          const imagePromises = Array.from(productImages).map(async (url) => {
+            const imageId = `product-img-${sanitizeKey(url)}`
+            if (map.hasImage(imageId)) return
+            try {
+              const img = new Image()
+              img.crossOrigin = 'anonymous'
+              await new Promise<void>((resolve, reject) => {
+                img.onload = () => resolve()
+                img.onerror = () => reject()
+                img.src = url
+              })
+              map.addImage(imageId, img as unknown as ImageData, { pixelRatio: 2 })
+            } catch {
+              // Ignore failed image loads
+            }
+          })
+          await Promise.all(imagePromises)
+        }
         if (cancelled) return
         ensureSourcesAndLayers(map, mode, clusteringEnabled)
         const src = map.getSource(BUSINESS_SOURCE) as GeoJSONSource | undefined

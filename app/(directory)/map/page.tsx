@@ -22,6 +22,10 @@ export const dynamic = 'force-dynamic'
 function withCoordinates(rows: Record<string, unknown>[]): Business[] {
   return rows
     .map((b) => {
+      // Only show businesses that are verified and have active payment status
+      if (b.payment_status !== 'active') return null
+      if (b.verified !== true) return null
+      
       let lat = typeof b.lat === 'number' ? b.lat : Number(b.lat)
       let lng = typeof b.lng === 'number' ? b.lng : Number(b.lng)
 
@@ -39,21 +43,23 @@ function withCoordinates(rows: Record<string, unknown>[]): Business[] {
         }
       }
 
-      return {
+      const result = {
         ...b,
         lat: typeof lat === 'number' && !isNaN(lat) ? lat : null,
         lng: typeof lng === 'number' && !isNaN(lng) ? lng : null,
-      } as unknown as Business
+      } as unknown as Business | null
+      return result
     })
-    .filter((b) => b.lat !== null && b.lng !== null)
+    .filter((b): b is Business => b !== null && b.lat !== null && b.lng !== null)
 }
+
 
 export default async function MapPage({
   searchParams,
 }: {
   searchParams: { mode?: string }
 }) {
-  const mode = (searchParams?.mode === 'products' ? 'products' : searchParams?.mode === 'all' ? 'all' : 'services') as 'all' | 'products' | 'services'
+  const mode = (searchParams?.mode === 'products' ? 'products' : searchParams?.mode !== 'services' ? searchParams?.mode ?? 'all' : 'services') as 'all' | 'products' | 'services'
 
   let businesses: Business[] = []
 
