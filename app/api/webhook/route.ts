@@ -265,6 +265,13 @@ async function handleMessages(value: any) {
     // anything the customer sent as a photo, voice note or location.
     const media = await inboundMediaLog(phone, msg, text)
     if (media) {
+      logActivity({
+        kind: 'bot_message',
+        channel: 'whatsapp',
+        actor: phone ? `+${phone}` : 'WhatsApp user',
+        summary: 'messaged the chat bot',
+        detail: { type: msg.type },
+      }).catch(() => {})
       const stateData = await getConversationState(phone)
       // Only an explicit registration state may treat an image as business
       // material. Images sent during a search/bid never enter registration.
@@ -296,6 +303,13 @@ async function handleMessages(value: any) {
 
       if (replyId) {
         await logBotMessage(phone, 'in', 'interactive', `${interactiveType}: ${replyId} (${replyTitle || ''})`)
+        logActivity({
+          kind: 'bot_message',
+          channel: 'whatsapp',
+          actor: phone ? `+${phone}` : 'WhatsApp user',
+          summary: 'messaged the chat bot',
+          detail: { type: 'interactive' },
+        }).catch(() => {})
         // Route interactive reply based on ID
         await handleInteractiveReply(phone, replyId, replyTitle)
         continue
