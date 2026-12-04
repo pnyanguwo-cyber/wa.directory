@@ -186,11 +186,11 @@
 
   /* Group gap utilities */
   .gap-2 {
-    @apply gap-2;
+    gap: 2;
   }
 
   .gap-3 {
-    @apply gap-3;
+    gap: 3;
   }
 
   /* Table cell padding */
