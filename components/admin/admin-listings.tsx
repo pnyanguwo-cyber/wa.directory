@@ -700,7 +700,7 @@ export default function AdminListings() {
 
       {editingId && editForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center px-4 py-8 bg-black/40 backdrop-blur-sm animate-fade-in overflow-y-auto">
-          <div className="bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl max-w-lg w-full p-6 space-y-5 animate-slide-up my-auto border border-white">
+          <div className="bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl max-w-5xl w-full p-6 space-y-5 animate-slide-up my-auto border border-white">
             <div className="flex items-center justify-between pb-3 border-b border-gray-100">
               <h2 className="text-lg font-bold text-text-primary">Edit Business</h2>
               <button onClick={() => { setEditingId(null); setEditForm(null) }} className="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-surface text-text-secondary transition-all">
@@ -710,8 +710,8 @@ export default function AdminListings() {
               </button>
             </div>
             <form onSubmit={handleSaveEdit} className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div className="sm:col-span-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                <div className="sm:col-span-2 lg:col-span-3">
                   <label className="text-xs font-medium text-text-secondary mb-1 block">Business Name *</label>
                   <input type="text" required value={editForm.name} onChange={e => setEditForm(f => ({ ...f!, name: e.target.value }))} className="input-field text-sm" />
                 </div>
