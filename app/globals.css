@@ -69,25 +69,26 @@
 
   /* Primary action button - Mac style */
   .btn-primary {
-    @apply bg-whatsapp-primary text-white font-medium rounded-xl transition-all duration-200 ease-out shadow-sm;
+    @apply bg-[var(--whatsapp-primary)] text-white font-medium rounded-xl transition-all duration-200 ease-out shadow-sm;
     box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
   }
   .btn-primary:hover {
-    @apply bg-whatsapp-secondary hover:-translate-y-0.5 hover:shadow-md;
+    @apply bg-[var(--whatsapp-secondary)] hover:-translate-y-0.5 hover:shadow-md;
   }
   .btn-primary:active {
     @apply translate-y-0.5 scale-[0.96];
   }
   .btn-primary:focus-visible {
-    @apply outline-none ring-2 ring-primary-600;
+    @apply outline-none ring-2 ring-whatsapp-600;
   }
 
   /* Secondary button - Mac style */
   .btn-secondary {
-    @apply border text-medium rounded-xl shadow-sm transition-all duration-200 ease-out backdrop-blur-md;
+    @apply border rounded-xl shadow-sm transition-all duration-200 ease-out backdrop-blur-md;
     border-color: rgb(var(--border-color));
     background-color: rgba(var(--bg-card), 0.8);
     color: rgb(var(--text-primary));
+    font-weight: 500;
   }
   .btn-secondary:hover {
     @apply shadow-card hover:-translate-y-0.5 hover:border-whatsapp-300/60;
@@ -96,7 +97,7 @@
     @apply translate-y-0.5 scale-[0.96];
   }
   .btn-secondary:focus-visible {
-    @apply outline-none ring-2 ring-primary-600;
+    @apply outline-none ring-2 ring-whatsapp-600;
   }
 
   .btn-loading {
@@ -128,17 +129,17 @@
 
   /* Input field - Mac style */
   .input-field {
-    @apply w-full px-4 py-3 rounded-xl text-text-primary placeholder:text-gray-500 focus:border-whatsapp-primary focus:ring-4 focus:ring-whatsapp-primary/15 outline-none transition-all duration-200;
+    @apply w-full px-4 py-3 rounded-xl text-text-primary placeholder:text-gray-500 focus:border-whatsapp-500 focus:ring-4 focus:ring-whatsapp-500/15 outline-none transition-all duration-200;
     border: 1.5px solid rgb(var(--border-color));
     background-color: rgb(var(--bg-card));
   }
   .input-field:focus {
-    @apply border-whatsapp-primary focus:ring-whatsapp-primary/20;
+    @apply border-whatsapp-500 focus:ring-whatsapp-500/20;
   }
 
   /* Focus ring */
   .focus-ring {
-    @apply focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2;
+    @apply focus-visible:ring-2 focus-visible:ring-whatsapp-600 focus-visible:ring-offset-2;
   }
 
   /* Section divider */
