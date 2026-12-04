@@ -18,6 +18,21 @@ const DEFAULT_ROUTING: Routing = {
   agentReceipt: true,
 }
 
+type TemplateHealth = {
+  status: 'unknown' | 'ok' | 'failed'
+  lastOkAt: string | null
+  lastFailAt: string | null
+  lastError: string
+  lastTo: string
+  flaggedAt: string | null
+  flaggedCount: number
+}
+
+function shortWhen(iso: string | null): string {
+  if (!iso) return 'never'
+  return new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
+}
+
 export default function AdminSettings() {
   const [enabled, setEnabled] = useState(false)
   const [price, setPrice] = useState('$3/month')
@@ -45,6 +60,7 @@ export default function AdminSettings() {
   const [testPhone, setTestPhone] = useState('')
   const [testBusy, setTestBusy] = useState(false)
   const [testMsg, setTestMsg] = useState('')
+  const [templateHealth, setTemplateHealth] = useState<TemplateHealth | null>(null)
   const [routing, setRouting] = useState<Routing>(DEFAULT_ROUTING)
   const [newForward, setNewForward] = useState('')
   const [routingMsg, setRoutingMsg] = useState('')
@@ -115,6 +131,8 @@ export default function AdminSettings() {
     } catch {
       setBotMessagesText('{}')
     }
+    const health = await adminFetch('/api/admin/order-template')
+    if (health.ok && health.data?.health) setTemplateHealth(health.data.health)
     setLoading(false)
   }, [])
 
@@ -181,6 +199,12 @@ export default function AdminSettings() {
       body: JSON.stringify({ phone: testPhone }),
     })
     setTestBusy(false)
+    if (data?.health) setTemplateHealth(data.health)
+    else if (!ok) {
+      // A refusal is recorded server-side; pull the fresh state to show it.
+      const res = await adminFetch('/api/admin/order-template')
+      if (res.ok && res.data?.health) setTemplateHealth(res.data.health)
+    }
     setTestMsg(
       ok
         ? `✅ Meta accepted it for ${data?.to || testPhone} — check that handset.`
@@ -716,6 +740,39 @@ export default function AdminSettings() {
               number, exactly as a shop receives it when an order is pushed from the bot or a website.
               No order is created.
             </p>
+          </div>
+          <div
+            className={`rounded-xl border p-3 text-xs ${
+              templateHealth?.status === 'failed'
+                ? 'border-red-200 bg-red-50'
+                : templateHealth?.status === 'ok'
+                  ? 'border-whatsapp-200 bg-whatsapp-50'
+                  : 'border-gray-200/80 bg-gray-50'
+            }`}
+          >
+            {templateHealth?.status === 'failed' ? (
+              <>
+                <p className="font-bold text-red-700">
+                  ⚠️ The last order alert was refused ({shortWhen(templateHealth.lastFailAt)}).
+                </p>
+                <p className="mt-1 text-red-700">{templateHealth.lastError}</p>
+                <p className="mt-1 text-text-secondary">
+                  Orders are still filed, but shops get no alert until this is fixed. Admins are flagged
+                  automatically — {templateHealth.flaggedCount} time{templateHealth.flaggedCount === 1 ? '' : 's'}
+                  {templateHealth.flaggedAt ? `, last ${shortWhen(templateHealth.flaggedAt)}` : ''}.
+                </p>
+              </>
+            ) : templateHealth?.status === 'ok' ? (
+              <p className="font-semibold text-whatsapp-800">
+                ✅ Template healthy — Meta accepted the last alert {shortWhen(templateHealth.lastOkAt)}
+                {templateHealth.lastTo ? ` (+${templateHealth.lastTo})` : ''}.
+              </p>
+            ) : (
+              <p className="text-text-secondary">
+                No order alert has been sent since this check was added. Send a test, or wait for the first
+                order — every bot and website alert updates this line.
+              </p>
+            )}
           </div>
           <div className="flex flex-col sm:flex-row gap-2">
             <input

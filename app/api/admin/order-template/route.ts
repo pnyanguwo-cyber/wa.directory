@@ -2,9 +2,17 @@ import { NextResponse } from 'next/server'
 import { adminGuard } from '@/lib/admin-auth'
 import { sendWhatsAppTemplateTracked } from '@/lib/whatsapp'
 import { SUPPLIER_ORDER_TEMPLATE } from '@/lib/orders'
+import { recordOrderAlertResult, orderAlertHealth } from '@/lib/order-alert-health'
 import { digitsOnly } from '@/lib/phone'
 
 export const dynamic = 'force-dynamic'
+
+/** Current health of the supplier order template, for the Settings card. */
+export async function GET() {
+  const denied = adminGuard()
+  if (denied) return denied
+  return NextResponse.json({ template: SUPPLIER_ORDER_TEMPLATE, health: await orderAlertHealth() })
+}
 
 // Sample content mirrors the template's own example, so a test arrives looking
 // exactly like a real order alert. The admin can override both values.
@@ -41,6 +49,15 @@ export async function POST(request: Request) {
   const items = String(body.items || '').trim().slice(0, 200) || SAMPLE_ITEMS
 
   const result = await sendWhatsAppTemplateTracked(digits, SUPPLIER_ORDER_TEMPLATE, [shop, items])
+  // A test is a real check: it refreshes the health card and flags the admins
+  // if the template is refused (throttled inside the health module).
+  const health = await recordOrderAlertResult({
+    ok: result.ok,
+    to: digits,
+    shopName: shop,
+    errorTitle: result.errorTitle,
+    errorCode: result.errorCode,
+  })
   if (!result.ok) {
     return NextResponse.json(
       {
@@ -52,5 +69,5 @@ export async function POST(request: Request) {
     )
   }
 
-  return NextResponse.json({ ok: true, to: `+${digits}`, template: SUPPLIER_ORDER_TEMPLATE })
+  return NextResponse.json({ ok: true, to: `+${digits}`, template: SUPPLIER_ORDER_TEMPLATE, health })
 }

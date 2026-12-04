@@ -218,12 +218,24 @@ export async function notifySupplierOfOrder(params: {
   shopName: string
   items: string
 }): Promise<boolean> {
-  const { sendWhatsAppTemplate, sendWhatsAppMessage } = await import('./whatsapp')
-  const ok = await sendWhatsAppTemplate(params.supplierPhone, SUPPLIER_ORDER_TEMPLATE, [
+  const { sendWhatsAppTemplateTracked, sendWhatsAppMessage } = await import('./whatsapp')
+  // Imported lazily: the health module reads this file's template name, so a
+  // static import either way would be circular.
+  const { recordOrderAlertResult } = await import('./order-alert-health')
+  const result = await sendWhatsAppTemplateTracked(params.supplierPhone, SUPPLIER_ORDER_TEMPLATE, [
     params.shopName,
     params.items,
   ])
-  if (ok) return true
+  // Health first: a refused template must reach the admins even if the
+  // free-form fallback below then delivers this one alert.
+  await recordOrderAlertResult({
+    ok: result.ok,
+    to: params.supplierPhone,
+    shopName: params.shopName,
+    errorTitle: result.errorTitle,
+    errorCode: result.errorCode,
+  })
+  if (result.ok) return true
   return sendWhatsAppMessage(
     params.supplierPhone,
     `🧺 *New order on WA Directory*\n\n` +
