@@ -1679,7 +1679,7 @@ export default function ChatWorkspace({
                               </span>
                             </div>
                           )}
-                          <MessageBubble message={message} />
+                          <MessageBubble message={message} setToast={setToast} />
                         </div>
                       )
                     })}
@@ -2075,7 +2075,7 @@ function VoiceNote({
   )
 }
 
-function MessageBubble({ message }: { message: ChatMessage }) {
+function MessageBubble({ message, setToast }: { message: ChatMessage; setToast: (msg: string) => void }) {
   if (message.direction === 'system') {
     return (
       <div className="flex justify-center py-1">
@@ -2137,6 +2137,21 @@ function MessageBubble({ message }: { message: ChatMessage }) {
           }`}
         >
           {message.at && <span>{formatTime(message.at)}</span>}
+          {message.text && (
+            <button
+              type="button"
+              onClick={e => {
+                e.stopPropagation()
+                navigator.clipboard?.writeText(message.text || '')
+                  .then(() => setToast('Message copied'))
+                  .catch(() => setToast('Could not copy message'))
+              }}
+              className="flex items-center gap-0.5 opacity-60 transition-opacity hover:opacity-100"
+              title="Copy message"
+            >
+              <Copy className="h-3 w-3" />
+            </button>
+          )}
           {outgoing && (message.pending ? (
             <Clock3 className="h-3 w-3 animate-pulse" aria-label="Sending" />
           ) : message.delivery === 'read' ? (
