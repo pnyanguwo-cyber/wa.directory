@@ -62,6 +62,7 @@ const QUICK_REPLIES = [
 const [quickReplyTexts, setQuickReplyTexts] = useState(QUICK_REPLIES)
 const [editingReplyIndex, setEditingReplyIndex] = useState<number | null>(null)
 const [editingReplyText, setEditingReplyText] = useState('')
+const [wallpaperUrl, setWallpaperUrl] = useState<string | null>(null)
 
 function chatMessageKey(message: ChatMessage): string {
   return `${message.id}|${message.at || ''}|${message.direction}`
@@ -1612,8 +1613,31 @@ export default function ChatWorkspace({
                   </button>
                 </div>
               )}
-
-              <div ref={messagesRef} className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain px-3 py-4 sm:px-5">
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={e => {
+                  const file = e.target.files?.[0]
+                  if (file && file.type.startsWith('image/')) {
+                    const reader = new FileReader()
+                    reader.onload = ev => setWallpaperUrl(ev.target?.result as string)
+                    reader.readAsDataURL(file)
+                  }
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const input = document.querySelector('input[type="file"][accept="image/*"]') as HTMLInputElement
+                  input?.click()
+                }}
+                className="flex items-center gap-2 px-3 py-1.5 rounded bg-surface text-[10px] text-gray-400 hover:bg-gray-100"
+                title="Change background wallpaper"
+              >
+                Wallpaper
+              </button>
+              <div ref={messagesRef} className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain px-3 py-4 sm:px-5" style={wallpaperUrl ? { backgroundImage: 'url(' + wallpaperUrl + ')', backgroundRepeat: 'repeat', backgroundSize: 'cover', backgroundAttachment: 'fixed' } : undefined}>
                 {detailLoading && !detail ? (
                   <div className="space-y-2">
                     {[1, 2, 3, 4].map(index => (
