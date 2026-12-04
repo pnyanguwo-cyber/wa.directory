@@ -129,8 +129,6 @@ export default async function HomePage() {
     <>
       <SideAdRails />
       <main className="min-h-[calc(100vh-3.5rem)]">
-      <VerticalBannerRails banners={activeBanners} />
-      <VerticalBannerStrip banners={activeBanners} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
@@ -219,6 +217,9 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      <VerticalBannerRails banners={activeBanners} />
+      <VerticalBannerStrip banners={activeBanners} />
 
       {/* Main Content Container */}
       <div className="max-w-6xl mx-auto px-4 py-6 sm:py-10 space-y-8 sm:space-y-12">

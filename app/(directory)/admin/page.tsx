@@ -11,6 +11,7 @@ import AdminAreas from '@/components/admin/admin-areas'
 import AdminRequests from '@/components/admin/admin-requests'
 import AdminAddressRequests from '@/components/admin/admin-address-requests'
 import AdminBanners from '@/components/admin/admin-banners'
+import AdminVerticalBanners from '@/components/admin/admin-vertical-banners'
 import AdminChats from '@/components/admin/admin-chats'
 import AdminHarvest from '@/components/admin/admin-harvest'
 import AdminStats from '@/components/admin/admin-stats'
@@ -45,6 +46,7 @@ type Tab =
   | 'requests'
   | 'addresses'
   | 'banners'
+  | 'vertical-banners'
   | 'rankings'
   | 'payments'
   | 'subscriptions'
@@ -83,6 +85,7 @@ const NAV: ShellNavGroup[] = [
       { id: 'requests', label: 'Requests', icon: 'requests' },
       { id: 'addresses', label: 'Addresses', icon: 'addresses' },
       { id: 'banners', label: 'Banners', icon: 'banners' },
+      { id: 'vertical-banners', label: 'Side Banners', icon: 'banners' },
       { id: 'rankings', label: 'Rankings & Bids', icon: 'ranking' },
     ],
   },
@@ -144,6 +147,7 @@ const TAB_IDS: Tab[] = [
   'requests',
   'addresses',
   'banners',
+  'vertical-banners',
   'rankings',
   'payments',
   'subscriptions',
@@ -445,6 +449,7 @@ export default function AdminPage() {
         {tab === 'requests' && <AdminRequests />}
         {tab === 'addresses' && <AdminAddressRequests />}
         {tab === 'banners' && <AdminBanners />}
+        {tab === 'vertical-banners' && <AdminVerticalBanners />}
         {tab === 'chats' && (
           <AdminChats
             onHarvest={phone => {

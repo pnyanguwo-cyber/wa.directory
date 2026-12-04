@@ -715,8 +715,8 @@ export default function AdminListings() {
 
       {editingId && editForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center px-2 py-4 bg-black/40 backdrop-blur-sm animate-fade-in overflow-y-auto">
-          <div className="bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl w-[95vw] max-w-[1400px] p-6 space-y-5 animate-slide-up my-auto border border-white max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-gray-100 sticky top-0 bg-white/95 backdrop-blur-xl z-10 -mx-6 px-6 pt-0">
+          <div className="bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl w-[95vw] max-w-[1400px] p-0 animate-slide-up my-auto border border-white max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 shrink-0">
               <h2 className="text-lg font-bold text-text-primary">Edit Business</h2>
               <button onClick={() => { setEditingId(null); setEditForm(null) }} className="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-surface text-text-secondary transition-all">
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
@@ -724,7 +724,7 @@ export default function AdminListings() {
                 </svg>
               </button>
             </div>
-            <form onSubmit={handleSaveEdit} className="space-y-4">
+            <form id="edit-business-form" onSubmit={handleSaveEdit} className="space-y-4 overflow-y-auto flex-1 px-6 py-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
                 <div className="sm:col-span-2 lg:col-span-3">
                   <label className="text-xs font-medium text-text-secondary mb-1 block">Business Name *</label>
@@ -971,13 +971,13 @@ export default function AdminListings() {
               </div>
 
               {formError && <p className="text-red-500 text-xs font-medium">{formError}</p>}
-              <div className="sticky bottom-0 bg-white/95 backdrop-blur-xl flex gap-2.5 justify-end pt-3 pb-1 border-t border-gray-100 -mx-6 px-6">
-                <button type="button" onClick={() => { setEditingId(null); setEditForm(null) }} className="btn-secondary h-10 px-4 text-xs font-semibold">Cancel</button>
-                <button type="submit" disabled={saving} className="btn-primary h-10 px-5 text-xs font-semibold">
-                  {saving ? 'Saving…' : 'Save Changes'}
-                </button>
-              </div>
             </form>
+          </div>
+          <div className="flex gap-2.5 justify-end px-6 py-4 border-t border-gray-100 shrink-0 bg-white/95">
+            <button type="button" onClick={() => { setEditingId(null); setEditForm(null) }} className="btn-secondary h-10 px-4 text-xs font-semibold">Cancel</button>
+            <button type="submit" form="edit-business-form" disabled={saving} className="btn-primary h-10 px-5 text-xs font-semibold">
+              {saving ? 'Saving…' : 'Save Changes'}
+            </button>
           </div>
         </div>
       )}
