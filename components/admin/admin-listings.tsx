@@ -791,7 +791,7 @@ export default function AdminListings() {
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="text-xs font-medium text-text-secondary mb-1 block">Logo URL</label>
+                  <label className="text-xs font-medium text-text-secondary mb-1 block">Logo / Product Photo</label>
                   <input
                     type="text"
                     inputMode="url"
@@ -802,6 +802,27 @@ export default function AdminListings() {
                     className="input-field text-sm"
                     placeholder="e.g. example.co.zw/logo.png"
                   />
+                  <div className="mt-2 flex items-center gap-2">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="text-xs"
+                      onChange={e => {
+                        const file = e.target.files?.[0]
+                        if (file && file.type.startsWith('image/')) {
+                          const reader = new FileReader()
+                          reader.onload = ev => {
+                            const result = ev.target?.result as string
+                            if (result) setEditForm(f => f ? { ...f, logo_url: result } : f)
+                          }
+                          reader.readAsDataURL(file)
+                        }
+                      }}
+                    />
+                    {editForm.logo_url && (
+                      <img src={editForm.logo_url} alt="Preview" className="h-10 w-10 rounded-xl object-cover ring-1 ring-gray-200" />
+                    )}
+                  </div>
                 </div>
                 <label className="sm:col-span-2 flex items-center gap-2 text-xs font-medium text-text-secondary">
                   <input
