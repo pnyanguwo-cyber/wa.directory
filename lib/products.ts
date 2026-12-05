@@ -223,7 +223,11 @@ export async function searchSellersWithProducts(filters: ProductSearchFilters = 
       bySeller.set(businessId, entry)
     }
     entry.productCount += 1
-    if (entry.products.length < 4) entry.products.push(product)
+    if (entry.products.length < 4) {
+      // Strip nested `businesses` to avoid circular refs when serialized
+      const { businesses: _b, ...cleanProduct } = product as BusinessItem & { businesses?: unknown }
+      entry.products.push(cleanProduct as BusinessItem)
+    }
   }
 
   return Array.from(bySeller.values())
