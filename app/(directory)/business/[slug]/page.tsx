@@ -18,9 +18,8 @@ import { SkeletonProfile } from '@/components/skeleton-card'
 import type { Business, BusinessItem } from '@/types'
 import { getApprovedCategoryNames, getApprovedAreaNames } from '@/lib/approved-data'
 import { isYellowPages } from '@/lib/category-style'
-import { getCategoryImage } from '@/data/category-images'
 import { categoryHeroFor } from '@/lib/category-heroes'
-import { parseSiteContent } from '@/lib/site-content'
+import { resolveBusinessCover, withBusinessCovers } from '@/lib/business-cover'
 import { cleanBio, getInitials, formatPrice, dedupeCategories } from '@/lib/utils'
 import CategoryDoodle from '@/components/category-doodle'
 import { SOCIAL_META, SocialIcon, getSocialLinks } from '@/components/social-icons'
@@ -189,7 +188,7 @@ async function BusinessContent({ slug }: { slug: string }) {
       .gte('date', new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10)),
     getSupabase()
       .from('businesses')
-      .select(BUSINESS_PROFILE_COLUMNS)
+      .select(`${BUSINESS_PROFILE_COLUMNS}, site_content`)
       .eq('verified', true)
       .neq('id', business.id)
       .contains('category', business.category.slice(0, 1))
@@ -211,22 +210,19 @@ async function BusinessContent({ slug }: { slug: string }) {
   ])
 
   const monthlyViews = (statsRes.data || []).reduce((a, r) => a + Number(r.count), 0)
-  const similar = similarRes.data || []
+  const similar = await withBusinessCovers((similarRes.data || []) as Business[])
   const ratings = ratingsRes.data || []
   const shopItems = (((itemsRes.data || []) as unknown) as BusinessItem[]) || []
 
   // Portfolio header must mirror the business's own website hero exactly.
   // Same priority as buildSiteView(): custom hero visual, first gallery photo,
   // first product photo, admin-managed category cover, then static category art.
-  const siteBlocks = parseSiteContent(business.site_content)
-  const firstProductPhoto = shopItems.find(i => i.image_url)?.image_url || ''
-  const portfolioCover =
-    siteBlocks.visuals?.hero ||
-    siteBlocks.gallery?.[0] ||
-    firstProductPhoto ||
-    (await categoryHeroFor(business)) ||
-    getCategoryImage(business.category) ||
-    '/wad1.webp'
+  const portfolioCover = resolveBusinessCover({
+    category: business.category,
+    site_content: business.site_content,
+    productPhoto: shopItems.find(i => i.image_url)?.image_url || null,
+    categoryHero: await categoryHeroFor(business),
+  })
 
   const businessAreas = business.areas?.length
     ? business.areas

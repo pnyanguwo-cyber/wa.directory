@@ -54,12 +54,14 @@ function LocationDisplay({ business }: { business: Business }) {
   )
 }
 
-export default function BusinessCard({ business }: { business: Business }) {
+export default function BusinessCard({ business }: { business: Business & { cover_image?: string } }) {
   const stars = Math.round(business.rating)
   const profilePath = `/business/${business.slug || business.id}`
   const yellow = isYellowPages(business.category)
 
-  const coverImage = getCategoryImage(business.category)
+  // `cover_image` is resolved server-side by lib/business-cover.ts so the card
+  // shows exactly the same hero as this business's portfolio and website.
+  const coverImage = business.cover_image || getCategoryImage(business.category) || '/wad1.webp'
 
   return (
     <div className={`neo-card p-1 sm:p-5 flex flex-col justify-between h-full group hover:-translate-y-1 hover:shadow-lg active:translate-y-0 transition-all duration-300 relative block cursor-pointer ${yellow ? 'yellow-pages-card' : ''}`}>

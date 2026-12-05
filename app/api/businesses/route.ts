@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { getSupabase } from '@/lib/supabase-server'
 import { BUSINESS_CARD_COLUMNS } from '@/lib/business-select'
+import { withBusinessCovers } from '@/lib/business-cover'
+import type { Business } from '@/types'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,7 +18,7 @@ export async function GET(request: Request) {
 
   let query = supabase
     .from('businesses')
-    .select(BUSINESS_CARD_COLUMNS)
+    .select(`${BUSINESS_CARD_COLUMNS}, site_content`)
     .eq('verified', true)
     .eq('payment_status', 'active')
 
@@ -32,8 +34,11 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
 
+  // "Load more" cards must match the same business's header elsewhere.
+  const businesses = await withBusinessCovers((data || []) as Business[])
+
   return NextResponse.json({
-    businesses: data || [],
+    businesses,
     hasMore: (data?.length || 0) === limit,
   })
 }

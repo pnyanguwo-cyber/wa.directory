@@ -12,6 +12,7 @@ import { CATEGORY_IMAGES } from '@/data/category-images'
 import { generateSEOBlurb } from '@/lib/gemini'
 import { getApprovedCategories, matchCategoryAgainst } from '@/lib/approved-data'
 import { orderSearchResults } from '@/lib/ranking'
+import { withBusinessCovers } from '@/lib/business-cover'
 import { SITE_URL } from '@/lib/site-url'
 
 export const revalidate = 3600
@@ -106,7 +107,7 @@ async function CategoryResults({ category, location }: { category: string; locat
 
   const query = getSupabase()
     .from('businesses')
-    .select(BUSINESS_CARD_COLUMNS)
+    .select(`${BUSINESS_CARD_COLUMNS}, site_content`)
     .contains('category', [matchedCategory])
     .eq('payment_status', 'active')
 
@@ -120,7 +121,9 @@ async function CategoryResults({ category, location }: { category: string; locat
     generateSEOBlurb(matchedCategory, location),
   ])
 
-  const businesses = await orderSearchResults(rawBusinesses || [], matchedCategory, location, `${matchedCategory}-${location}`)
+  const ordered = await orderSearchResults(rawBusinesses || [], matchedCategory, location, `${matchedCategory}-${location}`)
+  // Same cover order as the business's portfolio/website hero.
+  const businesses = await withBusinessCovers(ordered)
   const count = businesses.length
 
   const jsonLd = {

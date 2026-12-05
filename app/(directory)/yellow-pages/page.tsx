@@ -4,6 +4,8 @@ import { getSupabase } from '@/lib/supabase-server'
 import { BUSINESS_CARD_COLUMNS } from '@/lib/business-select'
 import { categories as staticCategories } from '@/data/categories'
 import YellowPagesGrid from '@/components/yellow-pages-grid'
+import { withBusinessCovers } from '@/lib/business-cover'
+import type { Business } from '@/types'
 import { SITE_URL } from '@/lib/site-url'
 
 export const revalidate = 300
@@ -29,12 +31,13 @@ export const metadata: Metadata = {
 export default async function YellowPagesPage() {
   const { data } = await getSupabase()
     .from('businesses')
-    .select(BUSINESS_CARD_COLUMNS)
+    .select(`${BUSINESS_CARD_COLUMNS}, site_content`)
     .overlaps('category', YELLOW_PAGES_NAMES)
     .order('rating', { ascending: false })
     .limit(300)
 
-  const businesses = (data || []) as any[]
+  // Cards mirror each listing's own portfolio/website hero.
+  const businesses = await withBusinessCovers((data || []) as Business[])
 
   const jsonLd = {
     '@context': 'https://schema.org',

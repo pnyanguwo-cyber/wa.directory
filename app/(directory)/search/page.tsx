@@ -17,6 +17,7 @@ import { matchCategory } from '@/data/categories'
 import { expandSearchQuery } from '@/lib/gemini'
 import { searchVariants, preferredVariant } from '@wa-directory/shared'
 import { orderSearchResults } from '@/lib/ranking'
+import { withBusinessCovers } from '@/lib/business-cover'
 import { zimbabweCities } from '@/data/zimbabwe-locations'
 import type { BusinessItem } from '@/types'
 
@@ -96,7 +97,7 @@ async function SearchResults({ q, verified, sort, match }: { q: string; verified
     })
   }
 
-  let dataQuery = supabase.from('businesses').select(BUSINESS_CARD_COLUMNS).eq('payment_status', 'active')
+  let dataQuery = supabase.from('businesses').select(`${BUSINESS_CARD_COLUMNS}, site_content`).eq('payment_status', 'active')
   let countQuery = supabase.from('businesses').select('id', { count: 'exact', head: true }).eq('payment_status', 'active')
 
   if (verified) {
@@ -150,9 +151,11 @@ async function SearchResults({ q, verified, sort, match }: { q: string; verified
   const total = count ?? rawBusinesses?.length ?? 0
   const matchedCategory = matchCategory(q)
   const city = findCityInQuery(q)
-  const businesses = rawBusinesses
+  const ordered = rawBusinesses
     ? await orderSearchResults(rawBusinesses, matchedCategory !== 'Other' ? matchedCategory : (q || 'browse'), city, q || (sort || 'default'))
     : []
+  // Same cover order as the business's portfolio/website hero.
+  const businesses = await withBusinessCovers(ordered)
 
   // Which spelling we actually searched, when the typed one found nothing.
   const correctedTo = cleanQ && total > 0 && exactCount === 0

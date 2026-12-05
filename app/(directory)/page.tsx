@@ -19,6 +19,7 @@ import { SITE_URL } from '@/lib/site-url'
 import { FAQ_ITEMS } from '@/data/faq'
 import { getActiveVerticalBanners } from '@/lib/vertical-banners'
 import { VerticalBannerRails, VerticalBannerStrip } from '@/components/vertical-banner-rails'
+import { withBusinessCovers } from '@/lib/business-cover'
 
 // "Recently added" must reflect a listing the moment it is paid for: activation
 // calls revalidatePath('/') and this short window is the fallback for changes
@@ -89,14 +90,14 @@ export default async function HomePage() {
   const [{ data: scrollBusinesses }, { data: topRated }, { count }, { data: emergencyServices }] = await Promise.all([
     supabase
       .from('businesses')
-      .select(BUSINESS_CARD_COLUMNS)
+      .select(`${BUSINESS_CARD_COLUMNS}, site_content`)
       .eq('verified', true)
       .eq('payment_status', 'active')
       .order('created_at', { ascending: false })
       .limit(12),
     supabase
       .from('businesses')
-      .select(BUSINESS_CARD_COLUMNS)
+      .select(`${BUSINESS_CARD_COLUMNS}, site_content`)
       .eq('verified', true)
       .eq('payment_status', 'active')
       .eq('featured_eligible', true)
@@ -118,8 +119,14 @@ export default async function HomePage() {
       .limit(10),
   ])
 
-  const featured = (topRated || []).slice(0, 3)
-  const allVerified = (topRated || []).slice(3)
+  // Cards share the portfolio/website hero: resolve covers for the whole page
+  // in two batched lookups instead of a static category photo per card.
+  const [recentWithCovers, ratedWithCovers] = await Promise.all([
+    withBusinessCovers(scrollBusinesses || []),
+    withBusinessCovers(topRated || []),
+  ])
+  const featured = ratedWithCovers.slice(0, 3)
+  const allVerified = ratedWithCovers.slice(3)
   const [activeBanners] = await Promise.all([
     getActiveVerticalBanners(),
     // revalidate from bot_settings KV every 60s via revalidatePath on admin action
@@ -227,9 +234,9 @@ export default async function HomePage() {
         <EmergencyStrip businesses={emergencyServices || []} />
 
         {/* Recently Added Marquee Strip */}
-        {scrollBusinesses && scrollBusinesses.length > 0 && (
+        {recentWithCovers.length > 0 && (
           <section aria-label="Recent listings" className="bg-gradient-to-br from-white/90 via-white/85 to-whatsapp-50/20 backdrop-blur-xl rounded-3xl border border-white/80 shadow-soft-lift p-4 sm:p-6">
-            <FeaturedScroll businesses={scrollBusinesses} />
+            <FeaturedScroll businesses={recentWithCovers} />
           </section>
         )}
 
