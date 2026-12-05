@@ -972,13 +972,13 @@ export default function AdminListings() {
 
               {formError && <p className="text-red-500 text-xs font-medium">{formError}</p>}
             </form>
-          </div>
           <div className="flex gap-2.5 justify-end px-6 py-4 border-t border-gray-100 shrink-0 bg-white/95">
             <button type="button" onClick={() => { setEditingId(null); setEditForm(null) }} className="btn-secondary h-10 px-4 text-xs font-semibold">Cancel</button>
             <button type="submit" form="edit-business-form" disabled={saving} className="btn-primary h-10 px-5 text-xs font-semibold">
               {saving ? 'Saving…' : 'Save Changes'}
             </button>
           </div>
+        </div>
         </div>
       )}
 
