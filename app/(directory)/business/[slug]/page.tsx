@@ -330,7 +330,11 @@ async function BusinessContent({ slug }: { slug: string }) {
           <div className="card overflow-hidden">
             <div className="h-20 sm:h-40 relative overflow-hidden">
               <Image
-                src="/wad1.webp"
+                src={
+                  (business as { site_hero?: string }).site_hero ||
+                  getCategoryImage(business.category) ||
+                  '/wad1.webp'
+                }
                 alt=""
                 fill
                 sizes="(max-width: 640px) 100vw, 768px"
