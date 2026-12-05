@@ -12,6 +12,15 @@ const nextConfig = {
     }
     return config;
   },
+  async redirects() {
+    return [
+      {
+        source: '/zimbabwe',
+        destination: '/wadirectoryzimbabwe-marketing',
+        permanent: false,
+      },
+    ]
+  },
   images: {
     remotePatterns: [
       {

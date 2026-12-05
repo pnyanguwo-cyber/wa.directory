@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import './marketing.css'
 
 export const metadata: Metadata = {
   title: 'WA.Directory Zimbabwe | The WhatsApp directory for Zimbabwe business',
@@ -12,16 +13,6 @@ export default function MarketingLayout({
   children: React.ReactNode
 }) {
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        background: '#ffffff',
-        color: '#0f172a',
-        fontFamily:
-          'Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
-      }}
-    >
-      {children}
-    </div>
+    <div style={{ minHeight: '100vh', background: '#ffffff' }}>{children}</div>
   )
 }

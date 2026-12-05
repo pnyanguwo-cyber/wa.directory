@@ -1,445 +1,273 @@
-'use client'
-
 import { AfricaMap } from '@/components/marketing/africa-map'
+import { MARKETS } from '@/components/marketing/markets'
+import { Reveal } from '@/components/marketing/reveal'
 
-const SELLING_POINTS = [
-  'Free business website',
-  'Free online shop connected to WhatsApp',
-  'Free themed QR codes',
-  'Free business analytics',
+const POINTS = [
+  {
+    title: 'Free business website',
+    copy: 'Your own page, live in minutes',
+  },
+  {
+    title: 'Free online shop',
+    copy: 'Products and prices in chat',
+  },
+  {
+    title: 'Free themed QR codes',
+    copy: 'Scan to chat, print ready',
+  },
+  {
+    title: 'Free business analytics',
+    copy: 'See what buyers open',
+  },
 ]
 
-const PHONES = [
-  '/phones/Untitled design (32).png',
-  '/phones/Untitled design (33).png',
-  '/phones/Untitled design (35).png',
+const STEPS = [
+  {
+    src: '/phones/Untitled design (32).png',
+    label: 'Search in plain words',
+  },
+  {
+    src: '/phones/Untitled design (33).png',
+    label: 'Tap into the chat',
+  },
+  {
+    src: '/phones/Untitled design (35).png',
+    label: 'Buy with confidence',
+  },
 ]
+
+const REGISTER = 'https://wa.me/263716150206?text=REGISTER'
 
 export default function MarketingPage() {
   return (
-    <main style={{ background: '#ffffff', color: '#0f172a' }}>
-      {/* Top bar */}
-      <header
-        style={{
-          position: 'sticky',
-          top: 0,
-          zIndex: 50,
-          background: 'rgba(255,255,255,0.85)',
-          backdropFilter: 'blur(8px)',
-          borderBottom: '1px solid #e2e8f0',
-        }}
-      >
-        <div
-          style={{
-            maxWidth: 1180,
-            margin: '0 auto',
-            padding: '0.9rem 1.25rem',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
-        >
-          <a
-            href="/"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '.6rem',
-              textDecoration: 'none',
-              color: '#0f172a',
-              fontWeight: 700,
-            }}
-          >
-            <img
-              src="/logo-square.png"
-              alt="WA.Directory"
-              width={32}
-              height={32}
-              style={{ borderRadius: 8 }}
-            />
-            <span>WA.Directory Zimbabwe</span>
+    <div className="mkt">
+      <header className="mkt-nav">
+        <div className="mkt-nav-inner">
+          <a className="mkt-brand" href="/">
+            <img src="/logo-square.png" alt="" width={24} height={24} />
+            <span>WA.Directory</span>
           </a>
+          <nav className="mkt-nav-links">
+            <a href="#why">Why free</a>
+            <a href="#how">How it works</a>
+            <a href="#markets">Markets</a>
+          </nav>
           <a
-            href="https://wa.me/263716150206?text=REGISTER"
+            className="mkt-nav-cta"
+            href={REGISTER}
             target="_blank"
             rel="noopener"
-            style={{
-              background: '#25D366',
-              color: '#06130c',
-              fontWeight: 600,
-              padding: '.6rem 1.1rem',
-              borderRadius: 999,
-              textDecoration: 'none',
-              fontSize: 14,
-            }}
           >
-            Register now
+            Get listed
           </a>
         </div>
       </header>
 
-      {/* Hero */}
-      <section
-        style={{
-          maxWidth: 1180,
-          margin: '0 auto',
-          padding: 'clamp(2rem, 6vh, 4rem) 1.25rem',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-          gap: '2.5rem',
-          alignItems: 'center',
-        }}
-      >
-        <div>
-          <p
-            style={{
-              color: '#25D366',
-              fontWeight: 600,
-              letterSpacing: '.14em',
-              textTransform: 'uppercase',
-              fontSize: 12,
-              margin: '0 0 1rem',
-            }}
-          >
-            Live in Zimbabwe today
+      <section className="mkt-hero">
+        <div className="mkt-shell">
+          <p className="mkt-eyebrow">Live in Zimbabwe</p>
+          <h1 className="mkt-h1">Every Zimbabwe business, one chat away.</h1>
+          <p className="mkt-lede">
+            WA.Directory lists verified local shops and services, then puts you
+            straight through to the owner on WhatsApp.
           </p>
-          <h1
-            style={{
-              fontSize: 'clamp(2.2rem, 5vw, 3.6rem)',
-              lineHeight: 1.05,
-              letterSpacing: '-0.03em',
-              fontWeight: 800,
-              margin: '0 0 1.2rem',
-            }}
-          >
-            The WhatsApp directory for Zimbabwe business
-          </h1>
-          <p
-            style={{
-              fontSize: 17,
-              lineHeight: 1.6,
-              color: '#475569',
-              margin: '0 0 1.6rem',
-              maxWidth: 520,
-            }}
-          >
-            Buyers find verified local shops and services in seconds, then chat
-            with the owner directly on WhatsApp. No app to install.
-          </p>
-
-          <ul
-            style={{
-              listStyle: 'none',
-              padding: 0,
-              margin: '0 0 1.8rem',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '.55rem',
-            }}
-          >
-            {SELLING_POINTS.map((p) => (
-              <li
-                key={p}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '.6rem',
-                  fontWeight: 600,
-                  fontSize: 15,
-                }}
-              >
-                <span style={{ color: '#25D366', fontSize: 18 }}>✓</span>
-                {p}
-              </li>
-            ))}
-          </ul>
-
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.8rem' }}>
+          <div className="mkt-actions">
             <a
-              href="https://wa.me/263716150206?text=REGISTER"
+              className="mkt-pill"
+              href={REGISTER}
               target="_blank"
               rel="noopener"
-              style={{
-                background: '#25D366',
-                color: '#06130c',
-                fontWeight: 600,
-                padding: '1rem 1.5rem',
-                borderRadius: 999,
-                textDecoration: 'none',
-                fontSize: 15,
-              }}
             >
-              Send REGISTER on WhatsApp
+              Register your business
             </a>
             <a
+              className="mkt-textlink"
               href="https://wadirectory.co.zw"
               target="_blank"
               rel="noopener"
-              style={{
-                color: '#0f172a',
-                fontWeight: 500,
-                padding: '1rem .4rem',
-                borderBottom: '1px solid #cbd5e1',
-                textDecoration: 'none',
-                fontSize: 15,
-              }}
             >
-              Open the directory
+              Browse the directory
+              <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                <path d="M3.5 8.5L8.5 3.5M8.5 3.5H4.2M8.5 3.5V7.8" />
+              </svg>
             </a>
           </div>
-          <p style={{ fontSize: 12, color: '#94a3b8', marginTop: '1rem' }}>
-            Send REGISTER to +263 716 150 206 and let our AI guide you.
+          <p className="mkt-fine">
+            Send REGISTER to +263 716 150 206 and our AI sets you up
           </p>
+
+          <div className="mkt-stage">
+            <video
+              src="/phones/Untitled design (4).mp4"
+              autoPlay
+              muted
+              playsInline
+              preload="auto"
+            />
+          </div>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'center' }}>
-          <video
-            src="/phones/Untitled design (4).mp4"
-            autoPlay
-            muted
-            playsInline
-            preload="auto"
-            style={{
-              width: '100%',
-              maxWidth: 320,
-              borderRadius: 24,
-              boxShadow: '0 20px 60px rgba(15,23,42,0.18)',
-            }}
-          />
-        </div>
-      </section>
-
-      {/* How it works */}
-      <section
-        style={{
-          background: '#f8fafc',
-          padding: 'clamp(2.5rem, 6vh, 4.5rem) 1.25rem',
-        }}
-      >
-        <div style={{ maxWidth: 1180, margin: '0 auto' }}>
-          <h2
-            style={{
-              fontSize: 'clamp(1.6rem, 3.5vw, 2.4rem)',
-              fontWeight: 700,
-              letterSpacing: '-0.02em',
-              margin: '0 0 .6rem',
-            }}
-          >
-            From search to sale, inside one chat
-          </h2>
-          <p style={{ color: '#475569', maxWidth: 620, margin: '0 0 2rem' }}>
-            The directory does the finding. WhatsApp does the rest, on the phone
-            your customers already carry.
-          </p>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-              gap: '1.5rem',
-              alignItems: 'start',
-            }}
-          >
-            {PHONES.map((src, idx) => (
-              <div key={src} style={{ textAlign: 'center' }}>
-                <img
-                  src={src}
-                  alt={`WA.Directory app screen ${idx + 1}`}
-                  style={{
-                    width: '100%',
-                    maxWidth: 240,
-                    margin: '0 auto',
-                    borderRadius: 20,
-                    boxShadow: '0 12px 32px rgba(15,23,42,0.12)',
-                  }}
-                />
-                <p
-                  style={{
-                    marginTop: '1rem',
-                    fontWeight: 600,
-                    fontSize: 14,
-                    color: '#0f172a',
-                  }}
-                >
-                  {idx === 0
-                    ? 'Search in plain words'
-                    : idx === 1
-                    ? 'Tap into the chat'
-                    : 'Buy with confidence'}
-                </p>
+        <div className="mkt-shell" id="why">
+          <div className="mkt-strip">
+            {POINTS.map((p) => (
+              <div className="mkt-strip-item" key={p.title}>
+                <h3>{p.title}</h3>
+                <p>{p.copy}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Map / expansion */}
-      <section
-        style={{
-          padding: 'clamp(2.5rem, 6vh, 4.5rem) 1.25rem',
-        }}
-      >
-        <div style={{ maxWidth: 1180, margin: '0 auto' }}>
-          <h2
-            style={{
-              fontSize: 'clamp(1.6rem, 3.5vw, 2.4rem)',
-              fontWeight: 700,
-              letterSpacing: '-0.02em',
-              margin: '0 0 .6rem',
-            }}
-          >
-            Zimbabwe today. Twelve markets on the roadmap.
-          </h2>
-          <p style={{ color: '#475569', maxWidth: 620, margin: '0 0 2rem' }}>
-            Live in Harare, Bulawayo and Bindura. Local domains, local partners,
-            one standard.
-          </p>
-          <AfricaMap />
-        </div>
-      </section>
-
-      {/* Register CTA */}
-      <section
-        style={{
-          background: '#25D366',
-          color: '#06130c',
-          padding: 'clamp(2.5rem, 6vh, 4.5rem) 1.25rem',
-        }}
-      >
-        <div
-          style={{
-            maxWidth: 820,
-            margin: '0 auto',
-            textAlign: 'center',
-          }}
-        >
-          <h2
-            style={{
-              fontSize: 'clamp(1.8rem, 4vw, 2.8rem)',
-              fontWeight: 800,
-              letterSpacing: '-0.02em',
-              margin: '0 0 1rem',
-            }}
-          >
-            Already have a business card, flyer or banner?
-          </h2>
-          <p style={{ fontSize: 17, margin: '0 0 1.6rem', opacity: 0.9 }}>
-            Send us a picture and let the AI do the work for you.
-          </p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.8rem', justifyContent: 'center' }}>
-            <a
-              href="https://wa.me/263716150206?text=REGISTER"
-              target="_blank"
-              rel="noopener"
-              style={{
-                background: '#06130c',
-                color: '#25D366',
-                fontWeight: 600,
-                padding: '1rem 1.6rem',
-                borderRadius: 999,
-                textDecoration: 'none',
-                fontSize: 15,
-              }}
-            >
-              Send REGISTER on WhatsApp
-            </a>
-            <a
-              href="https://wa.me/263716150206"
-              target="_blank"
-              rel="noopener"
-              style={{
-                background: 'transparent',
-                color: '#06130c',
-                fontWeight: 600,
-                padding: '1rem 1.6rem',
-                borderRadius: 999,
-                border: '2px solid #06130c',
-                textDecoration: 'none',
-                fontSize: 15,
-              }}
-            >
-              Send a picture
-            </a>
-          </div>
-          <p style={{ fontSize: 13, marginTop: '1.2rem', opacity: 0.85 }}>
-            Register now: Send REGISTER to +263 716 150 206
-          </p>
-        </div>
-      </section>
-
-      {/* Footer / contact */}
-      <footer
-        style={{
-          background: '#0f172a',
-          color: '#e2e8f0',
-          padding: '3rem 1.25rem 2rem',
-        }}
-      >
-        <div
-          style={{
-            maxWidth: 1180,
-            margin: '0 auto',
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-            gap: '2rem',
-          }}
-        >
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '.6rem', fontWeight: 700, marginBottom: '1rem' }}>
-              <img src="/logo-square.png" alt="" width={28} height={28} style={{ borderRadius: 6 }} />
-              WA.Directory Zimbabwe
-            </div>
-            <p style={{ fontSize: 13, color: '#94a3b8', lineHeight: 1.6 }}>
-              The WhatsApp directory for Zimbabwe business. Live in Zimbabwe today.
+      <section className="mkt-how" id="how">
+        <div className="mkt-shell">
+          <Reveal>
+            <h2 className="mkt-h2">Search. Chat. Buy.</h2>
+            <p className="mkt-sub">
+              The directory does the finding. WhatsApp does the rest, on the
+              phone your customers already carry.
             </p>
+          </Reveal>
+          <div className="mkt-steps">
+            {STEPS.map((step, index) => (
+              <Reveal key={step.src} delay={index * 90}>
+                <figure className="mkt-step" style={{ margin: 0 }}>
+                  <img src={step.src} alt={step.label} loading="lazy" />
+                  <span>{step.label}</span>
+                </figure>
+              </Reveal>
+            ))}
           </div>
-          <div>
-            <h3 style={{ fontSize: 13, fontWeight: 700, letterSpacing: '.12em', textTransform: 'uppercase', color: '#25D366', margin: '0 0 .8rem' }}>
-              Need help?
-            </h3>
-            <p style={{ fontSize: 14, margin: '0 0 .4rem' }}>Call or WhatsApp +263 773 791 864</p>
-            <a
-              href="https://wa.me/263773791864"
-              target="_blank"
-              rel="noopener"
-              style={{ color: '#e2e8f0', fontSize: 14, textDecoration: 'underline' }}
-            >
-              Chat on WhatsApp
-            </a>
+        </div>
+      </section>
+
+      <section className="mkt-markets" id="markets">
+        <div className="mkt-shell">
+          <Reveal>
+            <h2 className="mkt-h2">Zimbabwe today. Twelve markets next.</h2>
+            <p className="mkt-sub">
+              Live in Harare, Bulawayo and Bindura. Local domains, local
+              partners, one standard.
+            </p>
+          </Reveal>
+          <div className="mkt-markets-grid">
+            <Reveal>
+              <div className="mkt-map-card">
+                <AfricaMap />
+              </div>
+            </Reveal>
+            <Reveal delay={120}>
+              <div className="mkt-list">
+                {MARKETS.map((market) => (
+                  <div
+                    key={market.cc}
+                    className={`mkt-list-row${market.live ? ' is-live' : ''}`}
+                  >
+                    <b>{market.cc}</b>
+                    <span>{market.city}</span>
+                  </div>
+                ))}
+              </div>
+            </Reveal>
           </div>
-          <div>
-            <h3 style={{ fontSize: 13, fontWeight: 700, letterSpacing: '.12em', textTransform: 'uppercase', color: '#25D366', margin: '0 0 .8rem' }}>
-              Follow us
-            </h3>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '.4rem', fontSize: 14 }}>
-              <a href="https://whatsapp.com/channel/0029Vb90F2B60eBcE52vnk1S" target="_blank" rel="noopener" style={{ color: '#e2e8f0', textDecoration: 'none' }}>
+        </div>
+      </section>
+
+      <section className="mkt-cta">
+        <div className="mkt-shell">
+          <Reveal>
+            <h2 className="mkt-h2">
+              Already have a business card, flyer or banner?
+            </h2>
+            <p className="mkt-sub">
+              Send us a picture and our AI builds the page for you.
+            </p>
+            <div className="mkt-actions">
+              <a
+                className="mkt-pill"
+                href={REGISTER}
+                target="_blank"
+                rel="noopener"
+              >
+                Send REGISTER on WhatsApp
+              </a>
+              <a
+                className="mkt-textlink"
+                href="https://wa.me/263716150206"
+                target="_blank"
+                rel="noopener"
+              >
+                Send a picture
+              </a>
+            </div>
+            <p className="mkt-note">
+              Register now: Send REGISTER to +263 716 150 206
+            </p>
+          </Reveal>
+        </div>
+      </section>
+
+      <footer className="mkt-footer">
+        <div className="mkt-shell">
+          <div className="mkt-footer-grid">
+            <div>
+              <div className="mkt-footer-brand">
+                <img src="/logo-square.png" alt="" width={22} height={22} />
+                WA.Directory Zimbabwe
+              </div>
+              <p>
+                The WhatsApp directory for Zimbabwe business. Live in Zimbabwe
+                today.
+              </p>
+            </div>
+            <div>
+              <h4>Need help?</h4>
+              <p>Call or WhatsApp +263 773 791 864</p>
+              <a href="https://wa.me/263773791864" target="_blank" rel="noopener">
+                Chat on WhatsApp
+              </a>
+            </div>
+            <div>
+              <h4>Follow us</h4>
+              <a
+                href="https://whatsapp.com/channel/0029Vb90F2B60eBcE52vnk1S"
+                target="_blank"
+                rel="noopener"
+              >
                 WhatsApp Channel
               </a>
-              <a href="https://www.facebook.com/people/WA-Directory/61593678647386/" target="_blank" rel="noopener" style={{ color: '#e2e8f0', textDecoration: 'none' }}>
+              <a
+                href="https://www.facebook.com/people/WA-Directory/61593678647386/"
+                target="_blank"
+                rel="noopener"
+              >
                 Facebook
               </a>
-              <a href="https://www.instagram.com/wadirectory/" target="_blank" rel="noopener" style={{ color: '#e2e8f0', textDecoration: 'none' }}>
+              <a
+                href="https://www.instagram.com/wadirectory/"
+                target="_blank"
+                rel="noopener"
+              >
                 Instagram
               </a>
-              <a href="https://www.linkedin.com/company/144936896/admin/dashboard/" target="_blank" rel="noopener" style={{ color: '#e2e8f0', textDecoration: 'none' }}>
+              <a
+                href="https://www.linkedin.com/company/144936896"
+                target="_blank"
+                rel="noopener"
+              >
                 LinkedIn
               </a>
             </div>
           </div>
-        </div>
-        <div
-          style={{
-            maxWidth: 1180,
-            margin: '2rem auto 0',
-            paddingTop: '1.2rem',
-            borderTop: '1px solid #1e293b',
-            fontSize: 12,
-            color: '#64748b',
-            textAlign: 'center',
-          }}
-        >
-          © {new Date().getFullYear()} WA.Directory. A WA.Directory Africa platform.
+          <div className="mkt-fineprint">
+            <span>
+              © {new Date().getFullYear()} WA.Directory. A WA.Directory Africa
+              platform.
+            </span>
+            <span>Made for Zimbabwe businesses</span>
+          </div>
         </div>
       </footer>
-    </main>
+    </div>
   )
 }

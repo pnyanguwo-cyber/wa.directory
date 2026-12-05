@@ -1,0 +1,15 @@
+export const MARKETS = [
+  { cc: '.co.zw', city: 'Harare', live: true },
+  { cc: '.ma', city: 'Rabat' },
+  { cc: '.eg', city: 'Cairo' },
+  { cc: '.ng', city: 'Abuja' },
+  { cc: '.gh', city: 'Accra' },
+  { cc: '.et', city: 'Addis Ababa' },
+  { cc: '.ke', city: 'Nairobi' },
+  { cc: '.zm', city: 'Lusaka' },
+  { cc: '.mw', city: 'Lilongwe' },
+  { cc: '.mz', city: 'Maputo' },
+  { cc: '.bw', city: 'Gaborone' },
+  { cc: '.na', city: 'Windhoek' },
+  { cc: '.co.za', city: 'Pretoria' },
+]
