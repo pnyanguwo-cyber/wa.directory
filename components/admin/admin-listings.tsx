@@ -524,6 +524,10 @@ export default function AdminListings() {
     setSaving(true)
     const payload = {
       ...editForm,
+      // The editor stores categories as `categories`, the API reads `category`.
+      // Without this mapping every save sent `category: undefined` and the
+      // update wiped the listing's categories.
+      category: editForm.categories,
       website: normalizeHttpUrl(editForm.website),
       catalog_link: normalizeHttpUrl(editForm.catalog_link),
       logo_url: normalizeHttpUrl(editForm.logo_url),

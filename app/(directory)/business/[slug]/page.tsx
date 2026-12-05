@@ -19,6 +19,8 @@ import type { Business, BusinessItem } from '@/types'
 import { getApprovedCategoryNames, getApprovedAreaNames } from '@/lib/approved-data'
 import { isYellowPages } from '@/lib/category-style'
 import { getCategoryImage } from '@/data/category-images'
+import { categoryHeroFor } from '@/lib/category-heroes'
+import { parseSiteContent } from '@/lib/site-content'
 import { cleanBio, getInitials, formatPrice, dedupeCategories } from '@/lib/utils'
 import CategoryDoodle from '@/components/category-doodle'
 import { SOCIAL_META, SocialIcon, getSocialLinks } from '@/components/social-icons'
@@ -131,14 +133,14 @@ function CatalogItems({ catalogLink }: { catalogLink: string }) {
 async function BusinessContent({ slug }: { slug: string }) {
   let { data: business } = await getSupabase()
     .from('businesses')
-    .select(BUSINESS_PROFILE_COLUMNS)
+    .select(`${BUSINESS_PROFILE_COLUMNS}, site_content`)
     .eq('slug', slug)
     .single() as { data: Business | null }
 
   if (!business) {
     const { data: fallback } = await getSupabase()
       .from('businesses')
-      .select(BUSINESS_PROFILE_COLUMNS)
+      .select(`${BUSINESS_PROFILE_COLUMNS}, site_content`)
       .eq('id', slug)
       .single() as { data: Business | null }
     business = fallback
@@ -212,6 +214,19 @@ async function BusinessContent({ slug }: { slug: string }) {
   const similar = similarRes.data || []
   const ratings = ratingsRes.data || []
   const shopItems = (((itemsRes.data || []) as unknown) as BusinessItem[]) || []
+
+  // Portfolio header must mirror the business's own website hero exactly.
+  // Same priority as buildSiteView(): custom hero visual, first gallery photo,
+  // first product photo, admin-managed category cover, then static category art.
+  const siteBlocks = parseSiteContent(business.site_content)
+  const firstProductPhoto = shopItems.find(i => i.image_url)?.image_url || ''
+  const portfolioCover =
+    siteBlocks.visuals?.hero ||
+    siteBlocks.gallery?.[0] ||
+    firstProductPhoto ||
+    (await categoryHeroFor(business)) ||
+    getCategoryImage(business.category) ||
+    '/wad1.webp'
 
   const businessAreas = business.areas?.length
     ? business.areas
@@ -330,11 +345,7 @@ async function BusinessContent({ slug }: { slug: string }) {
           <div className="card overflow-hidden">
             <div className="h-20 sm:h-40 relative overflow-hidden">
               <Image
-                src={
-                  (business as { site_hero?: string }).site_hero ||
-                  getCategoryImage(business.category) ||
-                  '/wad1.webp'
-                }
+                src={portfolioCover}
                 alt=""
                 fill
                 sizes="(max-width: 640px) 100vw, 768px"

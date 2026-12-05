@@ -79,7 +79,9 @@ export async function POST(request: Request) {
         phone: fullPhone,
         country_code: country_code || '+263',
         whatsapp_username: whatsapp_username || null,
-        category: dedupeCategories(category),
+        // Only touch categories when the caller actually sent them — a partial
+        // save must never blank the listing's categories.
+        ...(category !== undefined ? { category: dedupeCategories(category) } : {}),
         areas: areaList,
         area: primaryArea,
         city: city || '',
@@ -111,7 +113,7 @@ export async function POST(request: Request) {
       name: String(name).trim(),
       phone: fullPhone,
       whatsapp_username: whatsapp_username || '',
-      category: dedupeCategories(category),
+      category: dedupeCategories(category ?? before.category),
       areas: areaList,
       city: city || '',
       bio: bio || '',
