@@ -163,6 +163,12 @@ export default function AdminListings() {
   const [newProductDesc, setNewProductDesc] = useState('')
   const [newProductImage, setNewProductImage] = useState('')
   const [savingProduct, setSavingProduct] = useState(false)
+  const [editingProduct, setEditingProduct] = useState<any | null>(null)
+  const [editProductName, setEditProductName] = useState('')
+  const [editProductPrice, setEditProductPrice] = useState('')
+  const [editProductDesc, setEditProductDesc] = useState('')
+  const [editProductImage, setEditProductImage] = useState('')
+  const [editProductStatus, setEditProductStatus] = useState('active')
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [bulkDeleting, setBulkDeleting] = useState(false)
   const [payBusyId, setPayBusyId] = useState<string | null>(null)
@@ -909,18 +915,82 @@ export default function AdminListings() {
                           <p className="text-sm font-semibold text-text-primary truncate">{p.name}</p>
                           <p className="text-xs text-text-secondary">{p.price} {p.currency_code} · {p.status}</p>
                         </div>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            try {
-                              await fetch(`/api/admin/products?id=${p.id}`, { method: 'DELETE', credentials: 'include' })
-                              setEditProducts(prev => prev.filter(x => x.id !== p.id))
-                            } catch {}
-                          }}
-                          className="text-red-500 text-xs font-semibold hover:underline"
-                        >Delete</button>
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingProduct(p)
+                              setEditProductName(p.name || '')
+                              setEditProductPrice(String(p.price ?? ''))
+                              setEditProductDesc(p.description || '')
+                              setEditProductImage(p.image_url || '')
+                              setEditProductStatus(p.status || 'active')
+                            }}
+                            className="text-blue-600 text-xs font-semibold hover:underline"
+                          >Edit</button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                await fetch(`/api/admin/products?id=${p.id}`, { method: 'DELETE', credentials: 'include' })
+                                setEditProducts(prev => prev.filter(x => x.id !== p.id))
+                              } catch {}
+                            }}
+                            className="text-red-500 text-xs font-semibold hover:underline"
+                          >Delete</button>
+                        </div>
                       </div>
                     ))}
+                    {/* Edit product form */}
+                    {editingProduct && (
+                      <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-3 space-y-2">
+                        <p className="text-xs font-bold text-blue-700">Edit Product: {editingProduct.name}</p>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                          <input type="text" value={editProductName} onChange={e => setEditProductName(e.target.value)} placeholder="Name" className="input-field text-sm" />
+                          <input type="number" value={editProductPrice} onChange={e => setEditProductPrice(e.target.value)} placeholder="Price" className="input-field text-sm" />
+                          <input type="text" value={editProductImage} onChange={e => setEditProductImage(e.target.value)} placeholder="Image URL" className="input-field text-sm" />
+                        </div>
+                        <input type="text" value={editProductDesc} onChange={e => setEditProductDesc(e.target.value)} placeholder="Description (optional)" className="input-field text-sm" />
+                        <select value={editProductStatus} onChange={e => setEditProductStatus(e.target.value)} className="input-field text-sm">
+                          <option value="active">Active</option>
+                          <option value="draft">Draft</option>
+                        </select>
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (!editingProduct) return
+                              try {
+                                const res = await fetch('/api/admin/products', {
+                                  method: 'PUT',
+                                  headers: { 'Content-Type': 'application/json' },
+                                  credentials: 'include',
+                                  body: JSON.stringify({
+                                    id: editingProduct.id,
+                                    name: editProductName.trim(),
+                                    price: Number(editProductPrice) || 0,
+                                    description: editProductDesc.trim(),
+                                    image_url: editProductImage.trim(),
+                                    status: editProductStatus,
+                                  }),
+                                })
+                                const data = await res.json()
+                                if (data.item) {
+                                  setEditProducts(prev => prev.map(x => x.id === data.item.id ? data.item : x))
+                                  setEditingProduct(null)
+                                }
+                              } catch {}
+                            }}
+                            className="btn-primary h-8 px-4 text-xs font-semibold"
+                          >Save Product</button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingProduct(null)}
+                            className="btn-secondary h-8 px-4 text-xs font-semibold"
+                          >Cancel</button>
+                        </div>
+                      </div>
+                    )}
                     {/* Add product form */}
                     <div className="rounded-xl border border-gray-200 bg-white p-3 space-y-2">
                       <p className="text-xs font-bold text-text-secondary">Add Product</p>

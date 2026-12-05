@@ -142,6 +142,57 @@ export async function POST(request: Request) {
   }
 }
 
+// PUT: update a product
+export async function PUT(request: Request) {
+  const denied = adminGuard()
+  if (denied) return denied
+
+  try {
+    const body = (await request.json().catch(() => ({}))) as Record<string, unknown>
+    const itemId = typeof body?.id === 'string' ? body.id : ''
+    if (!itemId) return NextResponse.json({ error: 'id required' }, { status: 400 })
+
+    const supabase = getSupabase()
+
+    // Get business slug for revalidation
+    const { data: item } = await supabase.from('business_items').select('business_id').eq('id', itemId).maybeSingle()
+    const businessId = (item as { business_id?: string } | null)?.business_id
+    let slug: string | null = null
+    if (businessId) {
+      const { data: biz } = await supabase.from('businesses').select('slug').eq('id', businessId).maybeSingle()
+      slug = (biz as { slug?: string } | null)?.slug || null
+    }
+
+    const updates: Record<string, unknown> = {}
+    if (typeof body?.name === 'string') updates.name = body.name.trim()
+    if (typeof body?.description === 'string') updates.description = body.description.trim()
+    if (body?.price !== undefined) updates.price = Number(body.price) || 0
+    if (typeof body?.currency_code === 'string') updates.currency_code = body.currency_code
+    if (typeof body?.category === 'string') updates.category = body.category
+    if (typeof body?.status === 'string') updates.status = body.status
+    if (typeof body?.image_url === 'string') updates.image_url = body.image_url.trim()
+    if (body?.stock_quantity !== undefined) updates.stock_quantity = body.stock_quantity
+
+    const { data, error } = await supabase
+      .from('business_items')
+      .update(updates)
+      .eq('id', itemId)
+      .select(ITEM_COLUMNS)
+      .single()
+
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+    if (slug) {
+      revalidatePath(`/business/${slug}`)
+      revalidatePath(`/site/${slug}`)
+    }
+
+    return NextResponse.json({ item: data })
+  } catch {
+    return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
+  }
+}
+
 // DELETE: delete a product
 export async function DELETE(request: Request) {
   const denied = adminGuard()
