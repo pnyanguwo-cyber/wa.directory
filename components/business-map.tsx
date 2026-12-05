@@ -13,7 +13,6 @@ import {
 } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import {
   Search,
   MapPin,
@@ -389,24 +388,8 @@ function ensureSourcesAndLayers(map: MlMap, mode: 'all' | 'products' | 'services
 }
 
 export default function BusinessMap({ businesses = [], mode = 'services' }: BusinessMapProps) {
-  const router = useRouter()
-
-  // Keep the map's markers in sync with the live database: re-run the server
-  // fetch periodically so newly added/removed businesses show up without a
-  // manual page reload.
-  useEffect(() => {
-    const id = setInterval(() => {
-      router.refresh()
-    }, 30000)
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') router.refresh()
-    }
-    document.addEventListener('visibilitychange', onVisible)
-    return () => {
-      clearInterval(id)
-      document.removeEventListener('visibilitychange', onVisible)
-    }
-  }, [router])
+  // Auto-refresh removed: map now updates only on manual page reload to avoid
+  // flashing. Users can refresh manually via browser reload or the search area button.
   const [mounted, setMounted] = useState(false)
 
   // Selection & Hover
