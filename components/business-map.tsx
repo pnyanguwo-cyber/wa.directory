@@ -83,6 +83,7 @@ import {
   registerPinImages,
   sanitizeKey,
 } from '@/components/map/category-pin'
+import { ensureProductPinImages, productPinImageId } from '@/components/map/product-pin'
 
 interface BusinessMapProps {
   businesses: Business[]
@@ -109,6 +110,13 @@ interface WaMarkerProperties {
   cluster_id?: number
   point_count?: number
   point_count_abbreviated?: string
+  // Product-photo pins: the seller's showcase product, its price tag and the
+  // company name that floats above it.
+  mode?: 'all' | 'products' | 'services'
+  productName?: string
+  productPrice?: number | null
+  productImage?: string
+  priceText?: string
 }
 
 const BUSINESS_SOURCE = 'wa-businesses'
@@ -156,25 +164,33 @@ function productCatKeyFor(productCategory: string, businessCategories?: string[]
   return sanitizeKey('Other')
 }
 
-// Get the primary product for a seller in products mode, including image and price
-function primaryProductForSeller(seller: Business, mode: 'products' | 'services' = 'services'): { name: string; price: number | null; image_url: string } | null {
-  if (mode !== 'products') return null
+// The product a seller shows off on the map: their uploaded product with a
+// photo when there is one. Products mode ships the items with the page; the
+// default map attaches one as `mapProduct` server-side.
+function showcaseProductFor(seller: Business): BusinessItem | null {
+  const attached = (seller as Business & { mapProduct?: BusinessItem | null }).mapProduct
+  if (attached) return attached
   const products = (seller as Business & { products?: BusinessItem[] }).products
   if (!products || products.length === 0) return null
-  const primary = products[0]
-  if (!primary) return null
-  const price = typeof primary.price === 'number' ? primary.price : null
-  const image = typeof primary.image_url === 'string' && primary.image_url.trim() ? primary.image_url : ''
-  return { name: primary.name || '', price, image_url: image }
+  const withPhoto = products.find((p) => !!p?.image_url && String(p.image_url).trim() !== '')
+  return withPhoto || products[0] || null
 }
 
-function toFeatureCollection(list: Business[], mode: 'all' | 'products' | 'services' = 'services'): {
+// Compact price for the floating label: "$120" instead of "$120.00".
+function priceLabelFor(product: BusinessItem | null): string {
+  if (!product) return ''
+  if (product.price_type === 'on_request') return 'Ask price'
+  if (typeof product.price !== 'number' || !Number.isFinite(product.price)) return ''
+  return formatMoney(product.price, product.currency_code, product.price_type).replace(/\.00$/, '')
+}
+
+function toFeatureCollection(list: Business[], mode: 'all' | 'products' | 'services' = 'services', registeredProductUrls?: Set<string>): {
   type: 'FeatureCollection'
   features: Array<{
     type: 'Feature'
     id: string
     geometry: { type: 'Point'; coordinates: [number, number] }
-    properties: WaMarkerProperties & { productName?: string; productPrice?: number | null; productImage?: string }
+    properties: WaMarkerProperties & { productName?: string; productPrice?: number | null; productImage?: string; priceText?: string }
   }>
 } {
   return {
@@ -187,18 +203,17 @@ function toFeatureCollection(list: Business[], mode: 'all' | 'products' | 'servi
         const catKey = productCategory
           ? productCatKeyFor(productCategory, b.category || [])
           : catKeyFor(b.category || [])
-        // Get primary product info for products mode
-        let productName = ''
-        let productPrice: number | null = null
-        let productImage = ''
-        if (mode === 'products') {
-          const primary = primaryProductForSeller(b, mode)
-          if (primary) {
-            productName = primary.name
-            productPrice = primary.price
-            productImage = primary.image_url ? 'product-img-' + sanitizeKey(primary.image_url) : ''
-          }
-        }
+        // The seller's showcase product drives the pin photo, the price tag and
+        // the company name floating above it.
+        const product = showcaseProductFor(b)
+        const photoUrl = product?.image_url && String(product.image_url).trim() ? String(product.image_url) : ''
+        // Only use the photo once its image actually made it onto the map -
+        // otherwise the pin falls back to the category glyph instead of blank.
+        const photoReady = photoUrl && (!registeredProductUrls || registeredProductUrls.has(photoUrl))
+        const productName = product?.name || ''
+        const productImage = photoReady ? productPinImageId(photoUrl) : ''
+        const productPrice = typeof product?.price === 'number' ? product.price : null
+        const priceText = productImage ? priceLabelFor(product) : ''
         return {
           type: 'Feature' as const,
           id: String(b.slug || b.id),
@@ -209,10 +224,11 @@ function toFeatureCollection(list: Business[], mode: 'all' | 'products' | 'servi
             catKey,
             name: b.name || '',
             featured: !!b.featured_eligible,
-            // Product info for products mode pin display
+            // Product pin: photo marker + floating price/company label
             productName,
             productPrice,
             productImage,
+            priceText,
             // Mode for conditional icon-image styling
             mode,
           },
@@ -285,21 +301,62 @@ function ensureSourcesAndLayers(map: MlMap, mode: 'all' | 'products' | 'services
     } as LayerSpecification)
   }
 
+  // Product pins: a round photo disc with a white frame, a soft shadow and a
+  // green ring when selected. The frame is geometry (circle layers) rather than
+  // baked pixels, so a map full of product photos stays light.
+  if (!map.getLayer('wa-product-pin-shadow')) {
+    map.addLayer({
+      id: 'wa-product-pin-shadow',
+      type: 'circle',
+      source: BUSINESS_SOURCE,
+      filter: ['all', ['!', ['has', 'point_count']], ['!=', ['get', 'productImage'], '']],
+      paint: {
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 20.9, 12, 30],
+        'circle-color': 'rgba(15, 23, 42, 0.22)',
+        'circle-blur': 0.9,
+        'circle-translate': [0, 3],
+      },
+    } as unknown as LayerSpecification)
+  }
+  if (!map.getLayer('wa-product-pin-ring')) {
+    map.addLayer({
+      id: 'wa-product-pin-ring',
+      type: 'circle',
+      source: BUSINESS_SOURCE,
+      filter: ['all', ['!', ['has', 'point_count']], ['!=', ['get', 'productImage'], '']],
+      paint: {
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 17.9, 12, 27],
+        'circle-color': '#FFFFFF',
+        'circle-stroke-width': 1,
+        'circle-stroke-color': 'rgba(15, 23, 42, 0.16)',
+      },
+    } as unknown as LayerSpecification)
+  }
+  if (!map.getLayer('wa-product-pin-selected-ring')) {
+    map.addLayer({
+      id: 'wa-product-pin-selected-ring',
+      type: 'circle',
+      source: BUSINESS_SOURCE,
+      // Narrowed to the selected pin later, same shim as wa-pins-selected.
+      filter: ['==', ['get', 'uid'], '__none__'],
+      paint: {
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 20.9, 12, 30],
+        'circle-color': 'rgba(255, 255, 255, 0)',
+        'circle-stroke-width': 3,
+        'circle-stroke-color': '#128C7E',
+      },
+    } as unknown as LayerSpecification)
+  }
+
   if (!map.getLayer('wa-pins')) {
     map.addLayer({
       id: 'wa-pins',
       type: 'symbol',
       source: BUSINESS_SOURCE,
-      filter: ['!', ['has', 'point_count']],
+      // Businesses without a product photo keep their category glyph.
+      filter: ['all', ['!', ['has', 'point_count']], ['==', ['get', 'productImage'], '']],
       layout: {
-        'icon-image': [
-          'case',
-          ['all', ['==', ['get', 'mode'], 'products'], ['!=', ['get', 'productImage'], '']],
-          // In products mode, use product image if registered, otherwise category pin
-          ['get', 'productImage'],
-          // Fall back to category pin
-          ['concat', 'wa-pin-default-', ['get', 'catKey']],
-        ],
+        'icon-image': ['concat', 'wa-pin-default-', ['get', 'catKey']],
         'icon-anchor': 'bottom',
         'icon-offset': [0, 4],
         'icon-allow-overlap': true,
@@ -322,22 +379,96 @@ function ensureSourcesAndLayers(map: MlMap, mode: 'all' | 'products' | 'services
       id: 'wa-pins-selected',
       type: 'symbol',
       source: BUSINESS_SOURCE,
-      filter: ['==', ['get', 'uid'], '__none__'],
+      filter: ['all', ['==', ['get', 'uid'], '__none__'], ['==', ['get', 'productImage'], '']],
       layout: {
-        'icon-image': [
-          'case',
-          ['all', ['==', ['get', 'mode'], 'products'], ['!=', ['get', 'productImage'], '']],
-          // In products mode, use product-selected image if registered
-          ['get', 'productImage'],
-          // Fall back to category-selected pin
-          ['concat', 'wa-pin-selected-', ['get', 'catKey']],
-        ],
+        'icon-image': ['concat', 'wa-pin-selected-', ['get', 'catKey']],
         'icon-anchor': 'bottom',
         'icon-offset': [0, 4],
         'icon-allow-overlap': true,
         'icon-ignore-placement': true,
       },
     } as LayerSpecification)
+  }
+  // Product photos sit above their ring, centred on the coordinate.
+  if (!map.getLayer('wa-pins-product')) {
+    map.addLayer({
+      id: 'wa-pins-product',
+      type: 'symbol',
+      source: BUSINESS_SOURCE,
+      filter: ['all', ['!', ['has', 'point_count']], ['!=', ['get', 'productImage'], '']],
+      layout: {
+        'icon-image': ['get', 'productImage'],
+        'icon-anchor': 'center',
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 5, 0.62, 12, 1],
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+      },
+      paint: {
+        'icon-opacity': [
+          'case',
+          ['feature-state', 'hover'],
+          0.75,
+          1.0,
+        ],
+      },
+    } as unknown as LayerSpecification)
+  }
+  // Company name and price float above the photo, but only once there is room
+  // for them (country-wide zoom would turn 300 labels into a blur).
+  if (!map.getLayer('wa-pin-name')) {
+    map.addLayer({
+      id: 'wa-pin-name',
+      type: 'symbol',
+      source: BUSINESS_SOURCE,
+      minzoom: 11,
+      filter: ['all', ['!', ['has', 'point_count']], ['!=', ['get', 'productImage'], '']],
+      layout: {
+        'text-field': ['get', 'name'],
+        'text-font': ['Noto Sans Bold'],
+        'text-size': 10.5,
+        'text-anchor': 'bottom',
+        // ems: -4.2 x 10.5px sits just above the price tag.
+        'text-offset': [0, -4.2],
+        'text-max-width': 11,
+        'text-line-height': 1.05,
+        'text-allow-overlap': true,
+        'text-ignore-placement': true,
+      },
+      paint: {
+        'text-color': '#0F172A',
+        'text-halo-color': '#FFFFFF',
+        'text-halo-width': 2.2,
+      },
+    } as unknown as LayerSpecification)
+  }
+  if (!map.getLayer('wa-pin-price')) {
+    map.addLayer({
+      id: 'wa-pin-price',
+      type: 'symbol',
+      source: BUSINESS_SOURCE,
+      minzoom: 11,
+      filter: [
+        'all',
+        ['!', ['has', 'point_count']],
+        ['!=', ['get', 'productImage'], ''],
+        ['!=', ['get', 'priceText'], ''],
+      ],
+      layout: {
+        'text-field': ['get', 'priceText'],
+        'text-font': ['Noto Sans Bold'],
+        'text-size': 13,
+        'text-anchor': 'bottom',
+        // ems: -2.1 x 13px clears the top of the photo disc.
+        'text-offset': [0, -2.1],
+        'text-allow-overlap': true,
+        'text-ignore-placement': true,
+      },
+      paint: {
+        'text-color': '#0B7A55',
+        'text-halo-color': '#FFFFFF',
+        'text-halo-width': 2.4,
+      },
+    } as unknown as LayerSpecification)
   }
   if (!map.getLayer('wa-featured-badge')) {
     map.addLayer({
@@ -782,7 +913,7 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
     const handleClick = (e: MapMouseEvent) => {
       const h = handlersRef.current
       const feats = map.queryRenderedFeatures(e.point, {
-        layers: ['wa-pins', 'wa-pins-selected', 'wa-featured-badge', 'wa-clusters'],
+        layers: ['wa-pins', 'wa-pins-product', 'wa-pins-selected', 'wa-featured-badge', 'wa-clusters'],
       })
       if (feats.length === 0) {
         h.handleSelectNone?.()
@@ -823,7 +954,7 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
     // listeners can never fight over it.
     const onMapMouseMove = (e: MapMouseEvent) => {
       const hit = map.queryRenderedFeatures(e.point, {
-        layers: ['wa-pins', 'wa-pins-selected', 'wa-featured-badge'],
+        layers: ['wa-pins', 'wa-pins-product', 'wa-pins-selected', 'wa-featured-badge'],
       })[0]
       const id = (hit?.properties?.bRef as string | undefined) || null
       if (id === hoverStateRef.current) return
@@ -844,36 +975,8 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
         } catch {
           /* ignore */
         }
-        // In products mode, show the product price on hover
-        if (mode === 'products') {
-          const biz = businessesRef.current.find((b) => String(b.slug || b.id) === id)
-          const productPrice = (hit?.properties?.productPrice as number | null) ?? null
-          const productName = (hit?.properties?.productName as string) ?? ''
-          if (biz && productPrice !== null) {
-            // Show price popup on hover
-            if (userPopupRef.current) {
-              userPopupRef.current.remove()
-              userPopupRef.current = null
-            }
-            userPopupRef.current = new Popup({
-              closeButton: false,
-              offset: [0, -50],
-              maxWidth: '200px',
-            })
-              .setLngLat([biz.lng as number, biz.lat as number])
-              .setHTML(`<div style="background: white; padding: 4px 8px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); font-size: 12px; font-weight: 600; color: #1e293b;">${productName ? `${productName}: ` : ''}$${productPrice.toFixed(2)}</div>`)
-              .addTo(map)
-          } else if (userPopupRef.current) {
-            userPopupRef.current.remove()
-            userPopupRef.current = null
-          }
-        }
       } else {
-        // Remove price popup when not hovering
-        if (userPopupRef.current) {
-          userPopupRef.current.remove()
-          userPopupRef.current = null
-        }
+        // Nothing to do: price and company name now live on the pin itself.
       }
       map.getCanvas().style.cursor = id ? 'pointer' : ''
     }
@@ -885,10 +988,16 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
     // Re-install runtime layers after every style swap (basemap change).
     const onStyleLoad = () => {
       void registerPinImages(map, PIN_CATALOG)
-        .then(() => {
+        .then(async () => {
+          const ready = await ensureProductPinImages(
+            map,
+            mode === 'services'
+              ? []
+              : filteredRef.current.map(b => showcaseProductFor(b)?.image_url || '')
+          )
           ensureSourcesAndLayers(map, mode, clusteringEnabled)
           const src = map.getSource(BUSINESS_SOURCE) as GeoJSONSource | undefined
-          if (src) src.setData(toFeatureCollection(filteredRef.current, mode) as never)
+          if (src) src.setData(toFeatureCollection(filteredRef.current, mode, ready) as never)
           setInstallTick((v) => v + 1)
         })
         .catch(() => {})
@@ -947,40 +1056,14 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
     void registerPinImages(map, PIN_CATALOG)
       .then(async () => {
         if (cancelled) return
-        // In products mode, register product images as map images
-        if (mode === 'products') {
-          const productImages = new Set<string>()
-          for (const b of filteredBusinesses) {
-            const products = (b as Business & { products?: BusinessItem[] }).products
-            if (products && products.length > 0) {
-              const imageUrl = products[0]?.image_url
-              if (imageUrl && typeof imageUrl === 'string' && imageUrl.trim()) {
-                productImages.add(imageUrl)
-              }
-            }
-          }
-          const imagePromises = Array.from(productImages).map(async (url) => {
-            const imageId = `product-img-${sanitizeKey(url)}`
-            if (map.hasImage(imageId)) return
-            try {
-              const img = new Image()
-              img.crossOrigin = 'anonymous'
-              await new Promise<void>((resolve, reject) => {
-                img.onload = () => resolve()
-                img.onerror = () => reject()
-                img.src = url
-              })
-              map.addImage(imageId, img as unknown as ImageData, { pixelRatio: 2 })
-            } catch {
-              // Ignore failed image loads
-            }
-          })
-          await Promise.all(imagePromises)
-        }
+        const showcaseUrls = mode === 'services'
+          ? []
+          : filteredBusinesses.map((b) => showcaseProductFor(b)?.image_url || '')
+        const ready = await ensureProductPinImages(map, showcaseUrls)
         if (cancelled) return
         ensureSourcesAndLayers(map, mode, clusteringEnabled)
         const src = map.getSource(BUSINESS_SOURCE) as GeoJSONSource | undefined
-        if (src) src.setData(toFeatureCollection(filteredBusinesses, mode) as never)
+        if (src) src.setData(toFeatureCollection(filteredBusinesses, mode, ready) as never)
         setInstallTick((v) => v + 1)
       })
       .catch(() => {})
@@ -1003,7 +1086,20 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
     try {
       // Selected pins are a filter-narrowed overlay layer ('wa-pins-selected');
       // feature-state selected would not be legal on symbol layout props.
-      map.setFilter('wa-pins-selected', ['==', ['get', 'uid'], selectedId ?? '__none__'])
+      if (map.getLayer('wa-pins-selected')) {
+        map.setFilter('wa-pins-selected', [
+          'all',
+          ['==', ['get', 'uid'], selectedId ?? '__none__'],
+          ['==', ['get', 'productImage'], ''],
+        ])
+      }
+      if (map.getLayer('wa-product-pin-selected-ring')) {
+        map.setFilter('wa-product-pin-selected-ring', [
+          'all',
+          ['==', ['get', 'uid'], selectedId ?? '__none__'],
+          ['!=', ['get', 'productImage'], ''],
+        ])
+      }
     } catch {
       /* ignore */
     }
@@ -1110,6 +1206,8 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
       /* ignore */
     }
   }, [mapReady, businesses, handleSelectCity, handleSelectBusiness])
+
+  const selectedShowcase = selected ? showcaseProductFor(selected) : null
 
   if (!mounted) {
     return (
@@ -1649,10 +1747,10 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
               </button>
 
               <div className="flex items-start gap-3 mt-1">
-                {mode === 'products' && selected.products && selected.products[0]?.image_url ? (
+                {selectedShowcase?.image_url ? (
                   <div className="w-12 h-12 rounded-2xl overflow-hidden shrink-0 shadow-md shadow-whatsapp-600/30 border border-white/80">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={selected.products[0].image_url} alt={selected.products[0].name} className="w-full h-full object-cover" />
+                    <img src={selectedShowcase.image_url} alt={selectedShowcase.name} className="w-full h-full object-cover" />
                   </div>
                 ) : (
                   <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-whatsapp-600 to-whatsapp-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-whatsapp-600/30">

@@ -4,6 +4,7 @@ import { getSupabase } from '@/lib/supabase-server'
 import { BUSINESS_CARD_COLUMNS } from '@/lib/business-select'
 import { CITY_COORDS } from '@/lib/map-locations'
 import { searchSellersWithProducts, type SellerWithProducts, resolveProductCategory } from '@/lib/products'
+import { mapProductMap, showcaseProduct } from '@/lib/map-products'
 import type { Business, BusinessItem } from '@/types'
 
 const BusinessMap = dynamicImport(() => import('@/components/business-map'), { ssr: false })
@@ -82,8 +83,10 @@ export default async function MapPage({
         return {
           ...seller,
           products: cleanProducts,
-          productCategory: normalizedCategory || sellerBusinessCategory
-        } as Business & { productCategory: string }
+          productCategory: normalizedCategory || sellerBusinessCategory,
+          // The pin shows the seller's own product photo + price.
+          mapProduct: showcaseProduct(cleanProducts)
+        } as Business & { productCategory: string; mapProduct: BusinessItem | null }
       })
     } catch (e) {
       console.error('Error fetching product sellers for map:', e)
@@ -98,6 +101,21 @@ export default async function MapPage({
         .order('rating', { ascending: false })
         .limit(350)
       businesses = withCoordinates((data || []) as unknown as Record<string, unknown>[])
+
+      // Default map: a business that has uploaded a product shows that product
+      // on its pin, so the map reads like the catalogue. Products mode already
+      // carries the items, services mode stays service-led.
+      if (mode === 'all' && businesses.length > 0) {
+        try {
+          const mapProducts = await mapProductMap(businesses.map((b) => String(b.id || '')).filter(Boolean))
+          businesses = businesses.map((b) => ({
+            ...b,
+            mapProduct: mapProducts[String(b.id)] || null,
+          } as Business & { mapProduct: BusinessItem | null }))
+        } catch (e) {
+          console.error('Error attaching map products:', e)
+        }
+      }
     } catch (e) {
       console.error('Error fetching businesses for map:', e)
     }
