@@ -23,16 +23,16 @@ const POINTS = [
 
 const STEPS = [
   {
+    src: '/phones/Untitled design (33).png',
+    label: 'Send register to +263 716 150 206',
+  },
+  {
     src: '/phones/Untitled design (32).png',
     label: 'Search in plain words',
   },
   {
-    src: '/phones/Untitled design (33).png',
-    label: 'Tap into the chat',
-  },
-  {
-    src: '/phones/Untitled design (35).png',
-    label: 'Buy with confidence',
+    src: '/phones/Untitled design (37).png',
+    label: 'Get a free website connected to WhatsApp',
   },
 ]
 
@@ -41,6 +41,22 @@ const REGISTER = 'https://wa.me/263716150206?text=REGISTER'
 export default function MarketingPage() {
   return (
     <div className="mkt">
+      <div className="mkt-bg" aria-hidden="true">
+        <div className="mkt-bg-track">
+          {[
+            '/phones/Untitled design (32).png',
+            '/phones/Untitled design (33).png',
+            '/phones/Untitled design (37).png',
+            '/phones/Untitled design (32).png',
+            '/phones/Untitled design (33).png',
+            '/phones/Untitled design (37).png',
+          ].map((src, i) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={i} className="mkt-bg-phone" src={src} alt="" />
+          ))}
+        </div>
+        <div className="mkt-bg-tint" />
+      </div>
       <header className="mkt-nav">
         <div className="mkt-nav-inner">
           <a className="mkt-brand" href="/">
