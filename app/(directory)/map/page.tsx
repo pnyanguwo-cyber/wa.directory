@@ -4,7 +4,7 @@ import { getSupabase } from '@/lib/supabase-server'
 import { BUSINESS_CARD_COLUMNS } from '@/lib/business-select'
 import { CITY_COORDS } from '@/lib/map-locations'
 import { searchSellersWithProducts, type SellerWithProducts, resolveProductCategory } from '@/lib/products'
-import type { Business } from '@/types'
+import type { Business, BusinessItem } from '@/types'
 
 const BusinessMap = dynamicImport(() => import('@/components/business-map'), { ssr: false })
 const MapTopBar = dynamicImport(() => import('@/components/map-top-bar'), { ssr: false })
@@ -74,8 +74,14 @@ export default async function MapPage({
         const fallbackText = firstProduct?.name || primaryProductCategory
         const normalizedCategory = resolveProductCategory(primaryProductCategory, fallbackText)
         const sellerBusinessCategory = (seller.category?.[0] || '')
+        // Strip nested `businesses` from products to avoid circular refs during serialization
+        const cleanProducts = products.map(p => {
+          const { businesses: _b, ...rest } = p as BusinessItem & { businesses?: unknown }
+          return rest
+        })
         return {
           ...seller,
+          products: cleanProducts,
           productCategory: normalizedCategory || sellerBusinessCategory
         } as Business & { productCategory: string }
       })
