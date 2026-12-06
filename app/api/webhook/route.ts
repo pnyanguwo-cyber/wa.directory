@@ -261,6 +261,23 @@ async function inboundMediaLog(phone: string, msg: any, text: string): Promise<b
   return false
 }
 
+function looksLikeBusinessListing(text: string): boolean {
+  const t = (text || '').trim()
+  if (t.length < 30) return false
+  const lower = t.toLowerCase()
+  const labels = ['name:', 'phone:', 'city:', 'category:', 'categories:', 'bio:', 'description:', 'address:', 'area:', 'website:', 'prices:', 'price:', 'email:']
+  const labelHits = labels.filter(l => lower.includes(l)).length
+  if (labelHits >= 2) return true
+  const hasPhone = /(?:\+?263|0)\s?7\d[\s-]?\d{3}[\s-]?\d{4}/.test(t)
+  const hasCity = /harare|bulawayo|mutare|gweru|masvingo|chinhoyi|kadoma|kwekwe|bindura|marondera|chegutu|zvishavane|shurugwi|karakadzai/i.test(t)
+  const chunks = t.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean)
+  const multi = chunks.length >= 3
+  if (hasPhone && (hasCity || multi)) return true
+  if (hasPhone && labelHits >= 1) return true
+  if (multi && hasCity && t.length > 60) return true
+  return false
+}
+
 async function handleMessages(value: any) {
   const contacts = value.contacts || []
   const messages = value.messages || []
@@ -502,6 +519,10 @@ async function handleMessages(value: any) {
       ) {
         const { handleAddProductCommand } = await import('@/lib/bot-products')
         await handleAddProductCommand(phone, text)
+      } else if (looksLikeBusinessListing(text)) {
+        // A pasted business description should start registration + extraction
+        // instead of being ignored or treated as a search.
+        await startRegistrationFlow(phone, { force: true, stashedText: text })
       }
       // Existing commands will be handled by the external bot
     }

@@ -70,8 +70,8 @@ function imageFirstMessage(planLabel: string) {
   )
 }
 
-async function sendPlanChoice(phone: string) {
-  await setConversationState(phone, 'REGISTRATION_STARTED', { step: 'choose_plan' })
+async function sendPlanChoice(phone: string, stashedText?: string) {
+  await setConversationState(phone, 'REGISTRATION_STARTED', { step: 'choose_plan', stashedListingText: stashedText })
   logOnboarding('registration_plan_menu', { phone: maskPhone(phone) })
 
   const paid = PLAN_CONFIG['1m']
@@ -140,7 +140,7 @@ export async function chooseRegistrationPlan(phone: string, choice: string): Pro
  * Entry point. Resumes an in-progress registration instead of creating a
  * second session; otherwise starts with the plan choice.
  */
-export async function startRegistrationFlow(phone: string, opts: { force?: boolean } = {}) {
+export async function startRegistrationFlow(phone: string, opts: { force?: boolean; stashedText?: string } = {}) {
   if (!opts.force) {
     const existing = await getConversationState(phone)
     const state = existing?.state || ''
@@ -170,7 +170,7 @@ export async function startRegistrationFlow(phone: string, opts: { force?: boole
     }
   }
 
-  await sendPlanChoice(phone)
+  await sendPlanChoice(phone, opts.stashedText)
 }
 
 function startManualCollection(phone: string, context: any, opts: { collected?: RegistrationFields } = {}) {
@@ -223,7 +223,14 @@ export async function handleRegistrationMessage(phone: string, text: string, con
   if (context.step === 'choose_material' || context.step === 'awaiting_photo') {
     if (lower === 'skip' || lower === 'manual' || lower === 'enter manually' || lower === REGISTRATION_BUTTONS.skip) {
       logOnboarding('registration_skip_upload', { phone: maskPhone(phone) })
+      const stashed = context.stashedListingText as string | undefined
       await startManualCollection(phone, context)
+      if (stashed) {
+        const st = await getConversationState(phone)
+        await handleFieldCollection(phone, stashed, st?.context || context)
+        await updateConversationContext(phone, { stashedListingText: undefined })
+        return
+      }
       const first = (REQUIRED_FIELDS[0] as RequiredField)
       await sendWhatsAppMessage(
         phone,
