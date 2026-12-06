@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { LogOut, Moon, Sun } from 'lucide-react'
 import PortalShell, { type ShellNavGroup } from '@/components/portal/shell'
 import AdminListings from '@/components/admin/admin-listings'
+import AdminUploads from '@/components/admin/admin-uploads'
 import AdminVerifications from '@/components/admin/admin-verifications'
 import AdminCategories from '@/components/admin/admin-categories'
 import AdminAreas from '@/components/admin/admin-areas'
@@ -40,6 +41,7 @@ type Tab =
   | 'ai-usage'
   | 'ai-controls'
   | 'listings'
+  | 'uploads'
   | 'verifications'
   | 'categories'
   | 'areas'
@@ -79,6 +81,7 @@ const NAV: ShellNavGroup[] = [
     defaultOpen: true,
     items: [
       { id: 'listings', label: 'Listings', icon: 'listings' },
+      { id: 'uploads', label: 'Mass upload', icon: 'requests' },
       { id: 'verifications', label: 'Verifications', icon: 'verifications' },
       { id: 'categories', label: 'Categories', icon: 'categories' },
       { id: 'areas', label: 'Areas', icon: 'areas' },
@@ -141,6 +144,7 @@ const TAB_IDS: Tab[] = [
   'ai-usage',
   'ai-controls',
   'listings',
+  'uploads',
   'verifications',
   'categories',
   'areas',
@@ -437,6 +441,7 @@ export default function AdminPage() {
         {tab === 'ai-usage' && <AdminAiUsage />}
         {tab === 'ai-controls' && <AdminAiControls />}
         {tab === 'listings' && <AdminListings />}
+        {tab === 'uploads' && <AdminUploads />}
         {tab === 'verifications' && <AdminVerifications />}
         {tab === 'rankings' && <AdminRankings />}
         {tab === 'payments' && <AdminPaymentEvents />}

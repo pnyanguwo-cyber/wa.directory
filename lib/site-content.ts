@@ -77,6 +77,17 @@ export function parseSiteContent(raw: unknown): SiteContentBlocks {
   const gallery = cleanImages(source.gallery, 8)
   if (gallery.length) blocks.gallery = gallery
 
+  // Section switches. Only explicit `false` values are stored; a missing key
+  // renders as visible, so older payloads are unaffected.
+  if (source.sections && typeof source.sections === 'object' && !Array.isArray(source.sections)) {
+    const rawSections = source.sections as Record<string, unknown>
+    const sections: Record<string, boolean> = {}
+    for (const key of ['hero', 'stats', 'services', 'shop', 'gallery', 'reviews', 'faq', 'hours', 'contact', 'footer'] as const) {
+      if (rawSections[key] === false) sections[key] = false
+    }
+    if (Object.keys(sections).length) blocks.sections = sections
+  }
+
   // Per-section visuals (hero / services / contact). Static or animated GIF.
   if (source.visuals && typeof source.visuals === 'object' && !Array.isArray(source.visuals)) {
     const rawVisuals = source.visuals as Record<string, unknown>

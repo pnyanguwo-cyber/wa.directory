@@ -29,6 +29,37 @@
     font-feature-settings: "rlig" "calt";
   }
 
+  html.admin-dark {
+    --bg-primary: 17 24 39;
+    --bg-secondary: 31 41 55;
+    --bg-card: 31 41 55;
+    --bg-surface: 24 32 44;
+    --text-primary: 243 244 246;
+    --text-secondary: 156 163 175;
+    --text-tertiary: 107 114 128;
+    --border-color: 55 65 81;
+    --border-light: 31 41 55;
+  }
+
+  html.admin-dark body {
+    background-color: #111827;
+    color: #f3f4f6;
+  }
+
+  html.admin-dark .bg-white { background-color: #1f2937 !important; }
+  html.admin-dark .bg-surface { background-color: #111827 !important; }
+  html.admin-dark .bg-gray-50 { background-color: #1f2937 !important; }
+  html.admin-dark .bg-gray-100 { background-color: #374151 !important; }
+  html.admin-dark .text-text-primary { color: #f3f4f6 !important; }
+  html.admin-dark .text-text-secondary { color: #9ca3af !important; }
+  html.admin-dark .text-gray-900 { color: #f3f4f6 !important; }
+  html.admin-dark .text-gray-700 { color: #d1d5db !important; }
+  html.admin-dark .text-gray-500 { color: #9ca3af !important; }
+  html.admin-dark .border-gray-200,
+  html.admin-dark .border-gray-200\/80 { border-color: #374151 !important; }
+  html.admin-dark .border-gray-100 { border-color: #374151 !important; }
+  html.admin-dark .shadow-sm { box-shadow: 0 1px 2px 0 rgba(0,0,0,0.4) !important; }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

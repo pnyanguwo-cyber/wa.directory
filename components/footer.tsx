@@ -95,7 +95,12 @@ export default function Footer() {
         </div>
 
         <div className="mt-8 pt-6 border-t border-gray-200/60 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-text-secondary">
-          <p>&copy; {new Date().getFullYear()} WA Directory. All rights reserved.</p>
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span>&copy; {new Date().getFullYear()} WA Directory. All rights reserved.</span>
+            <Link href="/terms" className="hover:text-whatsapp-600 transition-colors underline underline-offset-2">
+              Terms &amp; data use
+            </Link>
+          </p>
           <p className="flex items-center gap-1">
             <span>Powered by WhatsApp Cloud & Google Gemini AI</span>
           </p>

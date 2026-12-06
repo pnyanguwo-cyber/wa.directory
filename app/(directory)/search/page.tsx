@@ -13,13 +13,13 @@ import SkeletonCard from '@/components/skeleton-card'
 import DiscoveryModeSwitch from '@/components/discovery-mode-switch'
 import ProductResults from '@/components/product-results'
 import ProductSearchByImage from '@/components/product-search-by-image'
-import { matchCategory } from '@/data/categories'
+import { categories, matchCategory } from '@/data/categories'
 import { expandSearchQuery } from '@/lib/gemini'
 import { searchVariants, preferredVariant } from '@wa-directory/shared'
 import { orderSearchResults } from '@/lib/ranking'
 import { withBusinessCovers } from '@/lib/business-cover'
 import { zimbabweCities } from '@/data/zimbabwe-locations'
-import type { BusinessItem } from '@/types'
+import type { Business, BusinessItem } from '@/types'
 
 export const dynamic = 'force-dynamic'
 
@@ -177,6 +177,20 @@ async function SearchResults({ q, verified, sort, match }: { q: string; verified
     : businesses
   const displayTotal = matchFiltered ? shown.length : total
 
+  // A dead end is the worst outcome for a buyer. When nothing matches, fetch a
+  // handful of businesses that ARE live so the page still has somewhere to go.
+  // Only runs on the empty path, so normal searches keep one round of queries.
+  let suggestions: Business[] = []
+  if (displayTotal === 0) {
+    const { data } = await supabase
+      .from('businesses')
+      .select(BUSINESS_CARD_COLUMNS)
+      .eq('payment_status', 'active')
+      .order('rating', { ascending: false })
+      .limit(6)
+    suggestions = await withBusinessCovers((data || []) as Business[])
+  }
+
   return (
     <>
       <FilterBar total={displayTotal} query={q} />
@@ -193,31 +207,67 @@ async function SearchResults({ q, verified, sort, match }: { q: string; verified
         </div>
       )}
       {displayTotal === 0 ? (
-        <div className="text-center py-16">
-          <div className="bg-surface w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
-            <svg className="w-8 h-8 text-text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-          </div>
-          <h2 className="text-lg font-semibold text-text-primary mb-1">No results found</h2>
-          <p className="text-text-secondary text-sm">
-            {matchFiltered
-              ? 'No businesses matched that match type — try “All matches”.'
-              : <>Try &ldquo;hardware near me&rdquo; or check your spelling</>}
-          </p>
-          {!matchFiltered && variants.length > 0 && (
-            <p className="text-text-secondary text-sm mt-3">
-              Did you mean{' '}
-              {variants.slice(0, 3).map((v, i) => (
-                <span key={v}>
-                  {i > 0 && (i === variants.slice(0, 3).length - 1 ? ' or ' : ', ')}
-                  <Link href={`/search?q=${encodeURIComponent(v)}`} className="font-semibold text-whatsapp-700 hover:underline">
-                    “{v}”
-                  </Link>
-                </span>
-              ))}
-              ?
+        <div className="py-10">
+          <div className="text-center">
+            <div className="bg-surface w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+              <svg className="w-8 h-8 text-text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
+            <h2 className="text-lg font-semibold text-text-primary mb-1">
+              {q ? <>No results for &ldquo;{q}&rdquo;</> : 'No results found'}
+            </h2>
+            <p className="text-text-secondary text-sm">
+              {matchFiltered
+                ? 'No businesses matched that match type — try “All matches”.'
+                : 'Don’t leave empty-handed — here are live listings and categories you can browse instead.'}
             </p>
+            {!matchFiltered && variants.length > 0 && (
+              <p className="text-text-secondary text-sm mt-3">
+                Did you mean{' '}
+                {variants.slice(0, 3).map((v, i) => (
+                  <span key={v}>
+                    {i > 0 && (i === variants.slice(0, 3).length - 1 ? ' or ' : ', ')}
+                    <Link href={`/search?q=${encodeURIComponent(v)}`} className="font-semibold text-whatsapp-700 hover:underline">
+                      “{v}”
+                    </Link>
+                  </span>
+                ))}
+                ?
+              </p>
+            )}
+          </div>
+
+          {suggestions.length > 0 && (
+            <div className="mt-10">
+              <h3 className="text-base font-bold text-text-primary mb-3">Available right now</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+                {suggestions.map(b => (
+                  <BusinessCard key={b.id} business={b} />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {!matchFiltered && (
+            <div className="mt-8">
+              <h3 className="text-base font-bold text-text-primary mb-3">Popular categories</h3>
+              <div className="flex flex-wrap gap-2">
+                {categories
+                  .filter(c => !c.special && c.name !== matchedCategory)
+                  .slice(0, 10)
+                  .map(c => (
+                    <Link
+                      key={c.name}
+                      href={`/search?q=${encodeURIComponent(c.name)}`}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white/80 px-3 py-1.5 text-xs font-semibold text-text-secondary shadow-sm transition-all hover:-translate-y-0.5 hover:border-whatsapp-300/60 hover:text-text-primary"
+                    >
+                      <span aria-hidden="true">{c.icon}</span>
+                      {c.name}
+                    </Link>
+                  ))}
+              </div>
+            </div>
           )}
         </div>
       ) : (

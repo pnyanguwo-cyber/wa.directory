@@ -11,22 +11,40 @@ export async function generateSiteContent(input: {
   category: string
   bio: string
   city: string
+  /** Product names give the strongest clue about what is actually sold. */
+  products?: string[]
 }): Promise<SiteContent> {
-  const cacheKey = `site_content:${input.businessName.toLowerCase().trim()}:${input.city.toLowerCase().trim()}`
+  const productKey = (input.products || []).join('|').toLowerCase().slice(0, 200)
+  const cacheKey = `site_content:v2:${input.businessName.toLowerCase().trim()}:${input.city.toLowerCase().trim()}:${productKey}`
   const cached = await getCached<SiteContent>(cacheKey)
   if (cached) return cached
 
+  // Deterministic copy still tries to sound like this business, not a
+  // template: the bio wins, then real product names, then the category.
+  const products = (input.products || []).filter(Boolean).slice(0, 5)
+  const productLine = products.length
+    ? products.join(', ')
+    : ''
   const fallback: SiteContent = {
     hero: input.bio && input.bio.trim()
       ? input.bio.trim().slice(0, 220)
-      : `Welcome to ${input.businessName}. We deliver quality ${input.category} services in ${input.city || 'Zimbabwe'} with care and reliability.`,
-    services: `We specialise in ${input.category || 'professional'} services, providing dependable, affordable and friendly support for every client. Reach out on WhatsApp for a quote.`,
+      : `Welcome to ${input.businessName}${input.city ? ` in ${input.city}` : ''}. ${productLine
+          ? `We stock ${productLine} and more — message us on WhatsApp for availability and prices.`
+          : `We help customers with ${input.category || 'what they need'}, with friendly service and fast replies on WhatsApp.`}`,
+    services: productLine
+      ? `Popular right now: ${productLine}. Tell us what you need and we will confirm price, availability and delivery on WhatsApp.`
+      : input.bio && input.bio.trim()
+        ? input.bio.trim().slice(0, 260)
+        : `We specialise in ${input.category || 'professional'} services, providing dependable, affordable and friendly support for every client. Reach out on WhatsApp for a quote.`,
   }
 
   if (!process.env.GEMINI_API_KEY) return fallback
 
+  const productHint = products.length
+    ? ` Products they currently sell: ${products.join(', ')}.`
+    : ''
   const text = await callGemini(
-    `Write website copy for a local business called "${input.businessName}"${input.city ? ` in ${input.city}` : ''}. Category: ${input.category || 'services'}. Bio: ${input.bio || ''}. Return ONLY a JSON object with two string keys: "hero" (a short friendly headline + intro, max 2 sentences) and "services" (a short services overview, max 3 sentences). No markdown, no keys other than hero/services, no explanation.`,
+    `Write website copy for a local business called "${input.businessName}"${input.city ? ` in ${input.city}` : ''}. Category: ${input.category || 'services'}. Bio: ${input.bio || ''}.${productHint} First infer what this specific business actually does from its name, bio, category and products — use the concrete service, not a generic "quality services" phrase. If the clues are too thin to be specific, write warm but general copy; never invent facts, prices, years or certifications. Return ONLY a JSON object with two string keys: "hero" (a short, specific headline + intro, max 2 sentences) and "services" (a short services overview naming what they actually offer, max 3 sentences). No markdown, no keys other than hero/services, no explanation.`,
     { feature: 'seo_blurb', channel: 'web' },
     { preferLite: true }
   ) || ''

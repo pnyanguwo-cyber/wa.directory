@@ -39,7 +39,7 @@ import {
 } from '@/lib/bot-help'
 import { SITE_URL } from '@/lib/site-url'
 import { markDelivery, recordVerification, type DeliveryTarget } from '@/lib/verification-log'
-import { businessLinks } from '@/lib/business-links'
+import { businessLinks, businessProfileLink } from '@/lib/business-links'
 
 export const dynamic = 'force-dynamic'
 
@@ -186,7 +186,17 @@ async function alertUndelivered(hit: DeliveryTarget, reason: string) {
       .select('name, slug, username, phone')
       .eq('id', hit.businessId || '')
       .maybeSingle()
-    const links = businessLinks((biz || {}) as { slug?: string | null; username?: string | null })
+    // Prefer the stored short link; a database without migration 050 simply
+    // returns no row and the /u/ or full URL is used instead.
+    const { data: shortRow } = await getSupabase()
+      .from('businesses')
+      .select('short_url')
+      .eq('id', hit.businessId || '')
+      .maybeSingle()
+    const links = businessLinks({
+      ...((biz || {}) as { slug?: string | null; username?: string | null }),
+      short_url: (shortRow as { short_url?: string | null } | null)?.short_url || '',
+    })
     await sendWhatsAppMessage(
       admin,
       [
@@ -1164,6 +1174,12 @@ export async function notifyAdminApproval(
   if (!business?.phone) return false
 
   const phone = business.phone
+  // The profile link in the approval messages uses the listing's short link.
+  const profileLink = await businessProfileLink(supabase, {
+    id: business.id,
+    slug: business.slug,
+    username: business.username,
+  })
 
   // Approval publishes the listing. Payment/trial activation comes next.
   await supabase
@@ -1208,7 +1224,7 @@ export async function notifyAdminApproval(
         `📅 ${new Date().toISOString().slice(0, 10)} → ${activated.trialExpiresAt.slice(0, 10)} (90 days)\n\n` +
         `No payment is required and you will not be charged automatically. ` +
         `We will remind you 7 days and 3 days before it ends.\n\n` +
-        `Profile: ${SITE_URL}/business/${business.slug || business.username || ''}`
+        `Profile: ${profileLink}`
       const trialSent = await sendWhatsAppMessage(phone, trialBody)
 
       await recordVerification({
@@ -1367,6 +1383,11 @@ export async function notifyTrialActivation(
   if (!phone) return false
 
   const supabase = getSupabaseAdmin()
+  const profileLink = await businessProfileLink(supabase, {
+    id: business.id,
+    slug: business.slug,
+    username: business.username,
+  })
   await supabase
     .from('businesses')
     .update({ admin_note: adminNote || '90-day free trial activated' })
@@ -1387,7 +1408,7 @@ export async function notifyTrialActivation(
     `📅 Trial period: ${new Date().toISOString().slice(0, 10)} to ${result.trialExpiresAt.slice(0, 10)}\n\n` +
     `No payment required. At the end of 90 days, you'll receive a reminder to renew.\n\n` +
     `*Your links:*\n` +
-    `• Profile: ${SITE_URL}/business/${business.slug || business.username}\n` +
+    `• Profile: ${profileLink}\n` +
     `• QR codes: ${SITE_URL}/my-qr/${business.slug || business.username}\n\n` +
     `Reply *help* anytime.`
   const trialSent = await sendWhatsAppMessage(phone, trialBody)

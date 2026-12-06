@@ -4,6 +4,7 @@ import Image from 'next/image'
 import Navbar from '@/components/navbar'
 import Footer from '@/components/footer'
 import BannerStrip from '@/components/banner-strip'
+import OfflineBanner from '@/components/offline-banner'
 import { SITE_URL } from '@/lib/site-url'
 
 const SiteSplash = dynamic(() => import('@/components/site-splash'), { ssr: false })
@@ -50,6 +51,7 @@ export default function DirectoryLayout({ children }: { children: ReactNode }) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd) }}
       />
       <SiteSplash />
+      <OfflineBanner />
       <Navbar />
         <BannerStrip />
         <PWARegistration />

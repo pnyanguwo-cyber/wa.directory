@@ -50,8 +50,11 @@ export interface AdminAddedOwner {
   name: string
   businessId: string
   username: string
+  slug?: string | null
+  website_short_url?: string | null
   ownerPhone: string
   editToken?: string | null
+  agent?: boolean
 }
 
 /**
@@ -59,31 +62,102 @@ export interface AdminAddedOwner {
  * did not ask for. It is sent to the admin, who forwards it on — so it carries
  * the bot number for the owner to reply to.
  */
-export function adminAddedOwnerMessage(biz: AdminAddedOwner): string {
+function buildOwnerMessage(biz: AdminAddedOwner): string {
+  const slug = biz.slug || biz.username || ''
+  const profile = slug ? `${SITE_URL}/u/${biz.username || slug}` : ''
+  const website = slug ? (biz.website_short_url || `${SITE_URL}/site/${slug}`) : ''
   const setup = biz.editToken
-    ? [
-        `🔐 Set your portal password: ${SITE_URL}/account-setup?token=${biz.editToken}`,
-        `✏️ Edit your listing: ${SITE_URL}/edit?token=${biz.editToken}`,
-      ]
-    : [`🔑 Portal: ${SITE_URL}/portal`]
+    ? `${SITE_URL}/account-setup?token=${biz.editToken}`
+    : `${SITE_URL}/portal`
+  const channel = (process.env.CHANNEL_LINK || 'https://whatsapp.com/channel/0029Vb90F2B60eBcE52vnk1S').trim()
+  const botNumber = botWhatsAppNumber()
+  const botDisplay = botNumber ? `+${botNumber}` : ''
 
   return [
-    `🏪 *${biz.name}* has been added on WA Directory for you.`,
+    `Good news! We've added *${biz.name}* to *WA Directory* to help more customers discover your business.`,
     '',
-    `Business ID: ${biz.businessId}`,
-    `Username: @${biz.username}`,
+    'Your business was identified using publicly available information, such as business signs, advertising boards and other public listings.',
     '',
-    'Finish the last steps so the listing is yours to control:',
-    ...setup,
+    '**Your business is now discoverable on Whatsapp across Zimbabwe!** 🇿🇼',
     '',
-    '📸 From the portal you can upload images of your shop items.',
-    `Customers' cart and order replies come to this number (+${digitsOnly(biz.ownerPhone)}).`,
+    'Customers can find you by:',
+    '- Searching for your business name.',
+    '- Looking for your products or services in a particular location.',
+    '- Discovering what you offer from anywhere in Zimbabwe.',
     '',
-    '💚 Listing is free — there is no payment to make.',
-    botContactLine(),
+    '🏪 **YOUR BUSINESS LISTING**',
+    '',
+    `Business ID: \`${biz.businessId}\``,
+    `Username: \`@${biz.username}\``,
+    '',
+    '🌐 Business website:',
+    website || `${SITE_URL}/site/${slug}`,
+    '',
+    '👤 Business profile:',
+    profile || `${SITE_URL}/u/${biz.username}`,
+    '',
+    '🔑 **TAKE CONTROL OF YOUR LISTING**',
+    '',
+    'Set your password to access your business portal:',
+    '',
+    setup,
+    '',
+    'From your portal, you can:',
+    '- Edit your business name, description, location and contact details.',
+    '- Update your products and services.',
+    '- Upload shop and product images.',
+    '- Manage your online business presence.',
+    '- Turn your website on or off',
+    '',
+    '📸 **ADD PRODUCTS DIRECTLY THROUGH WHATSAPP**',
+    '',
+    'No need to log in every time you want to add a product!',
+    '',
+    '1. Open our WhatsApp chatbot. - ' + (botDisplay || 'our bot number'),
+    '2. Send a picture or pictures ( 5 maximum) at a time',
+    '3. Follow the prompts to submit your product names, prices and photos.',
+    '',
+    'Your products can then appear on your business profile for customers to discover.',
+    '',
+    '💚 **IT\'S FREE TO GET STARTED!**',
+    '',
+    'Your business listing is free. There is no payment required to claim or manage your listing.',
+    '',
+    '💬 **NEED HUMAN ASSISTANCE?**',
+    '',
+    'Our support team is available on WhatsApp:',
+    'https://wa.me/263773791864',
+    'Send `REGISTER` if you\'re new, or follow the product upload option if your account is already linked.',
+    '',
+    '🤖 **WANT TO USE WA DIRECTORY?**',
+    '',
+    'Find businesses, products and services directly on WhatsApp using the same number.',
+    '',
+    '📢 **STAY CONNECTED**',
+    '',
+    'Join our WhatsApp channel to discover more about WA Directory, receive platform updates and learn about new features:',
+    '',
+    channel,
+    '',
+    'Know a friend, colleague or fellow business owner who could benefit from WA Directory? Forward this message and help us bring more Zimbabwean businesses online!',
+    'They Just send REGISTER to ' + (botDisplay || 'our bot number'),
+    '',
+    'Thank you for being part of WA Directory. We\'re helping Zimbabwean businesses get discovered, one listing at a time! 🇿🇼',
   ]
     .filter(line => line !== '')
     .join('\n')
+}
+
+export function adminAddedOwnerMessage(biz: AdminAddedOwner): string {
+  return buildOwnerMessage(biz)
+}
+
+/**
+ * The owner message for a business an agent registered on their behalf after
+ * finding it through publicly available information. Professional & sincere.
+ */
+export function agentAddedOwnerMessage(biz: AdminAddedOwner): string {
+  return buildOwnerMessage(biz)
 }
 
 export interface ForwardingBundle {

@@ -80,12 +80,28 @@ export default async function ClassicSiteView({
           category: cleanCats[0] || '',
           bio: business.bio || '',
           city: business.city || '',
+          products: itemList.map((item) => item.name).filter(Boolean),
         })
 
   const hero = business.site_hero || content.hero
 
   // Structured blocks (tagline / faq / hours / gallery)
   const blocks = parseSiteContent(business.site_content)
+  // Section switches: a missing key means visible, so existing sites are
+  // unchanged until an owner/admin hides something in the editor.
+  const hidden = blocks.sections || {}
+  const show = {
+    hero: hidden.hero !== false,
+    stats: hidden.stats !== false,
+    services: hidden.services !== false,
+    shop: hidden.shop !== false,
+    gallery: hidden.gallery !== false,
+    reviews: hidden.reviews !== false,
+    faq: hidden.faq !== false,
+    hours: hidden.hours !== false,
+    contact: hidden.contact !== false,
+    footer: hidden.footer !== false,
+  }
   const acCategories = cleanCats
   const cat = acCategories[0] || ''
   const tagline =
@@ -238,13 +254,13 @@ export default async function ClassicSiteView({
   }
 
   const NAV_ITEMS = [
-    ...(menuServices.length ? [{ href: '#services', label: 'Services' }] : []),
-    ...(itemList.length ? [{ href: '#shop', label: 'Shop' }] : []),
-    ...(gallery.length ? [{ href: '#gallery', label: 'Gallery' }] : []),
-    ...(testimonials.length ? [{ href: '#reviews', label: 'Reviews' }] : []),
-    ...(faq.length ? [{ href: '#faq', label: 'FAQ' }] : []),
-    ...(hours ? [{ href: '#hours', label: 'Hours' }] : []),
-    { href: '#contact', label: 'Contact' },
+    ...(show.services && menuServices.length ? [{ href: '#services', label: 'Services' }] : []),
+    ...(show.shop && itemList.length ? [{ href: '#shop', label: 'Shop' }] : []),
+    ...(show.gallery && gallery.length ? [{ href: '#gallery', label: 'Gallery' }] : []),
+    ...(show.reviews && testimonials.length ? [{ href: '#reviews', label: 'Reviews' }] : []),
+    ...(show.faq && faq.length ? [{ href: '#faq', label: 'FAQ' }] : []),
+    ...(show.hours && hours ? [{ href: '#hours', label: 'Hours' }] : []),
+    ...(show.contact ? [{ href: '#contact', label: 'Contact' }] : []),
   ]
 
   const stats = [
@@ -305,6 +321,7 @@ export default async function ClassicSiteView({
       />
 
       {/* ------- Hero Section: Gradient mesh + SVG Noise + Auto Dark Mode ------- */}
+      {show.hero && (
       <section
         className={`relative pt-28 pb-24 md:pt-36 md:pb-32 overflow-hidden transition-colors ${
           isHeroDark ? 'bg-slate-950 text-white' : 'bg-surface text-text-primary'
@@ -574,13 +591,14 @@ export default async function ClassicSiteView({
           }`}
         />
       </section>
+      )}
 
       {/* ------- Stats Strip with Scroll-Triggered Progressive Count-Up ------- */}
-      <SiteStats stats={stats} accent={accent} />
+      {show.stats && <SiteStats stats={stats} accent={accent} />}
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6">
         {/* ------- Services Grid with Category-Aware SVG Icons ------- */}
-        {menuServices.length > 0 && (
+        {show.services && menuServices.length > 0 && (
           <section id="services" className={`scroll-mt-20 pt-20 md:pt-28 ${preset.sectionRule}`}>
             <Reveal>
               <div className="max-w-2xl">
@@ -650,6 +668,7 @@ export default async function ClassicSiteView({
         )}
 
         {/* ------- Shop Grid: 4:3 Images, Hover Zoom, Frosted Price Pill ------- */}
+        {show.shop && (
         <section id="shop" className={`scroll-mt-20 ${menuServices.length > 0 ? 'pt-20 md:pt-28' : 'pt-16 md:pt-24'}`}>
           <Reveal>
             <div className="flex items-end justify-between gap-4 flex-wrap">
@@ -768,9 +787,10 @@ export default async function ClassicSiteView({
             </div>
           )}
         </section>
+        )}
 
         {/* ------- Gallery Section: 6 Squares with Image Hover Zoom ------- */}
-        {gallery.length > 0 && (
+        {show.gallery && gallery.length > 0 && (
           <section id="gallery" className={`scroll-mt-20 pt-20 md:pt-28 ${preset.sectionRule}`}>
             <Reveal>
               <div className="max-w-2xl">
@@ -807,7 +827,7 @@ export default async function ClassicSiteView({
         )}
 
         {/* ------- Testimonials Section: Typographic Quotations & Initials Avatars ------- */}
-        {testimonials.length > 0 && (
+        {show.reviews && testimonials.length > 0 && (
           <section id="reviews" className={`scroll-mt-20 pt-20 md:pt-28 ${preset.sectionRule}`}>
             <Reveal>
               <div className="max-w-2xl">
@@ -879,7 +899,7 @@ export default async function ClassicSiteView({
         )}
 
         {/* ------- FAQ Section with Spring Accordion Micro-interactions ------- */}
-        {faq.length > 0 && (
+        {show.faq && faq.length > 0 && (
           <section id="faq" className="scroll-mt-20 pt-20 md:pt-28">
             <Reveal>
               <div className="max-w-2xl">
@@ -902,7 +922,7 @@ export default async function ClassicSiteView({
         )}
 
         {/* ------- Opening Hours with Live Zimbabwe Time Indicator ------- */}
-        {hours && (
+        {show.hours && hours && (
           <section id="hours" className="scroll-mt-20 pt-20 md:pt-28">
             <Reveal>
               <div className="max-w-2xl">
@@ -925,6 +945,7 @@ export default async function ClassicSiteView({
         )}
 
         {/* ------- Contact / CTA Band: High-Contrast Dynamic Lighting ------- */}
+        {show.contact && (
         <section id="contact" className="scroll-mt-20 py-20 md:py-28">
           <Reveal>
             <div
@@ -1051,9 +1072,11 @@ export default async function ClassicSiteView({
             </div>
           </Reveal>
         </section>
+        )}
       </main>
 
       {/* ------- Footer: Refined Studio Hierarchy ------- */}
+      {show.footer && (
       <footer className="border-t border-black/[0.08] bg-white">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 flex flex-col md:flex-row items-center gap-6 md:gap-8 justify-between">
           <div className="flex items-center gap-3.5 min-w-0">
@@ -1101,6 +1124,7 @@ export default async function ClassicSiteView({
           </div>
         </div>
       </footer>
+      )}
     </div>
   </CartProvider>
   )

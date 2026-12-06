@@ -7,6 +7,7 @@ import { categories as staticCategories } from '@/data/categories'
 import { zimbabweCities } from '@/data/zimbabwe-locations'
 import MultiSearchSelect from '@/components/multi-search-select'
 import LogoImage from '@/components/logo-image'
+import { suggestShortNames } from '@/lib/short-links'
 import { ConfirmDialog, adminFetch, AdminSectionHeader } from './shared'
 import AdminSiteEditor from './admin-site-editor'
 
@@ -143,6 +144,14 @@ export default function AdminListings() {
   // Saving used to close the modal with no word of confirmation, so it was
   // impossible to tell a save from a mis-click.
   const [savedNote, setSavedNote] = useState('')
+  // Short-link workflow: suggest an alias, copy it into the shortener, paste
+  // the finished URL back. The pill on each row says whether one is stored.
+  const [shortBusiness, setShortBusiness] = useState<Business | null>(null)
+  const [shortUrlDraft, setShortUrlDraft] = useState('')
+  const [shortNameIndex, setShortNameIndex] = useState(0)
+  const [shortSaving, setShortSaving] = useState(false)
+  const [shortError, setShortError] = useState('')
+  const [shortCopied, setShortCopied] = useState(false)
   const [categoryOptions, setCategoryOptions] = useState<{ value: string; label: string }[]>([])
   const [addForm, setAddForm] = useState({
     name: '', categories: [] as string[], phone: '', whatsapp_username: '', city: '', areas: [] as string[],
@@ -400,6 +409,66 @@ export default function AdminListings() {
     } else if (res.status === 401) {
       router.push('/admin-login')
     }
+  }
+
+  const shortSuggestions = useMemo(
+    () => (shortBusiness ? suggestShortNames(shortBusiness) : []),
+    [shortBusiness]
+  )
+  const shortSuggestion =
+    shortSuggestions.length > 0 ? shortSuggestions[shortNameIndex % shortSuggestions.length] : ''
+
+  function openShortLink(b: Business) {
+    setShortBusiness(b)
+    setShortUrlDraft(b.short_url || '')
+    setShortNameIndex(0)
+    setShortError('')
+    setShortCopied(false)
+  }
+
+  async function copyShortName(name: string) {
+    if (!name) return
+    try {
+      await navigator.clipboard.writeText(name)
+      setShortCopied(true)
+      setTimeout(() => setShortCopied(false), 1600)
+    } catch {
+      setShortError('Clipboard blocked — select the name and copy it by hand.')
+    }
+  }
+
+  async function saveShortLink(clear = false) {
+    if (!shortBusiness || shortSaving) return
+    if (!clear && !shortUrlDraft.trim()) {
+      setShortError('Paste the finished short link first.')
+      return
+    }
+    setShortSaving(true)
+    setShortError('')
+    const { ok, status, data } = await adminFetch('/api/admin/short-link', {
+      method: 'POST',
+      body: JSON.stringify({
+        business_id: shortBusiness.id,
+        short_url: clear ? '' : shortUrlDraft,
+        short_name: shortSuggestion,
+      }),
+    })
+    setShortSaving(false)
+    if (!ok) {
+      if (status === 401) router.push('/admin-login')
+      setShortError(data?.error || 'Could not save the short link.')
+      return
+    }
+    setBusinesses(prev =>
+      prev.map(b =>
+        b.id === shortBusiness.id
+          ? { ...b, short_url: data?.short_url || '', short_name: data?.short_name || '' }
+          : b
+      )
+    )
+    setSavedNote(clear ? `Short link removed from ${shortBusiness.name}` : `Short link saved for ${shortBusiness.name}`)
+    setTimeout(() => setSavedNote(''), 3200)
+    setShortBusiness(null)
   }
 
   const STATUS_STYLES: Record<string, string> = {
@@ -723,6 +792,137 @@ export default function AdminListings() {
         </div>
       )}
 
+      {shortBusiness && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 py-8 backdrop-blur-sm animate-fade-in">
+          <div className="w-full max-w-lg space-y-4 rounded-3xl border border-white bg-white/95 p-6 shadow-2xl backdrop-blur-xl animate-slide-up">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-bold text-text-primary">Short link</h2>
+                <p className="mt-0.5 text-xs text-text-secondary">{shortBusiness.name}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShortBusiness(null)}
+                className="flex h-8 w-8 items-center justify-center rounded-xl text-text-secondary transition-all hover:bg-surface"
+                aria-label="Close short link editor"
+              >
+                <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs text-text-secondary">
+              <p>
+                Copy the suggested name into your shortener, then paste the finished URL back here. Every verification
+                message for this listing will use it instead of the long profile link.
+              </p>
+              <div className="flex items-center gap-2 rounded-xl border border-gray-200 bg-surface/70 px-3 py-2">
+                <code className="min-w-0 flex-1 truncate text-xs font-bold text-text-primary">
+                  {shortSuggestion || 'listing'}
+                </code>
+                <button
+                  type="button"
+                  onClick={() => copyShortName(shortSuggestion)}
+                  className="shrink-0 text-[11px] font-bold text-whatsapp-700 hover:underline"
+                >
+                  {shortCopied ? 'Copied ✓' : 'Copy name'}
+                </button>
+                {shortSuggestions.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setShortNameIndex(index => index + 1)}
+                    className="shrink-0 text-[11px] font-semibold text-text-secondary hover:underline"
+                  >
+                    Another
+                  </button>
+                )}
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-text-secondary">Paste-back slot</label>
+                <input
+                  value={shortUrlDraft}
+                  onChange={event => setShortUrlDraft(event.target.value)}
+                  className="input-field text-sm"
+                  inputMode="url"
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="https://bit.ly/…"
+                />
+              </div>
+
+              <p className="rounded-xl bg-surface/70 px-3 py-2 text-[11px]">
+                Long profile:{' '}
+                <a
+                  href={`/business/${shortBusiness.slug || shortBusiness.id}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-semibold text-whatsapp-700 hover:underline"
+                >
+                  /business/{shortBusiness.slug || shortBusiness.id}
+                </a>
+                {!shortBusiness.short_url && (
+                  <span className="mt-1 block text-text-secondary">
+                    Without one, messages use the free /u/{shortBusiness.username || shortBusiness.slug || shortBusiness.id}{' '}
+                    shortcut.
+                  </span>
+                )}
+              </p>
+
+              {shortBusiness.short_url && (
+                <a
+                  href={shortBusiness.short_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="block truncate rounded-xl border border-whatsapp-200 bg-whatsapp-50 px-3 py-2 font-semibold text-whatsapp-800 hover:bg-whatsapp-100"
+                >
+                  Current: {shortBusiness.short_url} ↗
+                </a>
+              )}
+
+              {shortError && (
+                <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[11px] font-medium text-red-700">
+                  {shortError}
+                </p>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3">
+              {shortBusiness.short_url ? (
+                <button
+                  type="button"
+                  onClick={() => saveShortLink(true)}
+                  disabled={shortSaving}
+                  className="h-9 rounded-xl border border-red-200 bg-red-50 px-3 text-xs font-semibold text-red-700 transition-all hover:bg-red-100 disabled:opacity-50"
+                >
+                  Remove short link
+                </button>
+              ) : (
+                <span />
+              )}
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShortBusiness(null)}
+                  className="btn-secondary h-9 px-4 text-xs font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => saveShortLink(false)}
+                  disabled={shortSaving}
+                  className="btn-primary h-9 px-4 text-xs font-semibold"
+                >
+                  {shortSaving ? 'Saving…' : 'Save short link'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {editingId && editForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center px-2 py-4 bg-black/40 backdrop-blur-sm animate-fade-in overflow-y-auto">
           <div className="bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl w-[95vw] max-w-[1400px] p-0 animate-slide-up my-auto border border-white max-h-[90vh] flex flex-col overflow-hidden">
@@ -930,7 +1130,7 @@ export default function AdminListings() {
                               setEditProductImage(p.image_url || '')
                               setEditProductStatus(p.status || 'active')
                             }}
-                            className="text-blue-600 text-xs font-semibold hover:underline"
+                            className="btn-secondary h-7 px-3 text-xs font-semibold"
                           >Edit</button>
                           <button
                             type="button"
@@ -940,7 +1140,7 @@ export default function AdminListings() {
                                 setEditProducts(prev => prev.filter(x => x.id !== p.id))
                               } catch {}
                             }}
-                            className="text-red-500 text-xs font-semibold hover:underline"
+                            className="h-7 px-3 text-xs font-semibold rounded-xl border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 transition-all"
                           >Delete</button>
                         </div>
                       </div>
@@ -1285,6 +1485,18 @@ export default function AdminListings() {
                   {(b as { username?: string }).username && (
                     <span className="truncate max-w-[9rem] sm:max-w-none">@{(b as { username: string }).username}</span>
                   )}
+                  {/* Colour code: green = a short link is stored and used in
+                      messages, amber = the listing still shares a long URL. */}
+                  <button
+                    type="button"
+                    onClick={() => openShortLink(b)}
+                    title={b.short_url ? `Short link: ${b.short_url}` : 'Add a short link for this listing'}
+                    className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 font-semibold ${
+                      b.short_url ? 'bg-whatsapp-50 text-whatsapp-800' : 'bg-amber-50 text-amber-700'
+                    }`}
+                  >
+                    {b.short_url ? '🔗 Short ✓' : '🔗 No short link'}
+                  </button>
                   {/* Who made the last verification decision, and whether Meta
                       accepted the WhatsApp message that told the owner. */}
                   {verifications[b.id] && (() => {

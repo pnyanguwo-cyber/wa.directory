@@ -6,6 +6,7 @@ import {
   sendWhatsAppTextTracked,
 } from '@/lib/whatsapp'
 import { SITE_URL } from '@/lib/site-url'
+import { businessLinks } from '@/lib/business-links'
 import { digitsOnly } from '@/lib/phone'
 import { getBotSetting } from '@/lib/bot-settings'
 import { renderChannelPitch } from '@/lib/bot-templates'
@@ -190,6 +191,7 @@ export async function notifyBusinessLive(
     id: string
     username?: string | null
     editToken?: string | null
+    shortUrl?: string | null
   },
   opts: { actor?: 'dashboard' | 'bot'; reason?: string | null; ownerPhone?: string | null } = {}
 ): Promise<void> {
@@ -197,18 +199,36 @@ export async function notifyBusinessLive(
   // wins over the listing's public number when a caller knows it. Older rows
   // were saved with a different number typed into the listing (the calls
   // number); the attribution column links them back to the registrant.
+  //
+  // The same read fetches the listing's short link, so the go-live message can
+  // use the URL the team created instead of the long profile path.
   let registrant = ''
-  if (!opts.ownerPhone) {
-    try {
-      const { data } = await getSupabase()
+  let shortUrl = ''
+  try {
+    const supabase = getSupabase()
+    const withShort = await supabase
+      .from('businesses')
+      .select('added_by_phone, added_via, short_url')
+      .eq('id', biz.id)
+      .maybeSingle()
+    if (withShort.error) {
+      // A database without migration 050 still gets the go-live message.
+      const plain = await supabase
         .from('businesses')
         .select('added_by_phone, added_via')
         .eq('id', biz.id)
         .maybeSingle()
-      if (data && data.added_via === 'self') registrant = digitsOnly(data.added_by_phone || '')
-    } catch {
-      // A missing attribution column must never block the go-live message.
+      if (plain.data && plain.data.added_via === 'self') {
+        registrant = digitsOnly(plain.data.added_by_phone || '')
+      }
+    } else if (withShort.data) {
+      if (withShort.data.added_via === 'self') {
+        registrant = digitsOnly(withShort.data.added_by_phone || '')
+      }
+      shortUrl = String(withShort.data.short_url || '')
     }
+  } catch {
+    // A missing attribution column must never block the go-live message.
   }
   const ownerPhone = digitsOnly(opts.ownerPhone || registrant || biz.phone || '')
   if (!ownerPhone) {
@@ -224,7 +244,12 @@ export async function notifyBusinessLive(
     return
   }
   const to = '+' + ownerPhone
-  const slug = biz.slug || biz.id
+  const links = businessLinks({
+    id: biz.id,
+    slug: biz.slug,
+    username: biz.username,
+    short_url: biz.shortUrl || shortUrl,
+  })
 
   // Businesses registered through WhatsApp never chose a password, so a
   // "log in with @username" line alone leaves them locked out of the portal.
@@ -240,8 +265,8 @@ export async function notifyBusinessLive(
     '',
     `${biz.name} is approved${biz.username ? ` (@${biz.username})` : ''} — customers can find you and your products in search now.`,
     '',
-    `🏢 Profile: ${SITE_URL}/business/${slug}`,
-    `🌐 Website: ${SITE_URL}/site/${slug}`,
+    `🏢 Profile: ${links.profile}`,
+    `🌐 Website: ${links.website}`,
     ...portalLines,
     '',
     '*How to add products to your online shop (with or without photos)*',
@@ -279,7 +304,7 @@ export async function notifyBusinessLive(
       const templateSend = await sendWhatsAppTemplateTracked(
         to,
         process.env.WHATSAPP_TEMPLATE_APPROVED || 'you_are_live',
-        [biz.name, `${SITE_URL}/business/${slug}`]
+        [biz.name, links.profile]
       )
       templateOk = templateSend.ok
       if (!templateOk) {

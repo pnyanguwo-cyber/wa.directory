@@ -410,7 +410,7 @@ export default function AdminSettings() {
       {loading && <p className="text-sm text-text-secondary">Loading…</p>}
 
       {!loading && (
-        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3">
+        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3 shadow-sm">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h3 className="text-sm font-bold text-text-primary">📡 Live activity feed</h3>
@@ -435,7 +435,7 @@ export default function AdminSettings() {
       )}
 
       {!loading && (
-        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3">
+        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3 shadow-sm">
           <div>
             <h3 className="text-sm font-bold text-text-primary">🚀 Launch reset</h3>
             <p className="text-xs text-text-secondary mt-1">
@@ -471,7 +471,7 @@ export default function AdminSettings() {
       )}
 
       {!loading && (
-        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3">
+        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3 shadow-sm">
           <div>
             <h3 className="text-sm font-bold text-text-primary">🔢 Reset business counts</h3>
             <p className="text-xs text-text-secondary mt-1">
@@ -543,7 +543,7 @@ export default function AdminSettings() {
       )}
 
       {!loading && (
-        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3">
+        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3 shadow-sm">
           <div>
             <h3 className="text-sm font-bold text-text-primary">🔑 Change admin password</h3>
             <p className="text-xs text-text-secondary mt-1">
@@ -619,7 +619,7 @@ export default function AdminSettings() {
       )}
 
       {!loading && (
-        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3">
+        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3 shadow-sm">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h3 className="text-sm font-bold text-text-primary">⏰ Reply-window alerts</h3>
@@ -664,7 +664,7 @@ export default function AdminSettings() {
       )}
 
       {!loading && (
-        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3">
+        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3 shadow-sm">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h3 className="text-sm font-bold text-text-primary">💤 Priority supplier switch</h3>
@@ -697,7 +697,7 @@ export default function AdminSettings() {
       )}
 
       {!loading && (
-        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3">
+        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3 shadow-sm">
           <div>
             <h3 className="text-sm font-bold text-text-primary">👥 WhatsApp bot admins</h3>
             <p className="text-xs text-text-secondary mt-1">
@@ -748,7 +748,7 @@ export default function AdminSettings() {
       )}
 
       {!loading && (
-        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3">
+        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3 shadow-sm">
           <div>
             <h3 className="text-sm font-bold text-text-primary">🤝 Appointed agents</h3>
             <p className="text-xs text-text-secondary mt-1">
@@ -772,7 +772,7 @@ export default function AdminSettings() {
       )}
 
       {!loading && (
-        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3">
+        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3 shadow-sm">
           <div>
             <h3 className="text-sm font-bold text-text-primary">📣 WhatsApp channel link</h3>
             <p className="text-xs text-text-secondary mt-1">
@@ -813,7 +813,7 @@ export default function AdminSettings() {
       )}
 
       {!loading && (
-        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3">
+        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3 shadow-sm">
           <div>
             <h3 className="text-sm font-bold text-text-primary">🧪 Test the order alert</h3>
             <p className="text-xs text-text-secondary mt-1">
@@ -880,7 +880,7 @@ export default function AdminSettings() {
       )}
 
       {!loading && (
-        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3">
+        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3 shadow-sm">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h3 className="text-sm font-bold text-text-primary">🌐 Website requests</h3>
@@ -922,7 +922,7 @@ export default function AdminSettings() {
       )}
 
       {!loading && (
-        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3">
+        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3 shadow-sm">
           <div>
             <h3 className="text-sm font-bold text-text-primary">📨 Registration messages &amp; forwarding</h3>
             <p className="text-xs text-text-secondary mt-1">
@@ -1009,7 +1009,7 @@ export default function AdminSettings() {
         </div>
       )}
 
-      <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-2">
+      <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-2 shadow-sm">
         <h3 className="text-sm font-bold text-text-primary">Environment</h3>
         <p className="text-xs text-text-secondary">
           ADMIN_WHATSAPP (digest commands + instant need copies): <b>{adminSet ? 'set ✅' : 'not set — add it to the deployment env'}</b>
@@ -1027,7 +1027,7 @@ export default function AdminSettings() {
       </div>
 
       {!loading && (
-        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3">
+        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3 shadow-sm">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h3 className="text-sm font-bold text-text-primary">💳 Payment gateway &amp; pricing</h3>
@@ -1102,7 +1102,7 @@ export default function AdminSettings() {
       )}
 
       {!loading && (
-        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3">
+        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3 shadow-sm">
           <div>
             <h3 className="text-sm font-bold text-text-primary">💬 Bot message overrides</h3>
             <p className="text-xs text-text-secondary mt-1">

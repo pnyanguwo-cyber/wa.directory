@@ -1,8 +1,8 @@
-const CACHE = 'wa-directory-v7'
+const CACHE = 'wa-directory-v8'
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
-    caches.open(CACHE).then((c) => c.addAll(['/', '/manifest.webmanifest'])).catch(() => {})
+    caches.open(CACHE).then((c) => c.addAll(['/', '/manifest.webmanifest', '/offline.html'])).catch(() => {})
   )
   e.waitUntil(self.skipWaiting())
 })
@@ -32,9 +32,16 @@ self.addEventListener('fetch', (e) => {
           caches.open(CACHE).then((c) => c.put(e.request, clone))
           return r
         })
-        .catch(() =>
-          caches.match(e.request).then((r) => r || caches.match('/'))
-        )
+        .catch(async () => {
+          // Never hand back a blank screen when offline: prefer the exact page
+          // if it was visited before, then the cached home page, then the
+          // standalone offline card.
+          const cached = await caches.match(e.request)
+          if (cached) return cached
+          const home = await caches.match('/')
+          if (home) return home
+          return (await caches.match('/offline.html')) || fetch(e.request)
+        })
     )
     return
   }

@@ -88,12 +88,22 @@ export default async function ProductResults({
               ? 'Try a shorter or more general term, or search by photo.'
               : 'Products appear here once local sellers publish their stock.'}
           </p>
-          <Link
-            href="/list"
-            className="inline-flex items-center gap-1.5 mt-4 rounded-full bg-whatsapp-500 hover:bg-whatsapp-600 text-white px-4 py-2 text-sm font-semibold transition-colors"
-          >
-            List your business
-          </Link>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            {q && (
+              <Link
+                href="/search?mode=products"
+                className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-text-primary shadow-sm transition-colors hover:border-whatsapp-300"
+              >
+                Browse all products
+              </Link>
+            )}
+            <Link
+              href="/list"
+              className="inline-flex items-center gap-1.5 rounded-full bg-whatsapp-500 hover:bg-whatsapp-600 text-white px-4 py-2 text-sm font-semibold transition-colors"
+            >
+              List your business
+            </Link>
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">

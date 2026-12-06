@@ -29,6 +29,11 @@ export interface Business {
   price_range: string
   website?: string
   address?: string
+  // Stable short link pasted back from an external shortener (Admin → Listings).
+  // Messages prefer it; empty falls back to the free /u/<username> shortcut.
+  short_url?: string | null
+  // The alias that was copied into the shortener, kept so a link can be recreated.
+  short_name?: string | null
   // Google-geocoded coordinates + whether the address was map-verified.
   lat?: number | null
   lng?: number | null
@@ -117,6 +122,21 @@ export interface SiteVisuals {
   contact?: string
 }
 
+// Per-section visibility for the auto-website. Missing keys mean "visible",
+// so existing sites keep every section until an owner hides one.
+export interface SiteSectionVisibility {
+  hero?: boolean
+  stats?: boolean
+  services?: boolean
+  shop?: boolean
+  gallery?: boolean
+  reviews?: boolean
+  faq?: boolean
+  hours?: boolean
+  contact?: boolean
+  footer?: boolean
+}
+
 export interface SiteContentBlocks {
   // Short punchy line used in the hero under the headline.
   tagline?: string
@@ -125,6 +145,8 @@ export interface SiteContentBlocks {
   // Hosted image URLs (https only, validated on write).
   gallery?: string[]
   visuals?: SiteVisuals
+  // Turn individual sections off entirely from the portal / admin editor.
+  sections?: SiteSectionVisibility
 }
 
 export interface BusinessItem {

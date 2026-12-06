@@ -15,12 +15,27 @@ const DESIGN_ICONS: Record<string, LucideIcon> = {
   craft: Palette,
   glass: Droplets,
 }
-import type { SiteHoursEntry, SiteFaqEntry, SiteContentBlocks, SiteVisuals } from '@/types'
+import type { SiteHoursEntry, SiteFaqEntry, SiteContentBlocks, SiteSectionVisibility, SiteVisuals } from '@/types'
 import type { WebsiteThemeMeta } from '@/registry/websites'
 
 type ThemeKey = 'header' | 'hero' | 'shop' | 'contact' | 'accent'
 type SiteTheme = Record<ThemeKey, string> & { design?: string; font?: string; orientation?: string; overlay?: string; headerStyle?: string }
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+
+// Every switchable band on the auto-website. The admin portal reuses this
+// editor, so owners and support see the same list.
+const SECTION_TOGGLES: { key: keyof SiteSectionVisibility; label: string; hint: string }[] = [
+  { key: 'hero', label: 'Hero', hint: 'Headline, tagline and call-to-action' },
+  { key: 'stats', label: 'Stats strip', hint: 'Rating, reviews and product count' },
+  { key: 'services', label: 'Services', hint: 'The services grid' },
+  { key: 'shop', label: 'Shop', hint: 'Product listings' },
+  { key: 'gallery', label: 'Gallery', hint: 'Photo gallery' },
+  { key: 'reviews', label: 'Reviews', hint: 'Customer testimonials' },
+  { key: 'faq', label: 'FAQ', hint: 'Frequently asked questions' },
+  { key: 'hours', label: 'Opening hours', hint: 'Weekly hours' },
+  { key: 'contact', label: 'Contact band', hint: 'Closing call-to-action' },
+  { key: 'footer', label: 'Footer', hint: 'Bottom business strip' },
+]
 
 const THEME_ROWS: { key: ThemeKey; label: string; hint: string }[] = [
   { key: 'header', label: 'Header', hint: 'Top bar with your business name' },
@@ -192,6 +207,12 @@ export default function PortalSite({
 
   // Editor state synced after AI generates so hours/gallery survive.
   const [tagline, setTagline] = useState(siteContent?.tagline || '')
+  const [sections, setSections] = useState<Record<string, boolean>>(() => {
+    const saved = siteContent?.sections || {}
+    const initial: Record<string, boolean> = {}
+    for (const { key } of SECTION_TOGGLES) initial[key] = saved[key] !== false
+    return initial
+  })
   const [faq, setFaq] = useState<SiteFaqEntry[]>(
     siteContent?.faq && siteContent.faq.length ? siteContent.faq : [],
   )
@@ -232,6 +253,7 @@ export default function PortalSite({
         services: visuals.services || '',
         contact: visuals.contact || '',
       },
+      sections: Object.fromEntries(SECTION_TOGGLES.map(({ key }) => [key, sections[key] !== false])),
     },
   })
 
@@ -351,11 +373,12 @@ export default function PortalSite({
           hours: sortDays(hours.filter(h => (h.open && h.close) ? true : h.open === '' && h.close === '')),
           gallery,
           visuals,
+          sections: Object.fromEntries(SECTION_TOGGLES.map(({ key }) => [key, sections[key] !== false])),
         },
       }))
     }, 300)
     return () => clearTimeout(timer)
-  }, [hero, services, contactEmail, theme, socials, tagline, faq, hours, gallery, visuals])
+  }, [hero, services, contactEmail, theme, socials, tagline, faq, hours, gallery, visuals, sections])
 
   // The preview route resolves a theme by id, so the pane has to carry the
   // currently selected design or it renders nothing. It also accepts unsaved
@@ -399,6 +422,41 @@ export default function PortalSite({
             : 'Your website is turned off. Customers will see your existing website link instead.'}
         </p>
       </div>
+
+        <Section
+          title="Visible sections"
+          desc="Switch any part of the website off. Hidden sections disappear from the live page and its menu."
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {SECTION_TOGGLES.map(({ key, label, hint }) => (
+              <label
+                key={key}
+                className="flex items-center justify-between gap-3 rounded-xl border border-gray-200/80 bg-surface px-3.5 py-3 cursor-pointer"
+              >
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-text-primary">{label}</span>
+                  <span className="block text-[11px] text-text-secondary">{hint}</span>
+                </span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={sections[key] !== false}
+                  aria-label={`Show ${label} section`}
+                  onClick={() => setSections(prev => ({ ...prev, [key]: prev[key] === false }))}
+                  className={`relative w-11 h-6 shrink-0 rounded-full transition-colors duration-200 ${
+                    sections[key] !== false ? 'bg-whatsapp-500' : 'bg-gray-300'
+                  }`}
+                >
+                  <span
+                    className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow-sm transition-transform duration-200 ${
+                      sections[key] !== false ? 'translate-x-5' : ''
+                    }`}
+                  />
+                </button>
+              </label>
+            ))}
+          </div>
+        </Section>
 
         <Section
           title="Design"

@@ -75,6 +75,7 @@ export async function POST(request: Request) {
         hours: parsed.hours,
         gallery: parsed.gallery,
         visuals: parsed.visuals,
+        sections: parsed.sections,
       }
       updates.site_content = contentEmpty(finalContent) ? null : finalContent
       const galleryUrl =

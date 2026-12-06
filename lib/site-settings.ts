@@ -108,7 +108,8 @@ export function contentEmpty(c: SiteContentBlocks): boolean {
     !(c.faq && c.faq.length) &&
     !(c.hours && c.hours.length) &&
     !(c.gallery && c.gallery.length) &&
-    !(c.visuals && Object.keys(c.visuals).length)
+    !(c.visuals && Object.keys(c.visuals).length) &&
+    !(c.sections && Object.keys(c.sections).length)
   )
 }
 

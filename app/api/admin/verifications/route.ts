@@ -100,13 +100,22 @@ export async function GET(request: Request) {
   ] as string[]
   const linkById = new Map<string, { profile: string; website: string; key: string }>()
   if (ids.length) {
-    const { data: businesses } = await supabase
+    // `short_url` is preferred for the profile link. A database that has not
+    // run migration 050 yet falls back to the plain columns.
+    let businesses: { id: string; slug?: string | null; username?: string | null; short_url?: string | null }[] = []
+    const withShort = await supabase
       .from('businesses')
-      .select('id, slug, username')
+      .select('id, slug, username, short_url')
       .in('id', ids)
-    for (const biz of businesses || []) {
+    if (withShort.error) {
+      const plain = await supabase.from('businesses').select('id, slug, username').in('id', ids)
+      businesses = (plain.data || []) as typeof businesses
+    } else {
+      businesses = (withShort.data || []) as typeof businesses
+    }
+    for (const biz of businesses) {
       linkById.set(String(biz.id), {
-        ...businessLinks(biz as { slug?: string | null; username?: string | null }),
+        ...businessLinks(biz),
         key: String(biz.slug || biz.username || biz.id),
       })
     }

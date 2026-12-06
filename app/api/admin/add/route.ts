@@ -1,19 +1,13 @@
 import { NextResponse } from 'next/server'
 import { getSupabase } from '@/lib/supabase-server'
 import { isAdmin } from '@/lib/admin-auth'
-import { sendWhatsAppMessage } from '@/lib/whatsapp'
 import { digitsOnly } from '@/lib/phone'
 import { slugify, dedupeCategories } from '@/lib/utils'
 import { duplicateMessage, findListingsByPhone } from '@/lib/duplicate-listing'
 import { currentAttribution } from '@/lib/attribution'
-import { adminOperators } from '@/lib/admin-actor'
 import { generateBusinessId } from '@/lib/business-id'
 import { normalizeUsername, suggestUsername } from '@/lib/username'
-import { adminAddedOwnerMessage } from '@/lib/registration-messages'
-import {
-  getRegistrationRouting,
-  routeAdminAddedRegistration,
-} from '@/lib/registration-routing'
+import { inviteAdminAddedOwner } from '@/lib/admin-owner-invite'
 
 export async function POST(request: Request) {
   try {
@@ -132,33 +126,18 @@ export async function POST(request: Request) {
     let ownerInvited = false
     let forwardedTo = 0
     if (ownerDigits) {
-      const ownerMessage = adminAddedOwnerMessage({
+      const invite = await inviteAdminAddedOwner({
         name,
         businessId: data.business_id || data.id,
         username: data.username || username,
+        slug: data.slug || null,
         ownerPhone: `+${ownerDigits}`,
         editToken: data.edit_token,
+        actorPhone: attribution.phone,
+        actorName: attribution.name,
       })
-
-      const routing = await getRegistrationRouting()
-      if (routing.forwardOnAdminAdd) {
-        const operators = await adminOperators()
-        const operator = operators.find(o => o.phone === attribution.phone)
-        const result = await routeAdminAddedRegistration({
-          businessId: data.business_id || data.id,
-          name,
-          ownerPhone: `+${ownerDigits}`,
-          ownerMessage,
-          actorPhone: attribution.phone,
-          actorName: attribution.name,
-          via: operator?.agent ? 'agent' : 'admin',
-        })
-        forwardedTo = result.forwardedTo
-      } else {
-        // Forwarding switched off: tell the owner ourselves so the listing is
-        // never stranded without its setup links.
-        ownerInvited = await sendWhatsAppMessage(`+${ownerDigits}`, ownerMessage).catch(() => false)
-      }
+      ownerInvited = invite.ownerInvited
+      forwardedTo = invite.forwardedTo
     }
 
     return NextResponse.json({

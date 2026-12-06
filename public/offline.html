@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>You're offline · WA Directory</title>
+    <meta name="theme-color" content="#25D366" />
+    <style>
+      :root { color-scheme: light; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(37, 211, 102, 0.16), transparent), #f0f2f5;
+        color: #111b21;
+      }
+      .card {
+        width: 100%;
+        max-width: 440px;
+        text-align: center;
+        background: #fff;
+        border-radius: 24px;
+        padding: 40px 28px;
+        box-shadow: 0 20px 50px -12px rgba(11, 20, 26, 0.22);
+      }
+      .icon {
+        width: 64px;
+        height: 64px;
+        margin: 0 auto 18px;
+        border-radius: 20px;
+        background: #e6f7ed;
+        color: #128c7e;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      h1 { font-size: 24px; margin: 0 0 8px; letter-spacing: -0.02em; }
+      p { color: #54656f; font-size: 14px; line-height: 1.6; margin: 0 0 22px; }
+      .actions { display: flex; flex-direction: column; gap: 10px; }
+      button, a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        height: 46px;
+        padding: 0 20px;
+        border-radius: 14px;
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+        transition: transform 0.15s ease, filter 0.15s ease;
+      }
+      .primary { border: 0; color: #fff; background: linear-gradient(90deg, #128c7e, #25d366); }
+      .secondary { color: #111b21; background: #fff; border: 1px solid #e5e7eb; }
+      button:active, a:active { transform: scale(0.97); }
+      .hint { margin: 20px 0 0; font-size: 12px; color: #8a97a1; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="icon" aria-hidden="true">
+        <svg width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 5.636a9 9 0 0 1 0 12.728M5.636 18.364a9 9 0 0 1 0-12.728M8.5 8.5l7 7m0-7-7 7" />
+        </svg>
+      </div>
+      <h1>You're offline</h1>
+      <p>Your internet connection dropped. Pages you already visited still work — reconnect to search the full directory again.</p>
+      <div class="actions">
+        <button class="primary" onclick="location.reload()">Try again</button>
+        <a class="secondary" href="/">Go to home</a>
+      </div>
+      <p class="hint">Tip: businesses you opened recently are saved on this device.</p>
+    </div>
+  </body>
+</html>
