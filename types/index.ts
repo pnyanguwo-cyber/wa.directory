@@ -32,6 +32,9 @@ export interface Business {
   // Stable short link pasted back from an external shortener (Admin → Listings).
   // Messages prefer it; empty falls back to the free /u/<username> shortcut.
   short_url?: string | null
+  // Optional shortened website URL pasted back from an external shortener.
+  // Messages prefer it over /site/<slug> when present.
+  website_short_url?: string | null
   // The alias that was copied into the shortener, kept so a link can be recreated.
   short_name?: string | null
   // Google-geocoded coordinates + whether the address was map-verified.

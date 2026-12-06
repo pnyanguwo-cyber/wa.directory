@@ -87,6 +87,7 @@ interface EditForm {
   catalog_link: string
   logo_url: string
   website: string
+  website_short_url: string
   verified: boolean
   payment_status: string
   address: string
@@ -554,6 +555,7 @@ export default function AdminListings() {
       catalog_link: b.catalog_link || '',
       logo_url: b.logo_url || '',
       website: (b as { website?: string }).website || '',
+      website_short_url: (b as { website_short_url?: string | null }).website_short_url || '',
       verified: b.verified,
       payment_status: (b as { payment_status?: string }).payment_status || 'active',
       address: b.address || '',
@@ -581,6 +583,7 @@ export default function AdminListings() {
     // refuse anything that is not a real http(s) address.
     for (const [label, value] of [
       ['Website', editForm.website],
+      ['Shortened website URL', editForm.website_short_url],
       ['Catalog link', editForm.catalog_link],
       ['Logo URL', editForm.logo_url],
     ] as const) {
@@ -598,6 +601,7 @@ export default function AdminListings() {
       // update wiped the listing's categories.
       category: editForm.categories,
       website: normalizeHttpUrl(editForm.website),
+      website_short_url: normalizeHttpUrl(editForm.website_short_url),
       catalog_link: normalizeHttpUrl(editForm.catalog_link),
       logo_url: normalizeHttpUrl(editForm.logo_url),
     }
@@ -1001,6 +1005,22 @@ export default function AdminListings() {
                     className="input-field text-sm"
                     placeholder="e.g. example.co.zw"
                   />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="text-xs font-medium text-text-secondary mb-1 block">Shortened website URL (optional)</label>
+                  <input
+                    type="text"
+                    inputMode="url"
+                    autoComplete="off"
+                    spellCheck={false}
+                    value={editForm.website_short_url}
+                    onChange={e => setEditForm(f => ({ ...f!, website_short_url: e.target.value }))}
+                    className="input-field text-sm"
+                    placeholder="e.g. https://bit.ly/... (leave blank to use the default link)"
+                  />
+                  <p className="mt-1 text-[10px] text-text-secondary">
+                    Run the website through a URL shortener, then paste it here. If filled, this short link is delivered to the owner instead of the default website link.
+                  </p>
                 </div>
                 <div className="sm:col-span-2">
                   <label className="text-xs font-medium text-text-secondary mb-1 block">Catalog Link</label>

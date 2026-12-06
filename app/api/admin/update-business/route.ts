@@ -20,6 +20,7 @@ const FIELD_LABELS: Record<string, string> = {
   catalog_link: 'catalog link',
   logo_url: 'logo',
   website: 'website',
+  website_short_url: 'shortened website URL',
   verified: 'verified',
   payment_status: 'payment status',
   address: 'address',
@@ -39,7 +40,7 @@ export async function POST(request: Request) {
 
   try {
     const body = await request.json()
-    const { id, name, phone, country_code, whatsapp_username, category, areas, city, area, bio, price_range, catalog_link, logo_url, website, verified, payment_status, address, show_location, featured_eligible, requested_category } = body
+    const { id, name, phone, country_code, whatsapp_username, category, areas, city, area, bio, price_range, catalog_link, logo_url, website, website_short_url, verified, payment_status, address, show_location, featured_eligible, requested_category } = body
 
     if (!id || !name || !phone) {
       return NextResponse.json({ error: 'Name and phone are required' }, { status: 400 })
@@ -55,7 +56,7 @@ export async function POST(request: Request) {
     // below, and the before/after line the audit log keeps for every edit.
     const { data: current } = await supabase
       .from('businesses')
-      .select('name, phone, whatsapp_username, category, areas, city, bio, price_range, catalog_link, logo_url, website, verified, payment_status, address, requested_category')
+      .select('name, phone, whatsapp_username, category, areas, city, bio, price_range, catalog_link, logo_url, website, website_short_url, verified, payment_status, address, requested_category')
       .eq('id', id)
       .maybeSingle()
     const before = (current || {}) as Record<string, unknown>
@@ -90,6 +91,7 @@ export async function POST(request: Request) {
         catalog_link: catalog_link || null,
         logo_url: logo_url || null,
         website: website || null,
+        website_short_url: website_short_url || null,
         verified: !!verified,
         // Optional direct payment-status override; only accept known values.
         ...(typeof payment_status === 'string' && ['active', 'pending', 'expired', 'unpaid'].includes(payment_status)
@@ -121,6 +123,7 @@ export async function POST(request: Request) {
       catalog_link: catalog_link || '',
       logo_url: logo_url || '',
       website: website || '',
+      website_short_url: website_short_url || '',
       verified: !!verified,
       payment_status: typeof payment_status === 'string' ? payment_status : before.payment_status,
       address: address || '',
