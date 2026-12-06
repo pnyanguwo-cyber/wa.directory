@@ -34,6 +34,7 @@ import { PLAN_CONFIG, TRIAL_PLAN_LABEL, formatUsd, type PlanType, type TrialStat
 import { getSupabase } from '@/lib/supabase-server'
 import { logOnboarding, maskPhone } from '@/lib/onboarding-log'
 import { selfRegistrationMessage } from '@/lib/registration-messages'
+import { digitsOnly } from '@/lib/phone'
 
 const CATEGORY_NAMES = categories.map(c => c.name)
 
@@ -409,7 +410,11 @@ export async function handleRegistrationImage(phone: string, imageBytes: Uint8Ar
     // The WhatsApp number is always the number chatting with the bot. A number
     // printed on a flyer, card or banner must never replace it — only the
     // calls number is asked, and that is stored separately.
+    const extractedNumber = (fields?.phone?.value || fields?.whatsapp?.value || '').trim()
     setFieldValue(fields, 'phone', phone)
+    if (extractedNumber && digitsOnly(extractedNumber) !== digitsOnly(phone) && !(fields as any)?.voice_phone?.value) {
+      setFieldValue(fields, 'voice_phone', extractedNumber)
+    }
 
     // Check mandatory fields using the same list the collector uses.
     const missing = REQUIRED_FIELDS.filter(key => !fields[key]?.value)
@@ -508,7 +513,7 @@ async function handleFieldCollection(phone: string, text: string, context: any) 
   // If we just asked for the calls number, capture the answer now.
   if (context.voicePhoneAsked && !context.voicePhoneDone) {
     const ans = text.trim().toLowerCase()
-    if (ans && ans !== 'skip' && ans !== 'same' && ans !== 'none') {
+    if (ans && ans !== 'skip' && ans !== 'same' && ans !== 'none' && digitsOnly(text) !== digitsOnly(phone)) {
       setFieldValue(fields, 'voice_phone', text.trim())
     }
     await setConversationState(phone, 'REGISTRATION_FINAL_REVIEW', {
@@ -538,8 +543,15 @@ async function handleFieldCollection(phone: string, text: string, context: any) 
           setFieldValue(fields, key, key === 'category' ? (matchCategory(val) || val) : val.trim())
         }
       }
-      // A number in the message text never becomes the WhatsApp number.
+      // A number in the message text never becomes the WhatsApp number, but a
+      // second, different number is treated as the calls/landline number.
       if (!fields?.phone?.value) setFieldValue(fields, 'phone', phone)
+      const phoneMatches = text.match(/(?:\+?263|0)\s?7\d[\s-]?\d{3}[\s-]?\d{4}/g) || []
+      for (const m of phoneMatches) {
+        if (digitsOnly(m) && digitsOnly(m) !== digitsOnly(phone) && !(fields as any)?.voice_phone?.value) {
+          setFieldValue(fields, 'voice_phone', m.trim())
+        }
+      }
       missing = REQUIRED_FIELDS.filter(k => !fields?.[k]?.value)
       usedExtraction = true
     }
@@ -556,6 +568,11 @@ async function handleFieldCollection(phone: string, text: string, context: any) 
     const emailMatch = text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)
     if (emailMatch && !fields?.email?.value) {
       setFieldValue(fields, 'email', emailMatch[0])
+    }
+    // Capture a distinct calls number slipped into an answer.
+    const phoneMatch = text.match(/(?:\+?263|0)\s?7\d[\s-]?\d{3}[\s-]?\d{4}/)
+    if (phoneMatch && digitsOnly(phoneMatch[0]) !== digitsOnly(phone) && !(fields as any)?.voice_phone?.value) {
+      setFieldValue(fields, 'voice_phone', phoneMatch[0].trim())
     }
     missing = [...(context.missing || [])]
   }
@@ -613,6 +630,7 @@ async function showFinalReview(phone: string, context: any) {
   const city = f.city?.value || 'Harare'
   const phoneVal = phone
   const voicePhoneVal = f.voice_phone?.value || ''
+  const showCalls = !!voicePhoneVal && digitsOnly(voicePhoneVal) !== digitsOnly(phone)
   const area = f.area?.value || ''
   const description = f.description?.value || ''
   const website = f.website?.value || ''
@@ -624,7 +642,7 @@ async function showFinalReview(phone: string, context: any) {
     categories: [category],
     city,
     phone: phoneVal,
-    voicePhone: voicePhoneVal,
+    voicePhone: showCalls ? voicePhoneVal : '',
     area,
     description,
     website,
@@ -647,7 +665,7 @@ async function showFinalReview(phone: string, context: any) {
       `✓ Category: ${category}\n` +
       `✓ City: ${city}\n` +
       `✓ WhatsApp (this chat): ${phoneVal}\n` +
-      `${voicePhoneVal ? `✓ Calls: ${voicePhoneVal}\n` : ''}` +
+      `${showCalls ? `✓ Calls: ${voicePhoneVal}\n` : ''}` +
       `${area ? `✓ Area: ${area}\n` : ''}` +
       `${description ? `✓ Description: ${description}\n` : ''}` +
       `${website ? `✓ Website: ${website}\n` : ''}` +
@@ -714,7 +732,9 @@ async function submitRegistration(phone: string, context: any) {
     // The chat number is the owner: record it as the registrant so the
     // go-live message always reaches the person who registered.
     registeredByPhone: phone,
-    voicePhone: listingData.voicePhone || listingData.voice_phone || '',
+    voicePhone: (listingData.voicePhone || listingData.voice_phone) && digitsOnly(listingData.voicePhone || listingData.voice_phone) !== digitsOnly(phone)
+      ? (listingData.voicePhone || listingData.voice_phone)
+      : '',
     areas: listingData.area ? [listingData.area] : [],
     description: listingData.description || '',
     website: listingData.website || '',
