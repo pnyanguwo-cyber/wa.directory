@@ -48,6 +48,7 @@ const FIELD_LABELS: Record<string, string> = {
   voice_phone: 'Calls number',
   city: 'City or town',
   description: 'What your business offers',
+  email: 'Email',
 }
 
 export const REGISTRATION_BUTTONS = {
@@ -269,7 +270,7 @@ export async function handleRegistrationMessage(phone: string, text: string, con
         const fieldValue = parts.slice(1).join(':').trim()
         const fields = context.fields || {}
 
-        let key: RequiredField | 'phone' | 'voice_phone' | 'website' | 'address' | 'area' | '' = ''
+        let key: RequiredField | 'phone' | 'voice_phone' | 'website' | 'address' | 'area' | 'email' | '' = ''
         if (fieldName.includes('name')) key = 'business_name'
         else if (fieldName.includes('category')) key = 'category'
         else if (fieldName.includes('city')) key = 'city'
@@ -278,6 +279,7 @@ export async function handleRegistrationMessage(phone: string, text: string, con
         else if (fieldName.includes('description') || fieldName.includes('offer')) key = 'description'
         else if (fieldName.includes('website')) key = 'website'
         else if (fieldName.includes('address')) key = 'address'
+        else if (fieldName.includes('email')) key = 'email'
         else if (fieldName.includes('area')) key = 'area'
 
         if (key) {
@@ -325,6 +327,7 @@ export async function handleRegistrationMessage(phone: string, text: string, con
         else if (fieldName.includes('description') || fieldName.includes('bio')) key = 'description'
         else if (fieldName.includes('website')) key = 'website'
         else if (fieldName.includes('address')) key = 'address'
+        else if (fieldName.includes('email')) key = 'email'
         else if (fieldName.includes('price')) key = 'priceRange'
 
         if (key) {
@@ -337,8 +340,11 @@ export async function handleRegistrationMessage(phone: string, text: string, con
           }
           if (key === 'categories') listing[key] = [fieldValue]
           else listing[key] = fieldValue
-          await updateConversationContext(phone, { listing })
-          await showFinalReview(phone, { ...context, listing })
+          const fields = { ...(context.fields || {}) }
+          const fieldKeyMap: Record<string, string> = { name: 'business_name', categories: 'category', city: 'city', voicePhone: 'voice_phone', description: 'description', website: 'website', address: 'address', email: 'email', priceRange: 'price_range' }
+          if (fieldKeyMap[key]) setFieldValue(fields, fieldKeyMap[key], fieldValue)
+          await updateConversationContext(phone, { listing, fields })
+          await showFinalReview(phone, { ...context, listing, fields })
           return
         }
       }
@@ -412,6 +418,7 @@ export async function handleRegistrationImage(phone: string, imageBytes: Uint8Ar
     if (fields.phone?.value) foundLines.push(`✓ WhatsApp: ${phone} (this chat)`)
     if (fields.website?.value) foundLines.push(`✓ Website: ${fields.website.value}`)
     if (fields.address?.value) foundLines.push(`✓ Address: ${fields.address.value}`)
+    if (fields.email?.value) foundLines.push(`✓ Email: ${fields.email.value}`)
     if (fields.area?.value) foundLines.push(`✓ Area: ${fields.area.value}`)
 
     let msg = `🔍 *We've read your business information!*\n\nHere is what we found:\n\n` + foundLines.join('\n')
@@ -511,20 +518,21 @@ async function handleFieldCollection(phone: string, text: string, context: any) 
   let missing: string[] = [...(context.missing || [])]
   const index = context.currentMissingIndex || 0
 
-  // If the user typed several details at once (comma/newline separated),
-  // let Gemini extract them in one go instead of asking field by field.
+  // If the user typed a passage (or several details at once), let Gemini
+  // extract every field it can find so the asked question can be skipped.
   let usedExtraction = false
-  if (hasGeminiKey() && (text.includes(',') || text.includes('\n'))) {
+  const looksLikePassage = text.includes(',') || text.includes('\n') || text.trim().length > 50
+  if (hasGeminiKey() && looksLikePassage) {
     const extracted = await extractRegistrationEntities(text, CATEGORY_NAMES)
     if (extracted) {
-      for (const key of ['business_name', 'category', 'city', 'area', 'description', 'website', 'address'] as const) {
+      for (const key of ['business_name', 'category', 'city', 'area', 'description', 'website', 'address', 'email'] as const) {
         const val = (extracted as Record<string, string>)[key]
-        if (typeof val === 'string' && val.trim()) {
+        if (typeof val === 'string' && val.trim() && !fields?.[key]?.value) {
           setFieldValue(fields, key, key === 'category' ? (matchCategory(val) || val) : val.trim())
         }
       }
       // A number in the message text never becomes the WhatsApp number.
-      setFieldValue(fields, 'phone', phone)
+      if (!fields?.phone?.value) setFieldValue(fields, 'phone', phone)
       missing = REQUIRED_FIELDS.filter(k => !fields?.[k]?.value)
       usedExtraction = true
     }
@@ -535,6 +543,12 @@ async function handleFieldCollection(phone: string, text: string, context: any) 
     if (currentFieldKey) {
       const answer = currentFieldKey === 'category' ? (matchCategory(text) || text) : text
       setFieldValue(fields, currentFieldKey, answer)
+    }
+    // Capture an email if the owner slipped one into their answer, even when
+    // it isn't the field being asked for.
+    const emailMatch = text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)
+    if (emailMatch && !fields?.email?.value) {
+      setFieldValue(fields, 'email', emailMatch[0])
     }
     missing = [...(context.missing || [])]
   }
@@ -596,6 +610,7 @@ async function showFinalReview(phone: string, context: any) {
   const description = f.description?.value || ''
   const website = f.website?.value || ''
   const address = f.address?.value || ''
+  const email = f.email?.value || ''
 
   const listing = {
     name,
@@ -607,6 +622,7 @@ async function showFinalReview(phone: string, context: any) {
     description,
     website,
     address,
+    email,
     notify: false,
   }
 
@@ -629,6 +645,7 @@ async function showFinalReview(phone: string, context: any) {
       `${description ? `✓ Description: ${description}\n` : ''}` +
       `${website ? `✓ Website: ${website}\n` : ''}` +
       `${address ? `✓ Address: ${address}\n` : ''}` +
+      `${email ? `✓ Email: ${email}\n` : ''}` +
       `\nActivation: ${
         context.approvedPlan === 'trial'
           ? TRIAL_PLAN_LABEL + ' (starts when an admin approves)'
@@ -695,6 +712,7 @@ async function submitRegistration(phone: string, context: any) {
     description: listingData.description || '',
     website: listingData.website || '',
     address: listingData.address || '',
+    email: listingData.email || '',
     // The bot sends its own confirmation to the person in this chat (their
     // contact number on the listing can be a different phone).
     notify: false,

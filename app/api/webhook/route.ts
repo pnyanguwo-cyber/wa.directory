@@ -339,6 +339,31 @@ async function handleMessages(value: any) {
       detail: { type: msg.type },
     }).catch(() => {})
 
+    // Normalise the incoming text so bracketed help-menu entries such as
+    // "[Register another business]" and stray spacing are matched reliably.
+    const normalized = text.toLowerCase().replace(/[\[\]]/g, '').trim().replace(/\s+/g, ' ')
+
+    // Global cancel: works in ANY conversation state, including the stuck
+    // AWAITING_ADMIN_REVIEW loop, so the user is never trapped.
+    if (normalized === 'cancel' || normalized === 'end' || normalized === 'stop' ||
+        normalized === 'quit' || normalized === 'abort' || normalized === 'exit') {
+      await clearConversationState(phone)
+      await sendWhatsAppMessage(phone, '❌ Cancelled. Type *register* to start a new listing, or *help* for options.')
+      continue
+    }
+
+    // Global (re)start registration: works in any state, including after a
+    // previous submission, so "register another business" never dead-ends.
+    if (normalized === 'register' || normalized === 'register business' ||
+        normalized === 'register another' || normalized === 'register another business' ||
+        normalized === 'register another listing' || normalized === 'register_another' ||
+        normalized === 'register_business') {
+      await clearConversationState(phone)
+      const { startRegistrationFlow } = await import('@/lib/bot-registration')
+      await startRegistrationFlow(phone, { force: true })
+      continue
+    }
+
     // 2.5 CHECK CONVERSATION STATE FIRST - before any command routing
     // This prevents payment responses (EcoCash numbers, package selections)
     // from being interpreted as searches or bid commands
@@ -396,8 +421,17 @@ async function handleMessages(value: any) {
         // Business is active - allow normal commands but log for analytics
         // Fall through to normal command handling
       }
-      // For LISTING_SUBMITTED, AWAITING_ADMIN_REVIEW - just log, don't process commands
-      // These are waiting for admin action
+      if (state === 'AWAITING_ADMIN_REVIEW' || state === 'LISTING_SUBMITTED') {
+        // Listing is in review: don't leave the user with silence. Point them
+        // at the actions that still work while they wait.
+        await sendWhatsAppMessage(
+          phone,
+          `⏳ Your listing${context.businessName ? ` "${context.businessName}"` : ''} is awaiting admin review.\n\n` +
+            `You can type *register* to add another business, or *help* for other options.`
+        )
+        continue
+      }
+      // For other waiting states - just log, don't process commands
     }
 
     // 3. Route commands (only if no active onboarding/payment state intercepting)
@@ -1167,13 +1201,39 @@ export async function notifyAdminApproval(
 
   const { data: business } = await supabase
     .from('businesses')
-    .select('id, name, phone, slug, username, category, city')
+    .select('id, name, phone, phone_type, slug, username, category, city, email')
     .eq('id', businessId)
     .single()
 
-  if (!business?.phone) return false
+  if (!business) return false
+  const phone = business.phone || ''
+  const hasWhatsApp = business.phone_type !== 'voice' && !!phone
 
-  const phone = business.phone
+  // Businesses without a WhatsApp number (no Econet/NetOne/Telecel line) cannot
+  // be reached on WhatsApp: after verification, forward their details to the
+  // admin so a human can follow up instead of trying to message a dead number.
+  if (!hasWhatsApp) {
+    const adminPhone = process.env.ADMIN_WHATSAPP
+    if (adminPhone) {
+      const { sendWhatsAppMessage } = await import('@/lib/whatsapp')
+      await sendWhatsAppMessage(
+        adminPhone,
+        [
+          '📋 *Verified listing has no WhatsApp number*',
+          '',
+          `Name: ${business.name}`,
+          `ID: ${business.id}`,
+          `Category: ${Array.isArray(business.category) ? business.category.join(', ') : business.category}`,
+          `City: ${business.city || '—'}`,
+          `Phone: ${phone || '— (none)'}`,
+          ...(business.email ? [`Email: ${business.email}`] : []),
+          `Profile: ${SITE_URL}/business/${business.slug || business.id}`,
+        ].join('\n')
+      ).catch(() => {})
+    }
+  }
+
+  if (!phone) return false
   // The profile link in the approval messages uses the listing's short link.
   const profileLink = await businessProfileLink(supabase, {
     id: business.id,

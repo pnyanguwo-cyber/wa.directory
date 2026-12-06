@@ -29,6 +29,9 @@ export interface Business {
   price_range: string
   website?: string
   address?: string
+  // Optional business email captured only when the owner provides it
+  // (registration image or text). Never prompted for by default.
+  email?: string | null
   // Stable short link pasted back from an external shortener (Admin → Listings).
   // Messages prefer it; empty falls back to the free /u/<username> shortcut.
   short_url?: string | null

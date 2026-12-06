@@ -47,6 +47,7 @@ CREATE TABLE IF NOT EXISTS businesses (
   site_hero TEXT NOT NULL DEFAULT '',
   site_services TEXT NOT NULL DEFAULT '',
   site_contact_email TEXT NOT NULL DEFAULT '',
+  email TEXT DEFAULT '',
   site_theme JSONB NULL,
   site_socials JSONB NULL,
   created_at TIMESTAMPTZ DEFAULT NOW()
@@ -86,6 +87,7 @@ DO $$ BEGIN
   ALTER TABLE businesses ADD COLUMN IF NOT EXISTS site_hero TEXT NOT NULL DEFAULT '';
   ALTER TABLE businesses ADD COLUMN IF NOT EXISTS site_services TEXT NOT NULL DEFAULT '';
   ALTER TABLE businesses ADD COLUMN IF NOT EXISTS site_contact_email TEXT NOT NULL DEFAULT '';
+  ALTER TABLE businesses ADD COLUMN IF NOT EXISTS email TEXT DEFAULT '';
   ALTER TABLE businesses ADD COLUMN IF NOT EXISTS site_theme JSONB NULL;
   ALTER TABLE businesses ADD COLUMN IF NOT EXISTS site_socials JSONB NULL;
   ALTER TABLE businesses ADD COLUMN IF NOT EXISTS site_content JSONB NULL;

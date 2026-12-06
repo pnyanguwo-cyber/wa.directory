@@ -25,6 +25,7 @@ const FIELD_LABELS: Record<string, string> = {
   payment_status: 'payment status',
   address: 'address',
   requested_category: 'requested category',
+  email: 'email',
 }
 
 function flat(value: unknown): string {
@@ -40,7 +41,7 @@ export async function POST(request: Request) {
 
   try {
     const body = await request.json()
-    const { id, name, phone, country_code, whatsapp_username, category, areas, city, area, bio, price_range, catalog_link, logo_url, website, website_short_url, verified, payment_status, address, show_location, featured_eligible, requested_category } = body
+    const { id, name, phone, country_code, whatsapp_username, category, areas, city, area, bio, price_range, catalog_link, logo_url, website, website_short_url, verified, payment_status, address, show_location, featured_eligible, requested_category, email } = body
 
     if (!id || !name || !phone) {
       return NextResponse.json({ error: 'Name and phone are required' }, { status: 400 })
@@ -56,7 +57,7 @@ export async function POST(request: Request) {
     // below, and the before/after line the audit log keeps for every edit.
     const { data: current } = await supabase
       .from('businesses')
-      .select('name, phone, whatsapp_username, category, areas, city, bio, price_range, catalog_link, logo_url, website, website_short_url, verified, payment_status, address, requested_category')
+      .select('name, phone, whatsapp_username, category, areas, city, bio, price_range, catalog_link, logo_url, website, website_short_url, verified, payment_status, address, requested_category, email')
       .eq('id', id)
       .maybeSingle()
     const before = (current || {}) as Record<string, unknown>
@@ -99,6 +100,7 @@ export async function POST(request: Request) {
           : {}),
         location: [primaryArea, city, 'Zimbabwe'].filter(Boolean).join(', ') || '',
         address: address || '',
+        email: typeof email === 'string' ? email.trim() : (before.email || ''),
         show_location: show_location !== false,
         featured_eligible: featured_eligible !== false,
         ...(typeof requested_category === 'string' ? { requested_category: requested_category.trim() || null } : {}),
@@ -127,6 +129,7 @@ export async function POST(request: Request) {
       verified: !!verified,
       payment_status: typeof payment_status === 'string' ? payment_status : before.payment_status,
       address: address || '',
+      email: typeof email === 'string' ? email.trim() : (before.email || ''),
       requested_category: typeof requested_category === 'string' ? requested_category.trim() : before.requested_category,
     }
     for (const [field, label] of Object.entries(FIELD_LABELS)) {

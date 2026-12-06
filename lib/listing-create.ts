@@ -33,6 +33,7 @@ export interface ListingInput {
   priceRange?: string
   website?: string
   address?: string
+  email?: string
   showLocation?: boolean
   lat?: number
   lng?: number
@@ -87,23 +88,29 @@ export async function createListing(body: Partial<ListingInput>): Promise<Listin
     return { error: 'Select at least one category.' }
   }
 
-  if (!body.phone || typeof body.phone !== 'string') {
-    return { error: 'A WhatsApp phone number is required.' }
-  }
   const code = typeof body.countryCode === 'string' && body.countryCode.startsWith('+') ? body.countryCode : '+263'
-  const isVoice = body.phoneType === 'voice'
-  const fullPhone = isVoice ? normalizeVoicePhone(body.phone) : toFullPhone(code, body.phone)
-  if (fullPhone.length < (isVoice ? 3 : 10) || fullPhone.length > 15) {
+  const rawPhone = typeof body.phone === 'string' ? body.phone.trim() : ''
+  const emailInput = typeof body.email === 'string' ? body.email.trim() : ''
+  // A non-mobile Zimbabwe number (landline/hotline) is treated as a voice
+  // listing so businesses without Econet/NetOne/Telecel lines are still contained.
+  const digits = rawPhone.replace(/\D/g, '')
+  const isMobileZw = code === '+263' && /^7\d{8}$/.test(digits.slice(-9))
+  const isVoice = body.phoneType === 'voice' || (rawPhone !== '' && code === '+263' && !isMobileZw) || rawPhone === ''
+  // Businesses without a WhatsApp number (no Econet/NetOne/Telecel line) are
+  // still allowed: a voice/landline number or an email is enough to contain
+  // them; the admin is notified with their details after verification.
+  if (!rawPhone && !body.voicePhone && !emailInput) {
+    return { error: 'A contact phone number or email is required.' }
+  }
+  const fullPhone = rawPhone
+    ? (isVoice ? normalizeVoicePhone(rawPhone) : toFullPhone(code, rawPhone))
+    : (body.voicePhone ? normalizeVoicePhone(String(body.voicePhone).trim()) : '')
+  if (fullPhone && (fullPhone.length < (isVoice ? 3 : 10) || fullPhone.length > 15)) {
     return { error: 'That phone number looks invalid for the selected country code.' }
   }
-  // Hard wall: WhatsApp numbers must be mobile numbers (Econet/NetOne/Telecel).
-  // Landlines and hotlines are only allowed on voice listings ("calls").
-  if (!isVoice && code === '+263') {
-    const national = fullPhone.slice(3)
-    if (!/^7\d{8}$/.test(national)) {
-      return { error: 'WhatsApp number must be a Zimbabwe mobile number (Econet/NetOne/Telecel, e.g. 0771234567). Landlines are only allowed as voice/call numbers.' }
-    }
-  }
+  // Hard wall no longer rejects: non-mobile Zimbabwe numbers were already
+  // classified as voice above, so WhatsApp numbers (mobile) pass and voice
+  // listings (landlines) are allowed through.
 
   const validCityNames = new Set(zimbabweCities.map(c => c.name))
   const cityRaw = typeof body.city === 'string' ? body.city.trim().toLowerCase() : ''
@@ -235,6 +242,7 @@ export async function createListing(body: Partial<ListingInput>): Promise<Listin
         edit_token: editToken,
         generate_site: generateSite === true,
         site_contact_email: typeof body.siteContactEmail === 'string' && body.siteContactEmail.trim() ? body.siteContactEmail.trim() : '',
+        email: emailInput || (typeof body.siteContactEmail === 'string' ? body.siteContactEmail.trim() : ''),
         added_by_phone: typeof body.registeredByPhone === 'string' ? digitsOnly(body.registeredByPhone) : '',
         added_via: body.registeredByPhone ? 'self' : '',
         verified: false,

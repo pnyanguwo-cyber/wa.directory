@@ -859,6 +859,7 @@ export async function extractRegistrationEntities(
       description: { type: 'STRING' },
       website: { type: 'STRING' },
       address: { type: 'STRING' },
+      email: { type: 'STRING' },
     },
   }
 
@@ -869,7 +870,7 @@ export async function extractRegistrationEntities(
           `Extract business registration details from this WhatsApp message for a Zimbabwe business directory.\n` +
           `Message: "${text}"\n` +
           `Category must be one of: ${categories.slice(0, 60).join(', ')} (or empty if unclear).\n` +
-          `Return JSON with keys business_name, category, city, area, phone, description, website, address. ` +
+          `Return JSON with keys business_name, category, city, area, phone, description, website, address, email. ` +
           `Use an empty string for anything not stated. Do not invent facts.`,
       },
     ],
@@ -880,7 +881,7 @@ export async function extractRegistrationEntities(
   if (!raw || typeof raw !== 'object') return null
   const obj = raw as Record<string, unknown>
   const out: Record<string, string> = {}
-  for (const k of ['business_name', 'category', 'city', 'area', 'phone', 'description', 'website', 'address']) {
+  for (const k of ['business_name', 'category', 'city', 'area', 'phone', 'description', 'website', 'address', 'email']) {
     const v = obj[k]
     if (typeof v === 'string' && v.trim()) out[k] = v.trim()
   }

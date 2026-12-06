@@ -15,7 +15,7 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",
     "@vercel/og": "^0.11.1",
-    "@wa-directory/shared": "github:pnyanguwo-cyber/wa-directory-shared#e1571c50130df0ae25911abe7b2d08bdf2501100",
+    "@wa-directory/shared": "github:pnyanguwo-cyber/wa-directory-shared#39b04d22f305ae6f38ccd31e898bab7b5c963b6f",
     "bcryptjs": "^3.0.3",
     "framer-motion": "^14.3.0",
     "lucide-react": "^1.33.0",
