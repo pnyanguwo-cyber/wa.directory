@@ -356,8 +356,12 @@ export default function ActivityFeed() {
   // per tab session whether an admin has published the feed — no event data
   // ever moves until that answer is yes.
   useEffect(() => {
-    if (adminFlagPresent() || window.location.pathname.startsWith('/admin')) {
-      // /admin is behind middleware that redirects anyone without a session.
+    // /admin is behind middleware, but /admin-login is not: matching the bare
+    // prefix made the login page poll the guarded feed and log a 401 for every
+    // visitor who had not signed in yet.
+    const path = window.location.pathname
+    const adminArea = path === '/admin' || path.startsWith('/admin/')
+    if (adminFlagPresent() || adminArea) {
       setMode('admin')
       return
     }
