@@ -532,8 +532,10 @@ async function handleFieldCollection(phone: string, text: string, context: any) 
 
   // If the user typed a passage (or several details at once), let Gemini
   // extract every field it can find so the asked question can be skipped.
+  // A stashed listing from "business info out of nowhere" is always a passage,
+  // even when it is short, so it is never saved as the answer to one field.
   let usedExtraction = false
-  const looksLikePassage = text.includes(',') || text.includes('\n') || text.trim().length > 50
+  const looksLikePassage = !!context.stashedListingText || text.includes(',') || text.includes('\n') || text.trim().length > 50
   if (hasGeminiKey() && looksLikePassage) {
     const extracted = await extractRegistrationEntities(text, CATEGORY_NAMES)
     if (extracted) {

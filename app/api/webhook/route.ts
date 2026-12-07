@@ -267,14 +267,25 @@ function looksLikeBusinessListing(text: string): boolean {
   const lower = t.toLowerCase()
   const labels = ['name:', 'phone:', 'city:', 'category:', 'categories:', 'bio:', 'description:', 'address:', 'area:', 'website:', 'prices:', 'price:', 'email:']
   const labelHits = labels.filter(l => lower.includes(l)).length
+  // Two or more labelled fields is unambiguous: this is a listing being pasted.
   if (labelHits >= 2) return true
+  // A buyer asking for something ("looking for a plumber in Harare, call
+  // 077…") is a search, never a listing paste. Starting registration would
+  // hijack their question, so bail out before the phone/city heuristics.
+  if (/\b(looking for|searching for|where can i|do you have|i need|i want to buy|recommend|anyone know|who sells)\b/i.test(lower)) {
+    return false
+  }
   const hasPhone = /(?:\+?263|0)\s?7\d[\s-]?\d{3}[\s-]?\d{4}/.test(t)
-  const hasCity = /harare|bulawayo|mutare|gweru|masvingo|chinhoyi|kadoma|kwekwe|bindura|marondera|chegutu|zvishavane|shurugwi|karakadzai/i.test(t)
+  const hasCity = /harare|bulawayo|mutare|gweru|masvingo|chinhoyi|kadoma|kwekwe|bindura|marondera|chegutu|zvishavane|shurugwi|karoi|kariba|hwange|rusape|chiredzi|nyanga/i.test(t)
   const chunks = t.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean)
   const multi = chunks.length >= 3
+  // A number plus a city (or several separated details) reads as a listing.
   if (hasPhone && (hasCity || multi)) return true
-  if (hasPhone && labelHits >= 1) return true
-  if (multi && hasCity && t.length > 60) return true
+  // Plain prose only counts when it also talks about a trade: this keeps
+  // ordinary multi-clause messages ("Hi, I'm in Harare, how does this work?")
+  // out of the registration flow.
+  const businessWords = /\b(selling|sell|services?|products?|shop|store|hardware|salon|barber|plumber|electrician|carpenter|tailor|bakery|restaurant|pharmacy|clinic|garage|workshop|supplier|dealer|wholesale|retail|company|enterprise|trading|investments?|transport|logistics|academy|school|consultants?)\b/i.test(lower)
+  if (multi && hasCity && businessWords && t.length > 60) return true
   return false
 }
 
@@ -439,8 +450,13 @@ async function handleMessages(value: any) {
         // Fall through to normal command handling
       }
       if (state === 'AWAITING_ADMIN_REVIEW' || state === 'LISTING_SUBMITTED') {
-        // Listing is in review: don't leave the user with silence. Point them
-        // at the actions that still work while they wait.
+        // Listing is in review: don't leave the user with silence. Help still
+        // opens the full menu; everything else points at the actions that work
+        // while they wait (register/cancel are handled globally above).
+        if (normalized === 'help' || normalized === 'menu') {
+          await handleHelpCommand(phone)
+          continue
+        }
         await sendWhatsAppMessage(
           phone,
           `⏳ Your listing${context.businessName ? ` "${context.businessName}"` : ''} is awaiting admin review.\n\n` +

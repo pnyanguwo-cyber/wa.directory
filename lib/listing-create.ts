@@ -94,7 +94,11 @@ export async function createListing(body: Partial<ListingInput>): Promise<Listin
   // A non-mobile Zimbabwe number (landline/hotline) is treated as a voice
   // listing so businesses without Econet/NetOne/Telecel lines are still contained.
   const digits = rawPhone.replace(/\D/g, '')
-  const isMobileZw = code === '+263' && /^7\d{8}$/.test(digits.slice(-9))
+  // Accept "077…", "26377…", "+26377…" and a bare "77…" alike: comparing only
+  // the national part stops a valid mobile typed without the leading 0 from
+  // being misread as a landline.
+  const nationalDigits = (digits.startsWith('263') ? digits.slice(3) : digits).replace(/^0+/, '')
+  const isMobileZw = code === '+263' && /^7\d{8}$/.test(nationalDigits)
   const isVoice = body.phoneType === 'voice' || (rawPhone !== '' && code === '+263' && !isMobileZw) || rawPhone === ''
   // Businesses without a WhatsApp number (no Econet/NetOne/Telecel line) are
   // still allowed: a voice/landline number or an email is enough to contain
@@ -307,7 +311,12 @@ export async function createListing(body: Partial<ListingInput>): Promise<Listin
     ).catch(() => {})
   }
 
-  if (notify) {
+  // Owner messaging only makes sense for a listing that actually has a
+  // WhatsApp number. A voice/landline or email-only listing is contained and
+  // reported to the admin instead — Meta cannot deliver to a landline.
+  const canWhatsApp = !isVoice && !!fullPhone
+
+  if (notify && canWhatsApp) {
     const { sendWhatsAppMessage, sendWhatsAppTemplate } = await import('@/lib/whatsapp')
 
     // Set conversation state for onboarding flow (unless Yellow Pages which is auto-approved)
