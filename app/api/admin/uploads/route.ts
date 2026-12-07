@@ -136,6 +136,7 @@ export async function POST(request: Request) {
     bio: entry.bio,
     price_range: entry.price_range,
     address: entry.address,
+    email: entry.email,
     website: entry.website,
     logo_url: entry.logo_url,
     images: entry.images,

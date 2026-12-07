@@ -29,6 +29,8 @@ interface QueueItem {
   bio: string
   price_range: string
   address: string
+  // Only present when the paste (or the reviewer) supplied one.
+  email: string
   website: string
   website_short_url: string
   logo_url: string
@@ -55,6 +57,8 @@ interface Draft {
   bio: string
   price_range: string
   address: string
+  // Only present when the paste (or the reviewer) supplied one.
+  email: string
   website: string
   website_short_url: string
   logo_url: string
@@ -105,6 +109,7 @@ function draftFrom(item: QueueItem): Draft {
     bio: item.bio || '',
     price_range: item.price_range || '',
     address: item.address || '',
+    email: item.email || '',
     website: item.website || '',
     website_short_url: item.website_short_url || '',
     logo_url: item.logo_url || '',
@@ -740,6 +745,7 @@ export default function AdminUploads() {
                       {draft.bio || 'No bio yet — the profile will show the name and categories only.'}
                     </p>
                     {draft.address && <p className="text-[11px] text-text-secondary">📍 {draft.address}</p>}
+                    {draft.email && <p className="truncate text-[11px] text-text-secondary">✉️ {draft.email}</p>}
                     {draft.website && (
                       <p className="truncate text-[11px] font-semibold text-whatsapp-700">{draft.website}</p>
                     )}
@@ -930,6 +936,21 @@ export default function AdminUploads() {
                       className="input-field text-sm"
                       placeholder="Optional street address"
                     />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block text-xs font-medium text-text-secondary">Email (optional)</label>
+                    <input
+                      value={draft.email}
+                      onChange={event =>
+                        setDraft(current => (current ? { ...current, email: event.target.value } : current))
+                      }
+                      className="input-field text-sm"
+                      inputMode="email"
+                      placeholder="Only if the source gave one"
+                    />
+                    <p className="mt-1 text-[10px] text-text-secondary">
+                      Captured from the pasted text when present — never invented. Leaving it blank keeps the listing without an email.
+                    </p>
                   </div>
                   <div className="sm:col-span-2">
                     <label className="mb-1 block text-xs font-medium text-text-secondary">Website</label>

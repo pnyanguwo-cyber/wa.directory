@@ -75,6 +75,53 @@ https://cdn.example.com/shop.jpg
   })
 })
 
+describe('parseMassUpload — email', () => {
+  it('reads a labelled email without touching the bio', () => {
+    const entries = parseMassUpload(`
+Harare Solar Solutions
+Phone: 0771 234 567
+Email: sales@haresolar.co.zw
+Category: Electrician
+City: Harare
+`)
+    expect(entries).toHaveLength(1)
+    expect(entries[0].email).toBe('sales@haresolar.co.zw')
+    expect(entries[0].bio).not.toContain('sales@haresolar.co.zw')
+  })
+
+  it('lifts an email out of an unlabelled bio line', () => {
+    const entries = parseMassUpload(`
+Mai Chido Cakes
+Phone 0772 555 111
+Baker
+Order on mai@chido.co.zw or call us.
+`)
+    expect(entries).toHaveLength(1)
+    expect(entries[0].email).toBe('mai@chido.co.zw')
+    expect(entries[0].bio).not.toContain('mai@chido.co.zw')
+  })
+
+  it('keeps each block’s email with its own entry', () => {
+    const entries = parseMassUpload(`
+First Shop
+Phone: 0771 111 222
+Email: first@shop.co.zw
+---
+Second Shop
+Phone: 0771 333 444
+`)
+    expect(entries).toHaveLength(2)
+    expect(entries[0].email).toBe('first@shop.co.zw')
+    expect(entries[1].email).toBe('')
+  })
+
+  it('ignores text that merely says email', () => {
+    const entries = parseMassUpload('Email us for prices\nPhone: 0771 123 456\nBaker\nHarare')
+    expect(entries).toHaveLength(1)
+    expect(entries[0].email).toBe('')
+  })
+})
+
 describe('matchCategory', () => {
   it('maps trade words onto directory categories', () => {
     expect(matchCategory('plumbing', KNOWN)).toBe('Plumber')

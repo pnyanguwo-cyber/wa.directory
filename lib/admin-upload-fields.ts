@@ -16,6 +16,8 @@ export interface UploadFields {
   bio: string
   price_range: string
   address: string
+  // Optional; only set when the pasted text or the reviewer supplied one.
+  email: string
   website: string
   logo_url: string
   images: string[]
@@ -34,6 +36,7 @@ export const UPLOAD_FIELD_KEYS: (keyof UploadFields)[] = [
   'bio',
   'price_range',
   'address',
+  'email',
   'website',
   'logo_url',
   'images',
@@ -51,6 +54,7 @@ const LIMITS: Record<string, number> = {
   bio: 700,
   price_range: 40,
   address: 200,
+  email: 120,
   website: 300,
   logo_url: 500,
 }
@@ -68,6 +72,7 @@ export function emptyUploadFields(): UploadFields {
     bio: '',
     price_range: '',
     address: '',
+    email: '',
     website: '',
     logo_url: '',
     images: [],
@@ -117,6 +122,11 @@ export function sanitizeUploadFields(input: unknown, base?: Partial<UploadFields
     }
     if (key === 'images') {
       current.images = imageList(value)
+      continue
+    }
+    if (key === 'email') {
+      // Keep a real address or nothing — never a half-typed fragment.
+      current.email = (String(value).match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0] || '').slice(0, 120)
       continue
     }
     if (key === 'website' || key === 'logo_url' || key === 'website_short_url') {

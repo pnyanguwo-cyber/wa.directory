@@ -21,6 +21,7 @@ export interface ParsedUpload {
   bio: string
   price_range: string
   address: string
+  email: string
   website: string
   logo_url: string
   images: string[]
@@ -40,6 +41,7 @@ type Field =
   | 'bio'
   | 'price_range'
   | 'address'
+  | 'email'
   | 'website'
   | 'logo_url'
   | 'images'
@@ -65,6 +67,7 @@ aliases('area', ['area', 'suburb', 'neighbourhood', 'neighborhood', 'location', 
 aliases('bio', ['bio', 'about', 'about us', 'description', 'desc', 'summary', 'details', 'notes'])
 aliases('price_range', ['price', 'price range', 'prices', 'cost', 'rates'])
 aliases('address', ['address', 'physical address', 'street', 'street address'])
+aliases('email', ['email', 'e-mail', 'email address', 'mail', 'contact email'])
 aliases('website', ['website', 'web', 'site', 'url', 'webpage', 'link'])
 aliases('logo_url', ['logo', 'logo url', 'logo image'])
 aliases('images', ['image', 'images', 'photo', 'photos', 'picture', 'pictures', 'gallery', 'cover', 'cover image'])
@@ -72,6 +75,7 @@ aliases('images', ['image', 'images', 'photo', 'photos', 'picture', 'pictures', 
 const IMAGE_URL = /^https?:\/\/\S+\.(?:png|jpe?g|webp|gif)(?:\?\S*)?$/i
 const ANY_URL = /^https?:\/\/\S+$/i
 const DOMAIN = /^(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/\S*)?$/i
+const EMAIL_PATTERN = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i
 const SEPARATOR = /^\s*(?:-{3,}|={3,}|\*{3,})\s*$/
 
 function digits(value: string): string {
@@ -126,6 +130,7 @@ function blank(source: string): ParsedUpload {
     bio: '',
     price_range: '',
     address: '',
+    email: '',
     website: '',
     logo_url: '',
     images: [],
@@ -159,6 +164,12 @@ function assign(out: ParsedUpload, field: Field, raw: string) {
       out.logo_url = url
       if (!out.images.includes(url)) out.images.unshift(url)
     }
+    return
+  }
+  if (field === 'email') {
+    // Only a real address is kept; a stray "email us" note is not an email.
+    const email = value.match(EMAIL_PATTERN)?.[0]
+    if (email && !out.email) out.email = email.slice(0, 120)
     return
   }
   if (field === 'bio') {
@@ -255,6 +266,15 @@ function parseBlock(block: string): ParsedUpload | null {
 function finish(out: ParsedUpload): ParsedUpload | null {
   out.name = cleanName(out.name)
   out.bio = out.bio.replace(/\s*\n\s*/g, ' ').trim().slice(0, 700)
+  // An email written anywhere in the block is captured, not left in the bio.
+  // It is never guessed: only a complete address that was actually pasted.
+  if (!out.email) {
+    const found = out.bio.match(EMAIL_PATTERN)?.[0] || out.source_text.match(EMAIL_PATTERN)?.[0]
+    if (found) {
+      out.email = found.slice(0, 120)
+      out.bio = out.bio.replace(found, ' ').replace(/\s+/g, ' ').trim()
+    }
+  }
   if (out.logo_url && !out.images.length) out.images.push(out.logo_url)
 
   if (!out.name) return null
