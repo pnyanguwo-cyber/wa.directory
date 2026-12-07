@@ -148,6 +148,12 @@ export async function PATCH(
   // the Add Business form does — so cart and order replies reach the business.
   const ownerDigits = digitsOnly(fields.owner_phone)
   const listingPhone = ownerDigits ? `+${ownerDigits}` : fields.phone
+  // A pasted landline/hotline is not a WhatsApp number. Without this the row
+  // kept the column default ('whatsapp'), so the profile, QR and order links
+  // offered a wa.me chat to a number that cannot receive it.
+  const listingDigits = digitsOnly(listingPhone)
+  const listingNational = (listingDigits.startsWith('263') ? listingDigits.slice(3) : listingDigits).replace(/^0+/, '')
+  const listingIsMobile = /^7\d{8}$/.test(listingNational)
 
   const duplicates = await findListingsByPhone(listingPhone)
   if (duplicates.length > 0) {
@@ -198,6 +204,7 @@ export async function PATCH(
       whatsapp_username: fields.whatsapp_username || null,
       category: fields.categories,
       phone: listingPhone,
+      phone_type: listingIsMobile ? 'whatsapp' : 'voice',
       voice_phone: digitsOnly(fields.voice_phone) ? `+${digitsOnly(fields.voice_phone)}` : null,
       // The owner completes portal setup from this token.
       ...(ownerDigits ? { edit_token: crypto.randomUUID() } : {}),

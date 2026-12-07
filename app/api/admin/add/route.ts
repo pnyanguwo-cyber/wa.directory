@@ -27,6 +27,11 @@ export async function POST(request: Request) {
     // reaches the person who actually runs the business.
     const ownerDigits = digitsOnly(String(owner_phone || ''))
     const listingPhone = ownerDigits ? `+${ownerDigits}` : phone
+    // A landline/hotline cannot receive WhatsApp: mark it as a voice listing so
+    // the public profile, QR card and order links never offer a dead wa.me chat.
+    const listingDigits = digitsOnly(listingPhone)
+    const listingNational = (listingDigits.startsWith('263') ? listingDigits.slice(3) : listingDigits).replace(/^0+/, '')
+    const listingIsMobile = /^7\d{8}$/.test(listingNational)
 
     // One number, one listing. An agent adding a shop that is already on the
     // directory would fork its reviews, stats and orders, so the number is
@@ -80,6 +85,7 @@ export async function POST(request: Request) {
         whatsapp_username: whatsapp_username || null,
         category: dedupeCategories(category),
         phone: listingPhone,
+        phone_type: listingIsMobile ? 'whatsapp' : 'voice',
         voice_phone: digitsOnly(String(voice_phone || '')) ? `+${digitsOnly(String(voice_phone))}` : null,
         requested_category: requested_category || null,
         // Owners complete the portal setup themselves from this token.
@@ -88,7 +94,7 @@ export async function POST(request: Request) {
         area: area || null,
         bio: bio || null,
         price_range: price_range || null,
-        whatsapp_link: whatsapp_link || null,
+        whatsapp_link: listingIsMobile ? (whatsapp_link || null) : null,
         catalog_link: catalog_link || null,
         logo_url: logo_url || null,
         verified: verified ?? true,

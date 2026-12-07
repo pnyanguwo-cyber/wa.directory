@@ -91,6 +91,8 @@ interface EditForm {
   verified: boolean
   payment_status: string
   address: string
+  // Optional: only present when the owner gave one (registration image/text).
+  email: string
   show_location: boolean
   featured_eligible: boolean
   requested_category: string
@@ -559,6 +561,7 @@ export default function AdminListings() {
       verified: b.verified,
       payment_status: (b as { payment_status?: string }).payment_status || 'active',
       address: b.address || '',
+      email: (b as { email?: string | null }).email || '',
       show_location: b.show_location !== false,
       featured_eligible: b.featured_eligible !== false,
       requested_category: (b as { requested_category?: string | null }).requested_category || '',
@@ -1101,6 +1104,22 @@ export default function AdminListings() {
                 <div className="sm:col-span-2">
                   <label className="text-xs font-medium text-text-secondary mb-1 block">Address</label>
                   <input type="text" value={editForm.address} onChange={e => setEditForm(f => ({ ...f!, address: e.target.value }))} className="input-field text-sm" placeholder="e.g. 123 Samora Machel Ave" />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="text-xs font-medium text-text-secondary mb-1 block">Email (optional)</label>
+                  <input
+                    type="email"
+                    inputMode="email"
+                    autoComplete="off"
+                    spellCheck={false}
+                    value={editForm.email}
+                    onChange={e => setEditForm(f => ({ ...f!, email: e.target.value }))}
+                    className="input-field text-sm"
+                    placeholder="Only if the business gave one"
+                  />
+                  <p className="mt-1 text-[10px] text-text-secondary">
+                    Captured from the owner&apos;s registration image or text — never asked for. Blank keeps the listing without an email.
+                  </p>
                 </div>
                 <label className="sm:col-span-2 flex items-center gap-2 text-xs font-medium text-text-secondary">
                   <input
