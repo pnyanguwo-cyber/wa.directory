@@ -168,6 +168,8 @@ export default function AdminListings() {
   const [duplicates, setDuplicates] = useState<DuplicateHit[]>([])
   const [dupeChecking, setDupeChecking] = useState(false)
   const [editForm, setEditForm] = useState<EditForm | null>(null)
+  const [editLogoFile, setEditLogoFile] = useState<File | null>(null)
+  const [editLogoPreview, setEditLogoPreview] = useState('')
   const [editProducts, setEditProducts] = useState<any[]>([])
   const [loadingProducts, setLoadingProducts] = useState(false)
   const [newProductName, setNewProductName] = useState('')
@@ -567,6 +569,8 @@ export default function AdminListings() {
       requested_category: (b as { requested_category?: string | null }).requested_category || '',
     })
     setEditingId(b.id)
+    setEditLogoFile(null)
+    setEditLogoPreview('')
     // Fetch products for this business
     setEditProducts([])
     setLoadingProducts(true)
@@ -577,8 +581,8 @@ export default function AdminListings() {
       .finally(() => setLoadingProducts(false))
   }
 
-  const handleSaveEdit = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const handleSaveEdit = async (e?: React.FormEvent) => {
+    e?.preventDefault()
     if (!editForm || !editingId) return
     setFormError('')
 
@@ -597,6 +601,23 @@ export default function AdminListings() {
     }
 
     setSaving(true)
+    try {
+    // If an image was picked from disk, upload it first and use the returned
+    // public URL — never persist a base64 data URL (it fails URL validation
+    // and bloats the row).
+    let logoUrl = editForm.logo_url
+    if (editLogoFile) {
+      const uploadForm = new FormData()
+      uploadForm.append('file', editLogoFile)
+      const uploadRes = await fetch('/api/upload', { method: 'POST', body: uploadForm, credentials: 'include' })
+      if (!uploadRes.ok) {
+        const errData = await uploadRes.json().catch(() => ({}))
+        throw new Error(errData?.error || 'Logo upload failed')
+      }
+      const { url } = await uploadRes.json()
+      if (!url) throw new Error('Logo upload failed')
+      logoUrl = url
+    }
     const payload = {
       ...editForm,
       // The editor stores categories as `categories`, the API reads `category`.
@@ -606,13 +627,12 @@ export default function AdminListings() {
       website: normalizeHttpUrl(editForm.website),
       website_short_url: normalizeHttpUrl(editForm.website_short_url),
       catalog_link: normalizeHttpUrl(editForm.catalog_link),
-      logo_url: normalizeHttpUrl(editForm.logo_url),
+      logo_url: normalizeHttpUrl(logoUrl),
     }
     const { ok, status, data } = await adminFetch('/api/admin/update-business', {
       method: 'POST',
       body: JSON.stringify({ id: editingId, ...payload }),
     })
-    setSaving(false)
     if (ok) {
       setSavedNote(`Saved ${payload.name}`)
       setTimeout(() => setSavedNote(''), 3200)
@@ -624,6 +644,11 @@ export default function AdminListings() {
     } else {
       setFormError(data?.error || 'Failed to save')
     }
+  } catch (err) {
+    setFormError(err instanceof Error ? err.message : 'Failed to save')
+  } finally {
+    setSaving(false)
+  }
   }
 
   return (
@@ -1063,18 +1088,21 @@ export default function AdminListings() {
                         onChange={e => {
                           const file = e.target.files?.[0]
                           if (file && file.type.startsWith('image/')) {
-                            const reader = new FileReader()
-                            reader.onload = ev => {
-                              const result = ev.target?.result as string
-                              if (result) setEditForm(f => f ? { ...f, logo_url: result } : f)
+                            if (file.size > 6 * 1024 * 1024) {
+                              setFormError('Image too large (max 6MB)')
+                              return
                             }
-                            reader.readAsDataURL(file)
+                            setFormError('')
+                            setEditLogoFile(file)
+                            setEditLogoPreview(URL.createObjectURL(file))
                           }
+                          // reset input so the same file can be re-picked
+                          e.target.value = ''
                         }}
                       />
                     </label>
-                    {editForm.logo_url && (
-                      <img src={editForm.logo_url} alt="Preview" className="h-12 w-12 rounded-xl object-cover ring-1 ring-gray-200" />
+                    {(editLogoPreview || editForm.logo_url) && (
+                      <img src={editLogoPreview || editForm.logo_url} alt="Preview" className="h-12 w-12 rounded-xl object-cover ring-1 ring-gray-200" />
                     )}
                   </div>
                 </div>
