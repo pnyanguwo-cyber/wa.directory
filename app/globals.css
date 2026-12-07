@@ -268,3 +268,92 @@
     bg: rgb(var(--text-tertiary));
   }
 }
+
+  /* Auto-generated comprehensive admin dark mode overrides */
+  html.admin-dark .bg-amber-100 { background-color: #1f2937 !important; }
+  html.admin-dark .bg-amber-400 { background-color: #1f2937 !important; }
+  html.admin-dark .bg-amber-50 { background-color: #1f2937 !important; }
+  html.admin-dark .bg-blue-100 { background-color: #1f2937 !important; }
+  html.admin-dark .bg-blue-50 { background-color: #1f2937 !important; }
+  html.admin-dark .bg-emerald-100 { background-color: #1f2937 !important; }
+  html.admin-dark .bg-emerald-50 { background-color: #1f2937 !important; }
+  html.admin-dark .bg-fuchsia-50 { background-color: #1f2937 !important; }
+  html.admin-dark .bg-gray-100 { background-color: #1f2937 !important; }
+  html.admin-dark .bg-gray-200 { background-color: #1f2937 !important; }
+  html.admin-dark .bg-gray-300 { background-color: #1f2937 !important; }
+  html.admin-dark .bg-gray-400 { background-color: #1f2937 !important; }
+  html.admin-dark .bg-gray-50 { background-color: #1f2937 !important; }
+  html.admin-dark .bg-green-100 { background-color: #1f2937 !important; }
+  html.admin-dark .bg-green-50 { background-color: #1f2937 !important; }
+  html.admin-dark .bg-indigo-100 { background-color: #1f2937 !important; }
+  html.admin-dark .bg-indigo-50 { background-color: #1f2937 !important; }
+  html.admin-dark .bg-orange-50 { background-color: #1f2937 !important; }
+  html.admin-dark .bg-purple-100 { background-color: #1f2937 !important; }
+  html.admin-dark .bg-red-100 { background-color: #1f2937 !important; }
+  html.admin-dark .bg-red-50 { background-color: #1f2937 !important; }
+  html.admin-dark .bg-sky-50 { background-color: #1f2937 !important; }
+  html.admin-dark .bg-surface { background-color: #111827 !important; }
+  html.admin-dark .bg-violet-100 { background-color: #1f2937 !important; }
+  html.admin-dark .bg-violet-50 { background-color: #1f2937 !important; }
+  html.admin-dark .bg-whatsapp-100 { background-color: #1f2937 !important; }
+  html.admin-dark .bg-whatsapp-200 { background-color: #1f2937 !important; }
+  html.admin-dark .bg-whatsapp-400 { background-color: #1f2937 !important; }
+  html.admin-dark .bg-whatsapp-50 { background-color: #1f2937 !important; }
+  html.admin-dark .bg-white { background-color: #1f2937 !important; }
+  html.admin-dark .bg-yellow-100 { background-color: #1f2937 !important; }
+  html.admin-dark .text-gray-600 { color: #f3f4f6 !important; }
+  html.admin-dark .text-gray-700 { color: #f3f4f6 !important; }
+  html.admin-dark .text-text-primary { color: #f3f4f6 !important; }
+  html.admin-dark .text-text-secondary { color: #9ca3af !important; }
+  html.admin-dark .border-amber-100 { border-color: #374151 !important; }
+  html.admin-dark .border-amber-200 { border-color: #374151 !important; }
+  html.admin-dark .border-amber-300 { border-color: #374151 !important; }
+  html.admin-dark .border-gray-100 { border-color: #374151 !important; }
+  html.admin-dark .border-gray-200 { border-color: #374151 !important; }
+  html.admin-dark .border-gray-300 { border-color: #374151 !important; }
+  html.admin-dark .border-gray-50 { border-color: #374151 !important; }
+  html.admin-dark .border-green-200 { border-color: #374151 !important; }
+  html.admin-dark .border-red-100 { border-color: #374151 !important; }
+  html.admin-dark .border-red-200 { border-color: #374151 !important; }
+  html.admin-dark .border-sky-100 { border-color: #374151 !important; }
+  html.admin-dark .border-whatsapp-100 { border-color: #374151 !important; }
+  html.admin-dark .border-whatsapp-200 { border-color: #374151 !important; }
+  html.admin-dark .border-whatsapp-300 { border-color: #374151 !important; }
+  html.admin-dark .border-whatsapp-400 { border-color: #374151 !important; }
+  html.admin-dark .border-white { border-color: #374151 !important; }
+
+  /* Auto-generated opacity-variant admin dark mode overrides */
+  html.admin-dark .bg-black\/30 { background-color: rgba(0, 0, 0, 0.3) !important; }
+  html.admin-dark .bg-black\/40 { background-color: rgba(0, 0, 0, 0.4) !important; }
+  html.admin-dark .bg-black\/55 { background-color: rgba(0, 0, 0, 0.55) !important; }
+  html.admin-dark .bg-blue-50\/50 { background-color: rgba(31, 41, 55, 0.5) !important; }
+  html.admin-dark .bg-gray-50\/50 { background-color: rgba(31, 41, 55, 0.5) !important; }
+  html.admin-dark .bg-red-50\/30 { background-color: rgba(31, 41, 55, 0.3) !important; }
+  html.admin-dark .bg-red-50\/50 { background-color: rgba(31, 41, 55, 0.5) !important; }
+  html.admin-dark .bg-sky-50\/60 { background-color: rgba(31, 41, 55, 0.6) !important; }
+  html.admin-dark .bg-surface\/40 { background-color: rgba(31, 41, 55, 0.4) !important; }
+  html.admin-dark .bg-surface\/50 { background-color: rgba(31, 41, 55, 0.5) !important; }
+  html.admin-dark .bg-surface\/60 { background-color: rgba(31, 41, 55, 0.6) !important; }
+  html.admin-dark .bg-surface\/70 { background-color: rgba(31, 41, 55, 0.7) !important; }
+  html.admin-dark .bg-surface\/80 { background-color: rgba(31, 41, 55, 0.8) !important; }
+  html.admin-dark .bg-whatsapp-50\/30 { background-color: rgba(31, 41, 55, 0.3) !important; }
+  html.admin-dark .bg-whatsapp-50\/50 { background-color: rgba(31, 41, 55, 0.5) !important; }
+  html.admin-dark .bg-whatsapp-50\/70 { background-color: rgba(31, 41, 55, 0.7) !important; }
+  html.admin-dark .bg-whatsapp-50\/80 { background-color: rgba(31, 41, 55, 0.8) !important; }
+  html.admin-dark .bg-whatsapp-500\/90 { background-color: rgba(37, 211, 102, 0.9) !important; }
+  html.admin-dark .bg-white\/10 { background-color: rgba(31, 41, 55, 0.1) !important; }
+  html.admin-dark .bg-white\/20 { background-color: rgba(31, 41, 55, 0.2) !important; }
+  html.admin-dark .bg-white\/70 { background-color: rgba(31, 41, 55, 0.7) !important; }
+  html.admin-dark .bg-white\/80 { background-color: rgba(31, 41, 55, 0.8) !important; }
+  html.admin-dark .bg-white\/90 { background-color: rgba(31, 41, 55, 0.9) !important; }
+  html.admin-dark .bg-white\/95 { background-color: rgba(31, 41, 55, 0.95) !important; }
+  html.admin-dark .border-gray-200\/50 { border-color: rgba(55, 65, 81, 0.5) !important; }
+  html.admin-dark .border-gray-200\/70 { border-color: rgba(55, 65, 81, 0.7) !important; }
+  html.admin-dark .border-gray-200\/80 { border-color: rgba(55, 65, 81, 0.8) !important; }
+  html.admin-dark .border-whatsapp-200\/70 { border-color: rgba(55, 65, 81, 0.7) !important; }
+  html.admin-dark .border-whatsapp-300\/40 { border-color: rgba(55, 65, 81, 0.4) !important; }
+  html.admin-dark .border-white\/30 { border-color: rgba(55, 65, 81, 0.3) !important; }
+  html.admin-dark .border-white\/80 { border-color: rgba(55, 65, 81, 0.8) !important; }
+  html.admin-dark .text-text-secondary\/50 { color: rgba(156, 163, 175, 0.5) !important; }
+  html.admin-dark .text-white\/80 { color: rgba(243, 244, 246, 0.8) !important; }
+  html.admin-dark .text-white\/85 { color: rgba(243, 244, 246, 0.85) !important; }
