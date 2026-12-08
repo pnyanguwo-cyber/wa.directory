@@ -31,6 +31,7 @@ import AdminSettings from '@/components/admin/admin-settings'
 import AdminHelp from '@/components/admin/admin-help'
 import AdminAiUsage from '@/components/admin/admin-ai-usage'
 import AdminAiControls from '@/components/admin/admin-ai-controls'
+import AdminCosts from '@/components/admin/admin-costs'
 import AnalyticsPanel from '@/components/portal/analytics-view'
 import Splash from '@/components/splash'
 import { isChatMuted, playChatChime, unlockChatAudio } from '@/lib/chat-notify'
@@ -40,6 +41,7 @@ type Tab =
   | 'analytics'
   | 'ai-usage'
   | 'ai-controls'
+  | 'costs'
   | 'listings'
   | 'uploads'
   | 'verifications'
@@ -73,6 +75,7 @@ const NAV: ShellNavGroup[] = [
       { id: 'analytics', label: 'Analytics', icon: 'analytics' },
       { id: 'ai-usage', label: 'AI Usage', icon: 'analytics' },
       { id: 'ai-controls', label: 'AI Controls', icon: 'settings' },
+      { id: 'costs', label: 'Running Costs', icon: 'payments' },
     ],
   },
   {
@@ -143,6 +146,7 @@ const TAB_IDS: Tab[] = [
   'analytics',
   'ai-usage',
   'ai-controls',
+  'costs',
   'listings',
   'uploads',
   'verifications',
@@ -440,6 +444,7 @@ export default function AdminPage() {
         )}
         {tab === 'ai-usage' && <AdminAiUsage />}
         {tab === 'ai-controls' && <AdminAiControls />}
+        {tab === 'costs' && <AdminCosts />}
         {tab === 'listings' && <AdminListings />}
         {tab === 'uploads' && <AdminUploads />}
         {tab === 'verifications' && <AdminVerifications />}

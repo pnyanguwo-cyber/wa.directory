@@ -598,7 +598,7 @@ async function BusinessContent({ slug }: { slug: string }) {
                           Website
                         </TrackLink>
                       )}
-                      {business.generate_site && (
+                      {business.generate_site && business.payment_status === 'active' && (
                         <TrackLink
                           href={`/site/${business.slug || business.id}`}
                           businessId={business.id}
