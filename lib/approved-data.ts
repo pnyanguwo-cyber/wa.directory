@@ -89,6 +89,15 @@ export async function getApprovedCities(): Promise<ApprovedCity[]> {
   return fetchApprovedCities()
 }
 
+// Whole-word containment (same rule as matchCategory in data/categories):
+// substring-only matching let the Automotive keyword "car" swallow
+// "carpenter", so a carpenter search was answered with car washes.
+function appearsAsWord(haystack: string, needle: string): boolean {
+  if (!haystack || !needle || !haystack.includes(needle)) return false
+  const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`).test(haystack)
+}
+
 export function matchCategoryAgainst(input: string, approved: ApprovedCategory[]): string {
   const lower = input.toLowerCase().trim()
   if (!lower) return 'Other'
@@ -97,7 +106,14 @@ export function matchCategoryAgainst(input: string, approved: ApprovedCategory[]
     if (c.name.toLowerCase() === lower) return c.name
   }
   for (const c of approved) {
-    if (c.name.toLowerCase().includes(lower) || lower.includes(c.name.toLowerCase())) return c.name
+    const name = c.name.toLowerCase()
+    if (appearsAsWord(name, lower) || appearsAsWord(lower, name)) return c.name
+  }
+
+  // An exact keyword is decisive: "bed" is furniture, not the "bed and
+  // breakfast" phrase inside Hotel & Lodging.
+  for (const c of approved) {
+    if ((c.keywords || []).some(kw => kw.toLowerCase() === lower)) return c.name
   }
 
   let bestMatch: string | null = null
@@ -105,14 +121,14 @@ export function matchCategoryAgainst(input: string, approved: ApprovedCategory[]
   for (const c of approved) {
     for (const kw of c.keywords || []) {
       const kwLower = kw.toLowerCase()
-      if (kwLower.includes(lower) || lower.includes(kwLower)) {
-        const score = kwLower.includes(lower)
-          ? kwLower.length / Math.max(lower.length, 1)
-          : lower.length / Math.max(kwLower.length, 1)
-        if (score > bestScore) {
-          bestScore = score
-          bestMatch = c.name
-        }
+      const queryInKeyword = appearsAsWord(kwLower, lower)
+      if (!queryInKeyword && !appearsAsWord(lower, kwLower)) continue
+      const score = queryInKeyword
+        ? kwLower.length / Math.max(lower.length, 1)
+        : lower.length / Math.max(kwLower.length, 1)
+      if (score > bestScore) {
+        bestScore = score
+        bestMatch = c.name
       }
     }
   }

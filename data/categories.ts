@@ -148,6 +148,17 @@ export const categories: Category[] = [
     hint: 'Factory, production, processing, packaging, textile, assembly',
   },
   {
+    name: 'Carpentry & Furniture',
+    keywords: [
+      'carpenter', 'carpenters', 'carpentry', 'joiner', 'joiners', 'joinery', 'woodwork', 'wood work', 'wooden',
+      'furniture', 'upholstery', 'upholsterer', 'cabinet', 'cabinets', 'wardrobe', 'wardrobes', 'kitchen units',
+      'sofa', 'sofas', 'couch', 'couches', 'bed', 'beds', 'bedroom', 'bedroom suite', 'dining table', 'tables', 'chairs',
+      'muvezi', 'mavezi', 'muvezhi', 'umvezi', 'huni', 'mubhedha', 'chigaro', 'zvigaro', 'tafura',
+    ],
+    icon: '🪚',
+    hint: 'Carpenters, joinery, upholstery, furniture, cabinets, wardrobes, beds, sofas',
+  },
+  {
     name: 'Wholesale',
     keywords: ['wholesale', 'bulk', 'distributor', 'wholesale food', 'wholesale electronics', 'bulk supply', 'trade', 'wholesaler'],
     icon: '📦',
@@ -266,6 +277,16 @@ export const categories: Category[] = [
   { name: 'Other', keywords: [], icon: '📋' },
 ]
 
+// Whole-word containment. Plain substring tests made short keywords swallow
+// longer words: the Automotive keyword "car" was found inside "carpenter", so
+// a carpenter search returned car washes and mechanics. A keyword or name now
+// only counts when it appears as a word (or a whole phrase) on its own.
+function appearsAsWord(haystack: string, needle: string): boolean {
+  if (!haystack || !needle || !haystack.includes(needle)) return false
+  const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`).test(haystack)
+}
+
 export function matchCategory(input: string): string {
   const lower = input.toLowerCase().trim()
   if (!lower) return 'Other'
@@ -275,7 +296,14 @@ export function matchCategory(input: string): string {
   }
 
   for (const cat of categories) {
-    if (cat.name.toLowerCase().includes(lower) || lower.includes(cat.name.toLowerCase())) return cat.name
+    const name = cat.name.toLowerCase()
+    if (appearsAsWord(name, lower) || appearsAsWord(lower, name)) return cat.name
+  }
+
+  // An exact keyword is decisive: "bed" is furniture, not the "bed and
+  // breakfast" phrase inside Hotel & Lodging.
+  for (const cat of categories) {
+    if (cat.keywords.some(kw => kw.toLowerCase() === lower)) return cat.name
   }
 
   let bestMatch = 'Other'
@@ -283,14 +311,14 @@ export function matchCategory(input: string): string {
   for (const cat of categories) {
     for (const kw of cat.keywords) {
       const kwLower = kw.toLowerCase()
-      if (kwLower.includes(lower) || lower.includes(kwLower)) {
-        const score = kwLower.includes(lower)
-          ? kwLower.length / Math.max(lower.length, 1)
-          : lower.length / Math.max(kwLower.length, 1)
-        if (score > bestScore) {
-          bestScore = score
-          bestMatch = cat.name
-        }
+      const queryInKeyword = appearsAsWord(kwLower, lower)
+      if (!queryInKeyword && !appearsAsWord(lower, kwLower)) continue
+      const score = queryInKeyword
+        ? kwLower.length / Math.max(lower.length, 1)
+        : lower.length / Math.max(kwLower.length, 1)
+      if (score > bestScore) {
+        bestScore = score
+        bestMatch = cat.name
       }
     }
   }
