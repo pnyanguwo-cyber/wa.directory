@@ -495,6 +495,8 @@ export default function AdminUploads() {
             Labelled lines (<span className="font-semibold">Phone:</span>, <span className="font-semibold">Category:</span>,{' '}
             <span className="font-semibold">City:</span>, <span className="font-semibold">Bio:</span>) are read automatically;
             a one-line entry also works as <span className="font-semibold">Name, Phone, Category, City, Area, Bio</span>.
+            A Phone line with several numbers keeps the first as the main number and the next as the calls line;
+            empty fields are ignored.
           </p>
         </div>
         <textarea

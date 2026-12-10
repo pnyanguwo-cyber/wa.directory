@@ -82,6 +82,26 @@ function digits(value: string): string {
   return value.replace(/\D/g, '')
 }
 
+/** Zimbabwe-first international form for a single number: 0772 218 853 and
+ * 263772218853 both become +263772218853. Landlines and other countries keep
+ * their digits (no spaces) so the tel: link dials, and a hotline is never
+ * mangled into a mobile. */
+function toIntl(raw: string): string {
+  const value = raw.trim()
+  const d = digits(value)
+  if (!d) return value
+  if (d.startsWith('00')) return `+${d.slice(2)}`
+  if (d.startsWith('263')) return `+${d}`
+  if (d.startsWith('0')) {
+    const national = d.slice(1)
+    // 07… → a Zimbabwe mobile (9 digits after the trunk zero).
+    if (national.startsWith('7') && national.length === 9) return `+263${national}`
+    return d
+  }
+  if (d.startsWith('7') && d.length === 9) return `+263${d}`
+  return value.startsWith('+') ? `+${d}` : d
+}
+
 /** A line that is a phone number and nothing else. */
 function looksLikePhone(line: string): boolean {
   const d = digits(line)
@@ -230,6 +250,12 @@ function parseBlock(block: string): ParsedUpload | null {
       }
     }
 
+    // An empty labelled line ("Area:", "Website:", "Price:") is information
+    // we simply do not have. Drop it instead of letting it fall through to the
+    // free-text/bio tail.
+    const emptyLabelled = line.match(/^([A-Za-z][A-Za-z /&]{1,24}?)\s*(?::|=)\s*$/)
+    if (emptyLabelled && ALIASES[normalizeLabel(emptyLabelled[1])]) continue
+
     // "phone 0771 234 567" without a colon: the label must be a known one, so
     // a business name is never mistaken for a field.
     const spaced = line.match(/^([A-Za-z][A-Za-z /&]{1,20}?)\s+(.+)$/)
@@ -260,11 +286,71 @@ function parseBlock(block: string): ParsedUpload | null {
   if (!out.name && free.length) out.name = cleanName(free.shift() || '')
   if (free.length) out.bio = out.bio ? `${out.bio}\n${free.join('\n')}` : free.join('\n')
 
+  resolvePhonePlan(out)
+
   return finish(out)
+}
+
+/** The directory stores one WhatsApp number and one call number per listing. A
+ * Phone line can list several numbers ("…; 0733 139 412; 0772 218 853"): the
+ * first is the main number, the next fills the calls slot, and any further
+ * ones are kept in the bio as "Also call: …" so none is lost. A number equal
+ * to the Owner's WhatsApp is not repeated. */
+function resolvePhonePlan(out: ParsedUpload) {
+  const ownerKey = digits(out.owner_phone)
+  const split = (value: string) =>
+    value
+      .split(/[;,|/]+/)
+      .map(part => part.trim())
+      .filter(part => digits(part).length >= 9)
+  const phoneNums = split(out.phone)
+  const voiceNums = split(out.voice_phone)
+  if (phoneNums.length <= 1 && voiceNums.length === 0) return
+
+  // With an Owner, that number is the listing's WhatsApp; the Phone line then
+  // supplies call numbers. Without one, the first Phone number is the main one.
+  const main = ownerKey ? out.owner_phone : phoneNums[0] || voiceNums[0] || out.phone
+  const calls: string[] = []
+  const push = (num: string) => {
+    const key = digits(num)
+    if (!key) return
+    if (ownerKey && key === ownerKey) return
+    if (!ownerKey && key === digits(main)) return
+    if (calls.some(existing => digits(existing) === key)) return
+    calls.push(num)
+  }
+  phoneNums.forEach(push)
+  voiceNums.forEach(push)
+
+  out.phone = main
+  // A voice-only listing dials its main number and the directory never shows
+  // voice_phone for phone_type='voice', so extra landlines/hotlines live in the
+  // bio where they stay visible instead of disappearing into a hidden column.
+  const mainIsMobile = isMobile(main)
+  out.voice_phone = mainIsMobile ? calls[0] || '' : ''
+  const extras = mainIsMobile ? calls.slice(1) : calls
+  if (extras.length) {
+    const line = `Also call: ${extras.join(', ')}`
+    out.bio = out.bio ? `${out.bio} · ${line}` : line
+  }
+}
+
+/** A Zimbabwe mobile, which is the only kind of number WhatsApp can reach. */
+function isMobile(raw: string): boolean {
+  let d = digits(raw)
+  if (d.startsWith('00')) d = d.slice(2)
+  if (d.startsWith('263')) d = d.slice(3)
+  else if (d.startsWith('0')) d = d.slice(1)
+  return /^7\d{8}$/.test(d)
 }
 
 function finish(out: ParsedUpload): ParsedUpload | null {
   out.name = cleanName(out.name)
+  // One canonical number per slot, so the WhatsApp link and the call button
+  // both work regardless of how the number was typed.
+  out.phone = toIntl(out.phone)
+  out.owner_phone = toIntl(out.owner_phone)
+  out.voice_phone = toIntl(out.voice_phone)
   out.bio = out.bio.replace(/\s*\n\s*/g, ' ').trim().slice(0, 700)
   // An email written anywhere in the block is captured, not left in the bio.
   // It is never guessed: only a complete address that was actually pasted.

@@ -6,7 +6,7 @@ import { actingAdminPhone } from '@/lib/admin-actor'
 import { currentAttribution } from '@/lib/attribution'
 import { generateBusinessId } from '@/lib/business-id'
 import { normalizeUsername, suggestUsername } from '@/lib/username'
-import { digitsOnly } from '@/lib/phone'
+import { digitsOnly, normalizeVoicePhone } from '@/lib/phone'
 import { slugify } from '@/lib/utils'
 import { duplicateMessage, findListingsByPhone } from '@/lib/duplicate-listing'
 import { businessLinks } from '@/lib/business-links'
@@ -206,7 +206,10 @@ export async function PATCH(
       category: fields.categories,
       phone: listingPhone,
       phone_type: listingIsMobile ? 'whatsapp' : 'voice',
-      voice_phone: digitsOnly(fields.voice_phone) ? `+${digitsOnly(fields.voice_phone)}` : null,
+      // Voice lines stay in national format (0242123456), like every other
+      // voice_phone in the table: "+0242…" is not dialable and broke the tel:
+      // link on cards, profiles and generated sites.
+      voice_phone: normalizeVoicePhone(fields.voice_phone) || null,
       // The owner completes portal setup from this token.
       ...(ownerDigits ? { edit_token: crypto.randomUUID() } : {}),
       city: fields.city || null,

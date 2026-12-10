@@ -113,7 +113,10 @@ export default async function ClassicSiteView({
   const faq = blocks.faq || [
     {
       q: `How do I reach ${business.name}?`,
-      a: 'Send a WhatsApp message from this page — we reply fast during opening hours.',
+      a:
+        business.phone_type === 'voice'
+          ? `Call us on ${business.phone || 'our line'} during opening hours — we are happy to help.`
+          : 'Send a WhatsApp message from this page — we reply fast during opening hours.',
     },
     ...(business.city
       ? [
@@ -136,9 +139,11 @@ export default async function ClassicSiteView({
   const yearsOn = Math.max(0, new Date().getFullYear() - new Date(business.created_at || Date.now()).getFullYear())
 
   const phoneClean = digitsOnly(business.phone || '')
+  // A voice-only listing's main number is a landline/hotline: a wa.me link to
+  // it never opens a chat, so only an explicit whatsapp_link counts there.
   const whatsappHref =
     business.whatsapp_link ||
-    (phoneClean
+    (business.phone_type !== 'voice' && phoneClean
       ? `https://wa.me/${phoneClean}?text=${encodeURIComponent(`Hi ${business.name}, I found you through WA Directory.`)}`
       : '')
 
@@ -543,7 +548,7 @@ export default async function ClassicSiteView({
                 <div
                   className={`mt-7 flex flex-wrap gap-2.5 text-[13px] font-semibold ${preset.centeredHero ? 'justify-center' : ''}`}
                 >
-                  {['WhatsApp orders', business.city ? `${business.city} based` : 'Zimbabwe', itemList.length > 0 ? `${itemList.length} products` : 'Fast reply', 'EcoCash accepted'].map((chip) => (
+                  {[whatsappHref ? 'WhatsApp orders' : 'Call to order', business.city ? `${business.city} based` : 'Zimbabwe', itemList.length > 0 ? `${itemList.length} products` : 'Fast reply', 'EcoCash accepted'].map((chip) => (
                     <span
                       key={chip}
                       className={`inline-flex items-center rounded-full border px-4 py-1.5 ${
@@ -695,7 +700,7 @@ export default async function ClassicSiteView({
             <Reveal>
               <div className={`mt-8 ${preset.radiusCard} border border-black/[0.06] bg-white/70 p-8 text-center max-w-xl`}>
                 <p className="text-text-secondary leading-relaxed">
-                  Nothing listed yet — message us on WhatsApp and we&apos;ll send our current catalogue.
+                  Nothing listed yet — {whatsappHref ? 'message us on WhatsApp' : 'call us'} and we&apos;ll send our current catalogue.
                 </p>
                 {whatsappHref && (
                   <a
@@ -976,7 +981,9 @@ export default async function ClassicSiteView({
                   Let&apos;s get you sorted
                 </h2>
                 <p className="mt-3 text-[16px] sm:text-lg leading-relaxed opacity-90">
-                  Fast replies on WhatsApp. Quotes, questions and orders — one message away.
+                  {whatsappHref
+                    ? 'Fast replies on WhatsApp. Quotes, questions and orders — one message away.'
+                    : 'Call us during opening hours. Quotes, questions and orders — one call away.'}
                 </p>
 
                 {/* Primary CTA Row */}

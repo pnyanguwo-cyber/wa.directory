@@ -242,9 +242,11 @@ export async function buildSiteView(
   )
 
   const phoneClean = digitsOnly(business.phone || '')
+  // A voice-only listing's main number is a landline/hotline: a wa.me link to
+  // it never opens a chat, so only an explicit whatsapp_link counts there.
   const whatsappHref =
     business.whatsapp_link ||
-    (phoneClean
+    (business.phone_type !== 'voice' && phoneClean
       ? `https://wa.me/${phoneClean}?text=${encodeURIComponent(`Hi ${business.name}, I found you through WA Directory.`)}`
       : '')
 
@@ -310,7 +312,11 @@ export async function buildSiteView(
     '@type': 'LocalBusiness',
     name: business.name,
     description: `${tagline}. ${hero}`.slice(0, 300),
-    telephone: phoneClean ? `+${phoneClean}` : undefined,
+    telephone: phoneClean
+      ? business.phone_type === 'voice'
+        ? business.phone
+        : `+${phoneClean}`
+      : undefined,
     email: email || undefined,
     address: {
       '@type': 'PostalAddress',
