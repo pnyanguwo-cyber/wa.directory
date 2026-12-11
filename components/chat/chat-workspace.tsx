@@ -17,7 +17,6 @@ import {
   Copy,
   ExternalLink,
   Globe,
-  Images,
   Info,
   Loader2,
   MapPin,
@@ -25,6 +24,7 @@ import {
   MoreHorizontal,
   PencilLine,
   Phone,
+  RefreshCw,
   Search,
   Send,
   Sprout,
@@ -178,6 +178,7 @@ export default function ChatWorkspace({
   branchId,
   canBlock = true,
   canClear = false,
+  canResetAi = false,
   onHarvest,
   harvestLabel = 'Harvest This Chat',
   initialPhone,
@@ -188,11 +189,14 @@ export default function ChatWorkspace({
   businessNumbers = [],
   agentNumbers = [],
   profileTools = false,
+  onEditWebsite,
 }: {
   endpoint: string
   branchId?: string
   canBlock?: boolean
   canClear?: boolean
+  /** Admin only: clear this contact's bot rate limit from their chat. */
+  canResetAi?: boolean
   onHarvest?: (phone: string) => void
   harvestLabel?: string
   initialPhone?: string
@@ -205,6 +209,8 @@ export default function ChatWorkspace({
   agentNumbers?: string[]
   /** Admin only: view and edit the linked listing from the chat. */
   profileTools?: boolean
+  /** Admin only: open the website editor for a linked business. */
+  onEditWebsite?: (businessId: string) => void
 }) {
   const [threads, setThreads] = useState<ChatThread[]>([])
   const [loading, setLoading] = useState(true)
@@ -687,6 +693,37 @@ export default function ChatWorkspace({
     }
   }
 
+  async function resetRateLimit(phone: string) {
+    setBusy('rate')
+    try {
+      const res = await fetch('/api/admin/ai-limits', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'reset_user', phone }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data?.error || 'Could not reset the rate limit')
+      setToast('AI rate limit reset — their next photo or voice note is read again')
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : 'Could not reset the rate limit')
+    } finally {
+      setBusy('')
+    }
+  }
+
+  function askResetRate(phone: string) {
+    setConfirm({
+      title: 'Reset this contact’s AI rate limit?',
+      message:
+        'Clears their 30-per-hour photo and voice rate limit, plus the six-hour AI notice cooldown, so their next media message is read again. The shared AI quota lock is a separate, global limit.',
+      confirmLabel: 'Reset rate limit',
+      tone: 'primary',
+      run: async () => {
+        await resetRateLimit(phone)
+      },
+    })
+  }
+
   function askBlock(phone: string) {
     setConfirm({
       title: 'Block this customer?',
@@ -982,17 +1019,21 @@ export default function ChatWorkspace({
                 <div className="grid grid-cols-2 gap-1.5">
                   <button
                     type="button"
-                    onClick={() => setPreview({ title: `${profile.name} — website`, url: profile.links.site })}
+                    onClick={() =>
+                      onEditWebsite
+                        ? onEditWebsite(profile.id)
+                        : setPreview({ title: `${profile.name} — website`, url: profile.links.site })
+                    }
                     className="action-button"
                   >
-                    <Globe className="h-3.5 w-3.5" /> View site
+                    <Globe className="h-3.5 w-3.5" /> Edit website
                   </button>
                   <button
                     type="button"
-                    onClick={() => setPreview({ title: `${profile.name} — portfolio`, url: profile.links.portfolio })}
+                    onClick={startEditProfile}
                     className="action-button"
                   >
-                    <Images className="h-3.5 w-3.5" /> Portfolio
+                    <PencilLine className="h-3.5 w-3.5" /> Edit business
                   </button>
                 </div>
               </div>
@@ -1104,6 +1145,16 @@ export default function ChatWorkspace({
             >
               <Clock3 className="h-3.5 w-3.5" /> {held ? 'Release hold' : 'Put on hold'}
             </button>
+            {canResetAi && (
+              <button
+                type="button"
+                onClick={() => askResetRate(selectedThread.phone)}
+                disabled={!!busy}
+                className="action-button col-span-2 text-text-secondary"
+              >
+                <RefreshCw className="h-3.5 w-3.5" /> Reset AI rate limit
+              </button>
+            )}
           </div>
           {onHarvest && (
             <button
@@ -1527,15 +1578,13 @@ export default function ChatWorkspace({
                               </MenuButton>
                               <MenuButton
                                 icon={<Globe className="h-3.5 w-3.5" />}
-                                onClick={() => openPreview(`${profile.name} — website`, profile.links.site)}
+                                onClick={() => {
+                                  setMoreOpen(false)
+                                  if (onEditWebsite) onEditWebsite(profile.id)
+                                  else openPreview(`${profile.name} — website`, profile.links.site)
+                                }}
                               >
-                                View website
-                              </MenuButton>
-                              <MenuButton
-                                icon={<Images className="h-3.5 w-3.5" />}
-                                onClick={() => openPreview(`${profile.name} — portfolio`, profile.links.portfolio)}
-                              >
-                                View portfolio
+                                Edit website
                               </MenuButton>
                               <div className="my-1 border-t border-gray-100" />
                             </>

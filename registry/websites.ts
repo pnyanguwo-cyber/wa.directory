@@ -101,6 +101,42 @@ export const WEBSITE_THEMES: Record<string, WebsiteThemeEntry> = {
       },
     },
   },
+  academy: {
+    load: () => import('@/themes/academy/index'),
+    meta: {
+      id: 'academy',
+      name: 'Academy',
+      version: '1.0.0',
+      family: 'academy',
+      description: 'School & education layout: calm slate hero, serif headlines, enrolment CTA banner, category-aware school copy, and every section editable/removable.',
+      orientations: ['stacked'],
+      defaultOrientation: 'stacked',
+      supports: { cart: false, voiceOnly: true, dark: true, reducedMotion: true },
+      preview: {
+        desktop: '/previews/academy/card.jpg',
+        mobile: '/previews/academy/card.jpg',
+        card: '/previews/academy/card.jpg',
+      },
+    },
+  },
+  campus: {
+    load: () => import('@/themes/campus/index'),
+    meta: {
+      id: 'campus',
+      name: 'Campus',
+      version: '1.0.0',
+      family: 'campus',
+      description: 'Training provider & tutoring centre layout: warm slate hero, serif headlines, enrolment CTA banner, category-aware school copy, and every section editable/removable.',
+      orientations: ['stacked'],
+      defaultOrientation: 'stacked',
+      supports: { cart: false, voiceOnly: true, dark: true, reducedMotion: true },
+      preview: {
+        desktop: '/previews/campus/card.jpg',
+        mobile: '/previews/campus/card.jpg',
+        card: '/previews/campus/card.jpg',
+      },
+    },
+  },
 }
 
 export async function resolveTheme(id: string): Promise<WebsiteThemeEntry | null> {

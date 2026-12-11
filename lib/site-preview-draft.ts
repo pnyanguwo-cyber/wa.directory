@@ -67,6 +67,16 @@ function sanitizeContent(value: unknown): SiteContentBlocks | undefined {
       services: imageUrl(visuals.services),
       contact: imageUrl(visuals.contact),
     },
+    // Section switches and text styles are re-validated by parseSiteContent
+    // when the preview renders, so they can pass through as-is.
+    sections:
+      raw.sections && typeof raw.sections === 'object'
+        ? (raw.sections as SiteContentBlocks['sections'])
+        : undefined,
+    textStyle:
+      raw.textStyle && typeof raw.textStyle === 'object'
+        ? (raw.textStyle as SiteContentBlocks['textStyle'])
+        : undefined,
   }
 }
 

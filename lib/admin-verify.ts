@@ -261,12 +261,13 @@ export async function notifyBusinessLive(
   })
 
   const details = [
-    '🎉 *You are live on WA Directory!*',
+    '✅ *Your listing has been verified successfully!*',
     '',
-    `${biz.name} is approved${biz.username ? ` (@${biz.username})` : ''} — customers can find you and your products in search now.`,
+    `${biz.name} is now live${biz.username ? ` (@${biz.username})` : ''} — customers can find you and your products in search now.`,
     '',
     `🏢 Profile: ${links.profile}`,
     `🌐 Website: ${links.website}`,
+    '',
     ...portalLines,
     '',
     '*How to add products to your online shop (with or without photos)*',

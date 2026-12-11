@@ -34,6 +34,9 @@ export interface SiteWording {
   contactLede: string
   /** Plural noun for what the listing offers: dishes, products, services. */
   offering: string
+  /** Optional call-to-action wording for schools/education listings. */
+  enrollWords?: string
+  enrollOpcLine?: string
 }
 
 const FOOD = [
@@ -161,6 +164,8 @@ export function siteWording(category?: string | null, city?: string | null): Sit
       catalogueLede: 'Browse what is listed right now, then message us for anything you do not see.',
       searchPlaceholder: 'SEARCH THE CATALOGUE...',
       emptyShopLede: 'Nothing is listed here yet — message us and we will send the current stock.',
+      enrollWords: 'Enrol on WhatsApp to start booking →',
+      enrollOpcLine: 'Enrol on WhatsApp to start booking →',
       galleryTitle: 'Inside the Shop',
       galleryLede: 'A look at our space and the stock we keep.',
       reviewsTitle,
@@ -185,9 +190,12 @@ export function siteWording(category?: string | null, city?: string | null): Sit
     catalogueTitle: 'Catalogue & Materials',
     catalogueLede: 'Parts, materials and equipment we work with — ask us for anything not listed.',
     searchPlaceholder: 'SEARCH THE CATALOGUE...',
-    emptyShopLede: 'Nothing is listed here yet — message us with the job and we will quote it.',
-    galleryTitle: 'Selected Work',
-    galleryLede: trade ? `A closer look at recent ${trade.toLowerCase()} jobs and finished work.` : 'A closer look at recent jobs and finished work.',
+      emptyShopLede: 'Nothing is listed here yet — message us with the job and we will quote it.',
+      galleryTitle: 'Selected Work',
+      galleryLede: trade ? `A closer look at recent ${trade.toLowerCase()} jobs and finished work.` : 'A closer look at recent jobs and finished work.',
+      enrollWords: 'Enrol on WhatsApp to start booking →',
+      enrollOpcLine: 'Enrol on WhatsApp to start booking →',
+
     reviewsTitle,
     reviewsLede,
     faqTitle: 'Questions, Quotes & Bookings',
@@ -195,5 +203,52 @@ export function siteWording(category?: string | null, city?: string | null): Sit
     contactTitle: 'Contact & Bookings',
     contactLede: 'Quotes, bookings and callouts — one message away.',
     offering: 'services',
+  }
+
+  // School / education trading branches: lessons, enrolments, open days.
+  const tradeLower = (trade || '').toLowerCase()
+  const schoolHints = [
+    'education',
+    'school',
+    'academy',
+    'learning',
+    'tutoring',
+    'tutor',
+    'courses',
+    'training',
+    'workshop',
+    'lessons',
+    'enrolment',
+    'enrollment',
+    'childcare',
+    'centre',
+  ]
+  if (schoolHints.some(t => tradeLower.includes(t))) {
+    return {
+      kind:
+        tradeLower.includes('tutor') || tradeLower.includes('training') || tradeLower.includes('courses')
+          ? 'service' as SiteKind
+          : 'service' as SiteKind,
+      trade,
+      tradeUpper,
+      headerTag: tradeUpper ? `${tradeUpper} SCHOOL` : 'SCHOOL & EDUCATION',
+      verifiedTitle: 'Verified School',
+      servicesTitle: tradeUpper ? `${trade} Services` : 'Core Services',
+      servicesLede: 'Lessons, sessions and support — explained plainly and priced fairly.',
+      catalogueEyebrow: 'Lessons & Sessions',
+      catalogueTitle: 'Sessions & Courses',
+      catalogueLede: 'What is listed right now, and how enrolments work — then message us to start.',
+      searchPlaceholder: 'SEARCH SESSIONS…',
+      emptyShopLede: 'Nothing is listed yet — message us with what you would like and we will quote it.',
+      galleryTitle: 'Campus & Work',
+      galleryLede: trade ? `A closer look at ${trade.toLowerCase()} spaces and work.` : 'A closer look at our spaces and work.',
+      reviewsTitle,
+      reviewsLede: `Word of mouth from enrolled learners${place ? ` across ${place}` : ''}.`,
+      faqTitle: 'Enrolments, Sessions & Visits',
+      faqLede: 'Everything you need to know before you enrol or visit the school.',
+      contactTitle: 'Enrolments & Enquiries',
+      contactLede: 'Enrolments, questions and visits — one message away.',
+      offering: 'sessions',
+    }
   }
 }

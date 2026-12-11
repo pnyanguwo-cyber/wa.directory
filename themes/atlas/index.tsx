@@ -23,6 +23,7 @@ import {
   type ReactNode,
 } from 'react'
 import './theme.css'
+import { sectionTextStyle } from '@/themes/section-style'
 import {
   SOCIAL_ICONS,
   SOCIAL_LABELS,
@@ -213,11 +214,13 @@ function SectionHead({
   title,
   lede,
   code,
+  textStyle,
 }: {
   eyebrow?: string
   title: string
   lede?: string
   code?: string
+  textStyle?: CSSProperties
 }): ReactNode {
   return (
     <div className="atlas-section__head">
@@ -225,8 +228,8 @@ function SectionHead({
         {eyebrow ? <span className="atlas-eyebrow">{eyebrow}</span> : null}
         {code ? <span className="atlas-tech-code">[{code}]</span> : null}
       </div>
-      <h2 className="atlas-section__title">{title}</h2>
-      {lede ? <p className="atlas-section__lede">{lede}</p> : null}
+      <h2 className="atlas-section__title" style={textStyle}>{title}</h2>
+      {lede ? <p className="atlas-section__lede" style={textStyle}>{lede}</p> : null}
     </div>
   )
 }
@@ -859,10 +862,11 @@ export default function AtlasTheme({
       {/* ---------------------------------------------------------- */}
       {/* Hero (Hardware Showcase Stage)                              */}
       {/* ---------------------------------------------------------- */}
+      {site.sections.hero ? (
       <section
         className={`atlas-hero${site.isHeroDark ? ' atlas-hero--dark' : ''}${
-          orient === 'stacked' ? ' atlas-hero--stacked' : ''
-        }`}
+          site.heroShade ? ' atlas-hero--shade' : ''
+        }${orient === 'stacked' ? ' atlas-hero--stacked' : ''}`}
       >
         <div className="atlas-hero__ambient" aria-hidden="true" />
         <div className="atlas-hero__inner">
@@ -882,12 +886,14 @@ export default function AtlasTheme({
               ) : null}
             </div>
 
-            <h1 className="atlas-hero__title">
-              {site.name}
-              {site.verified ? <VerifiedBadge title={wording.verifiedTitle} /> : null}
-            </h1>
+            {site.heroNameKeep !== false ? (
+              <h1 className="atlas-hero__title" style={sectionTextStyle(site.textStyles, 'hero')}>
+                {site.name}
+                {site.verified ? <VerifiedBadge title={wording.verifiedTitle} /> : null}
+              </h1>
+            ) : null}
 
-            {site.tagline ? <p className="atlas-hero__lede">{site.tagline}</p> : null}
+            {site.tagline ? <p className="atlas-hero__lede" style={sectionTextStyle(site.textStyles, 'tagline')}>{site.tagline}</p> : null}
 
             {site.reviewCount > 0 ? (
               <div className="atlas-hero__rating">
@@ -977,11 +983,39 @@ export default function AtlasTheme({
           </div>
         </div>
       </section>
+      ) : null}
+
+      {site.scrollShow !== false && site.scrollWords ? (
+        <div className="atlas-ticker" aria-hidden="true">
+          <div className="atlas-ticker__track">
+            {[0, 1].map((i) => (
+              <span className="atlas-ticker__item" key={i}>
+                {site.scrollWords} <span className="atlas-ticker__dot">•</span>{' '}
+              </span>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {site.enrollShow !== false && site.enrollWords ? (
+        <a
+          className={`atlas-enroll-banner${site.enrollOutline ? ' atlas-enroll-banner--outline' : ''}`}
+          href={site.whatsappHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            backgroundColor: site.enrollColor || undefined,
+            ...(site.enrollOutline ? { borderColor: site.enrollOutline, color: site.enrollOutline } : {}),
+          }}
+        >
+          {site.enrollWords}
+        </a>
+      ) : null}
 
       {/* ---------------------------------------------------------- */}
       {/* Stats Section (Telemetry Modules)                           */}
       {/* ---------------------------------------------------------- */}
-      {site.stats.length > 0 ? (
+      {site.sections.stats && site.stats.length > 0 ? (
         <section className="atlas-section atlas-section--stats">
           <div className="atlas-stats">
             {site.stats.map((stat) => (
@@ -1000,7 +1034,7 @@ export default function AtlasTheme({
       {/* ---------------------------------------------------------- */}
       {/* Shop Section (The Gadget Showcase Console)                  */}
       {/* ---------------------------------------------------------- */}
-      {site.items.length > 0 ? (
+      {site.sections.shop && site.items.length > 0 ? (
         <section
           id="shop"
           className={`atlas-section atlas-section--shop${
@@ -1128,7 +1162,7 @@ export default function AtlasTheme({
             </div>
           ) : null}
         </section>
-      ) : (
+      ) : site.sections.shop ? (
         <section id="shop" className="atlas-section atlas-section--shop">
           <SectionHead
             eyebrow={wording.catalogueEyebrow}
@@ -1145,18 +1179,19 @@ export default function AtlasTheme({
             ) : null}
           </div>
         </section>
-      )}
+      ) : null}
 
       {/* ---------------------------------------------------------- */}
       {/* Services Section (Tech Lab & Support Capabilities)          */}
       {/* ---------------------------------------------------------- */}
-      {site.menuServices.length > 0 ? (
+      {site.sections.services && site.menuServices.length > 0 ? (
         <section id="services" className="atlas-section">
           <SectionHead
             eyebrow="CAPABILITIES"
             code="LAB.SERVICES"
             title={`Services by ${site.name}`}
             lede={wording.servicesLede}
+            textStyle={sectionTextStyle(site.textStyles, 'services')}
           />
           <ul className="atlas-services">
             {site.menuServices.map((service, index) => (
@@ -1165,7 +1200,7 @@ export default function AtlasTheme({
                 <span className="atlas-crosshair atlas-crosshair--tr" aria-hidden="true" />
                 <span className="atlas-service__num">0{index + 1}</span>
                 <div className="atlas-service__content">
-                  <h3 className="atlas-service__title">{service}</h3>
+                  <h3 className="atlas-service__title" style={sectionTextStyle(site.textStyles, 'services')}>{service}</h3>
                   <span className="atlas-service__status">
                     <span className="atlas-led-dot" /> ACTIVE SERVICE
                   </span>
@@ -1179,7 +1214,7 @@ export default function AtlasTheme({
       {/* ---------------------------------------------------------- */}
       {/* Gallery Section (Interactive Hardware Lightbox)             */}
       {/* ---------------------------------------------------------- */}
-      {site.gallery.length > 0 ? (
+      {site.sections.gallery && site.gallery.length > 0 ? (
         <section id="gallery" className="atlas-section">
           <SectionHead
             eyebrow="GALLERY"
@@ -1216,7 +1251,7 @@ export default function AtlasTheme({
       {/* ---------------------------------------------------------- */}
       {/* Reviews Section (Verified Customer Feedback)                */}
       {/* ---------------------------------------------------------- */}
-      {site.testimonials.length > 0 ? (
+      {site.sections.reviews && site.testimonials.length > 0 ? (
         <section id="reviews" className="atlas-section">
           <SectionHead
             eyebrow="COMMUNITY"
@@ -1247,25 +1282,26 @@ export default function AtlasTheme({
       {/* ---------------------------------------------------------- */}
       {/* FAQ Section (Interactive Hardware Questions)               */}
       {/* ---------------------------------------------------------- */}
-      {site.faq.length > 0 ? (
+      {site.sections.faq && site.faq.length > 0 ? (
         <section id="faq" className="atlas-section">
           <SectionHead
             eyebrow="DOCUMENTATION"
             code="TECH.FAQ"
             title="Frequently Asked Questions"
             lede={wording.faqLede}
+            textStyle={sectionTextStyle(site.textStyles, 'faq')}
           />
           <div className="atlas-faq">
             {site.faq.map((entry) => (
               <details className="atlas-faq__entry" key={entry.q}>
                 <summary>
-                  <span className="atlas-faq__question">{entry.q}</span>
+                  <span className="atlas-faq__question" style={sectionTextStyle(site.textStyles, 'faq')}>{entry.q}</span>
                   <span className="atlas-faq__toggle" aria-hidden="true">
                     <ChevronDownIcon />
                   </span>
                 </summary>
                 <div className="atlas-faq__content">
-                  <p>{entry.a}</p>
+                  <p style={sectionTextStyle(site.textStyles, 'faq')}>{entry.a}</p>
                 </div>
               </details>
             ))}
@@ -1276,13 +1312,14 @@ export default function AtlasTheme({
       {/* ---------------------------------------------------------- */}
       {/* Hours Section (Operating Status)                            */}
       {/* ---------------------------------------------------------- */}
-      {site.hours && site.hours.length > 0 ? (
+      {site.sections.hours && site.hours && site.hours.length > 0 ? (
         <section id="hours" className="atlas-section">
           <SectionHead
             eyebrow="AVAILABILITY"
             code="STORE.TIMINGS"
             title="Operating & Dispatch Schedule"
             lede="Orders placed after operating hours are confirmed first thing next morning."
+            textStyle={sectionTextStyle(site.textStyles, 'hours')}
           />
           <div className="atlas-hours">
             <div className="atlas-hours__status-row">
@@ -1309,6 +1346,7 @@ export default function AtlasTheme({
       {/* ---------------------------------------------------------- */}
       {/* Contact Section (Command Console)                           */}
       {/* ---------------------------------------------------------- */}
+      {site.sections.contact ? (
       <section
         id="contact"
         className={`atlas-section atlas-section--contact${
@@ -1320,6 +1358,7 @@ export default function AtlasTheme({
           code="DIRECT.DESK"
           title={`Connect with ${site.name}`}
           lede={wording.contactLede}
+          textStyle={sectionTextStyle(site.textStyles, 'contact')}
         />
         <div className="atlas-contact__card">
           <span className="atlas-crosshair atlas-crosshair--tl" aria-hidden="true" />
@@ -1434,10 +1473,12 @@ export default function AtlasTheme({
           ) : null}
         </div>
       </section>
+      ) : null}
 
       {/* ---------------------------------------------------------- */}
       {/* Footer                                                      */}
       {/* ---------------------------------------------------------- */}
+      {site.sections.footer ? (
       <footer className="atlas-footer">
         <div className="atlas-footer__inner">
           <div className="atlas-footer__brand">
@@ -1463,6 +1504,7 @@ export default function AtlasTheme({
           </div>
         </div>
       </footer>
+      ) : null}
 
       {/* ---------------------------------------------------------- */}
       {/* Interactive Modal: Quick Hardware Spec Inspector            */}

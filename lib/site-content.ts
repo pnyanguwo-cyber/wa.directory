@@ -1,5 +1,5 @@
 import type { SiteContentBlocks, SiteFaqEntry, SiteHoursEntry, SiteVisuals } from '@/types'
-import { SITE_DESIGN_KEYS, SITE_FONT_KEYS, getPreset } from '@/lib/site-design'
+import { SITE_DESIGN_KEYS, SITE_FONT_KEYS, getPreset, parseSiteTextStyleMap } from '@/lib/site-design'
 
 // ---------------------------------------------------------------------------
 // Whitelist parser for the businesses.site_content JSONB column.
@@ -76,6 +76,9 @@ export function parseSiteContent(raw: unknown): SiteContentBlocks {
 
   const gallery = cleanImages(source.gallery, 8)
   if (gallery.length) blocks.gallery = gallery
+
+  const textStyle = parseSiteTextStyleMap(source.textStyle)
+  if (textStyle) blocks.textStyle = textStyle
 
   // Section switches. Only explicit `false` values are stored; a missing key
   // renders as visible, so older payloads are unaffected.

@@ -1,5 +1,4 @@
 import { Inter, Playfair_Display, Space_Grotesk, DM_Serif_Display, DM_Sans } from 'next/font/google'
-import type { SiteFontKey } from '@/types'
 
 export const fontModernHead = Inter({ subsets: ['latin'], display: 'swap' })
 export const fontModernBody = Inter({ subsets: ['latin'], display: 'swap' })

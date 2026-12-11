@@ -1,6 +1,6 @@
 import { getCached, getCachedEntry, setCached } from './ai-cache'
 import { matchCategory } from '@/data/categories'
-import { checkAiBudget, markAiQuotaExhausted, shouldLogBudgetBlock } from './ai-budget'
+import { checkAiBudget, markAiQuotaExhausted, shouldLogBudgetBlock, takeSeoBlurbAllowance } from './ai-budget'
 import { getSupabase } from './supabase-server'
 import {
   checkAiGlobalPause,
@@ -43,6 +43,17 @@ const COPY_MODEL_CANDIDATES: string[] = Array.from(
 )
 const buildGeminiUrl = (model: string) => 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + process.env.GEMINI_API_KEY
 const RETRIABLE_STATUS = new Set([404, 429, 503])
+
+// A 429 is not always an exhausted day: Google also returns it for per-minute
+// bursts. Locking the shared key until midnight Pacific on a one-minute blip is
+// what made AI disappear on a first prompt in the morning, so only a 429 that
+// names a daily metric is treated as the day being over. When the message is
+// unclear we do not lock; the spend cap and the provider still apply.
+function isDailyQuotaError(message: string): boolean {
+  const text = message.toLowerCase()
+  if (/per\s*minute|per_minute/.test(text)) return false
+  return /per\s*day|per_day|daily/.test(text)
+}
 
 // Single Gemini entry point: posts one prompt, returns the trimmed first
 // candidate text — or null when the call fails or the response is empty.
@@ -242,9 +253,9 @@ async function fetchGemini(
           errorMessage = data?.error?.message || 'API error'
           // Retired model or capacity spike: try the next one.
           if (RETRIABLE_STATUS.has(res.status) && model !== chain[chain.length - 1]) continue
-          // The whole chain is out of quota: remember when Google's day rolls
-          // over so the bot can quote customers an exact time.
-          if (res.status === 429) await markAiQuotaExhausted()
+          // The whole chain is out of quota for the day: remember when
+          // Google's day rolls over so the bot can quote an exact time.
+          if (res.status === 429 && isDailyQuotaError(errorMessage)) await markAiQuotaExhausted()
           return { text: null, model: usedModel }
         }
 
@@ -654,6 +665,14 @@ export async function generateSEOBlurb(category: string, location: string): Prom
   const cached = await getCachedBlurb(cacheKey, category, location)
   if (cached) return cached
 
+  // Bulk path: once the day's cap is spent, serve and briefly cache template
+  // copy instead of asking Gemini again for every page in a rebuild.
+  if (!(await takeSeoBlurbAllowance())) {
+    const fallback = SEO_BLURB_FALLBACK(category, location)
+    await setCached(cacheKey, fallback)
+    return fallback
+  }
+
   const text = await callGemini(
     `Write a 200-word SEO paragraph about the best ${category} businesses in ${location}, Zimbabwe. Structure it as a helpful guide for customers looking for ${category.toLowerCase()} services on WhatsApp. Include: benefits of using local providers, what to look for in a quality service, and how WA Directory helps customers connect with verified businesses. Write naturally, no fluff, no title. Just the paragraph. Do not use em-dashes (—), use commas or colons instead.`,
     { feature: 'seo_blurb', channel: 'web' },
@@ -675,6 +694,13 @@ export async function generateSEOBlurbControlled(category: string, location: str
   const cacheKey = `seo_blurb:${category.toLowerCase()}:${location.toLowerCase()}`
   const cached = await getCachedBlurb(cacheKey, category, location)
   if (cached) return cached
+
+  // Same bulk guard as the uncontrolled variant above.
+  if (!(await takeSeoBlurbAllowance())) {
+    const fallback = SEO_BLURB_FALLBACK(category, location)
+    await setCached(cacheKey, fallback)
+    return fallback
+  }
 
   const text = await callGeminiControlled(
     `Write a 200-word SEO paragraph about the best ${category} businesses in ${location}, Zimbabwe. Structure it as a helpful guide for customers looking for ${category.toLowerCase()} services on WhatsApp. Include: benefits of using local providers, what to look for in a quality service, and how WA Directory helps customers connect with verified businesses. Write naturally, no fluff, no title. Just the paragraph. Do not use em-dashes (—), use commas or colons instead.`,

@@ -129,13 +129,13 @@ export default function PortalBilling({ businessId, businessName, sub, listingSu
       })
       const data = await res.json()
       if (!res.ok) {
-        setError(data.error || 'Could not activate trial')
+        setError(data.error || 'Could not activate free listing')
         return
       }
-      setNotice(data.message || 'Trial activated successfully!')
+      setNotice(data.message || 'Free listing activated successfully!')
       router.refresh()
     } catch {
-      setError('Failed to activate trial. Please try again.')
+      setError('Failed to activate free listing. Please try again.')
     } finally {
       setBusy(false)
     }
@@ -290,10 +290,10 @@ export default function PortalBilling({ businessId, businessName, sub, listingSu
               <div className="flex items-start gap-3">
                 <div className="flex-1">
                   <p className="text-xs font-semibold text-green-800 mb-1">
-                    🆓 90-Day Free Trial
+                    🆓 Free Listing
                   </p>
                   <p className="text-xs text-green-700">
-                    Your listing is fully active during the trial period.
+                    Your listing is fully active during this free period.
                     {trialActivatedAt && (
                       <span className="block mt-1">
                         Started <strong>{formatHarareDate(trialActivatedAt)}</strong>
@@ -302,7 +302,7 @@ export default function PortalBilling({ businessId, businessName, sub, listingSu
                     )}
                   </p>
                   <p className="text-[11px] text-green-600 mt-2">
-                    When the trial ends, you'll receive reminders to renew. Continue at {formatUsd(PLAN_CONFIG['1m'].price)}/month or choose a longer plan. No automatic charge.
+                    When it ends, you'll receive reminders to renew. Continue at {formatUsd(PLAN_CONFIG['1m'].price)}/month or choose a longer plan. No automatic charge.
                   </p>
                 </div>
                 <svg className="w-5 h-5 text-green-500 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -326,7 +326,7 @@ export default function PortalBilling({ businessId, businessName, sub, listingSu
                 🆓 {TRIAL_PLAN_LABEL} requested
               </p>
               <p className="text-xs text-amber-700 mt-1">
-                Your 90 days have <strong>not</strong> started yet. The trial starts automatically when an administrator approves and publishes your listing.
+                It starts automatically when an administrator approves and publishes your listing.
               </p>
             </div>
           )}
@@ -334,14 +334,14 @@ export default function PortalBilling({ businessId, businessName, sub, listingSu
           {listingSub?.trialEligible && !trialActive && !trialRequested && (
             <div className="mt-4 rounded-xl bg-blue-50 border border-blue-200 p-4">
               <p className="text-xs text-blue-700 mb-2">
-                🎉 You're eligible for a 90-day free trial! Your listing will be fully active for 90 days with no payment required. The trial starts when your listing is approved.
+                🎉 You're eligible for a free listing! Your listing will be fully active with no payment required. It starts when your listing is approved.
               </p>
               <button
                 onClick={handleActivateTrial}
                 disabled={busy}
                 className="px-4 py-2 bg-blue-600 text-white text-xs font-semibold rounded-lg hover:bg-blue-700 transition-all disabled:opacity-60"
               >
-                {busy ? 'Activating...' : 'Activate Free Trial'}
+                {busy ? 'Activating...' : 'Activate Free Listing'}
               </button>
             </div>
           )}
@@ -349,7 +349,7 @@ export default function PortalBilling({ businessId, businessName, sub, listingSu
           {trialStatus === 'expired' && (
             <div className="mt-4 rounded-xl bg-red-50 border border-red-200 p-4">
               <p className="text-xs text-red-700">
-                This business's free trial has ended. Choose a paid plan to make the listing visible again — your data has been kept.
+                This business's free listing has ended. Choose a paid plan to make the listing visible again — your data has been kept.
               </p>
             </div>
           )}

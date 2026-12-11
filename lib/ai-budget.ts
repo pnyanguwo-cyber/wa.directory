@@ -1,4 +1,5 @@
 import { getSupabase } from '@/lib/supabase-server'
+import { deleteBotSetting } from '@/lib/bot-settings'
 
 /** Shared with the WhatsApp bot: it reads this marker to tell customers when AI
  *  comes back. Google's daily quota clears at midnight Pacific, not Harare. */
@@ -117,6 +118,17 @@ export function nextBudgetReset(): Date {
   return new Date(shifted.getTime() - 2 * 3_600_000)
 }
 
+/** Clears the shared provider-quota marker so AI can be tried again now. */
+export async function clearAiQuotaMarker(): Promise<boolean> {
+  return deleteBotSetting(QUOTA_KEY)
+}
+
+/** Drops this instance's cached spend so the next check re-reads the log. */
+export function resetAiBudgetCache(): void {
+  snapshot = null
+  seoRequests = null
+}
+
 /** The provider-quota marker the bot writes when every model returns 429. */
 export async function getAiQuotaUntil(): Promise<string> {
   try {
@@ -145,6 +157,50 @@ export async function getAiBudgetStatus() {
     resets_at: budget.limit ? nextBudgetReset().toISOString() : '',
     quota_until: quotaUntil,
   }
+}
+
+/**
+ * Requests per Harare day allowed for `seo_blurb` (category paragraphs). This is
+ * the one AI path that fans out: one paragraph per category x town, plus a cold
+ * rebuild. Google's free lite tier allows ~500 requests/day, so leaving it
+ * uncapped lets a deploy or a crawl spend the whole quota before visitors or
+ * the WhatsApp bot get a turn. Past the cap the blurb keeps its deterministic
+ * copy. Set SEO_DAILY_REQUEST_CAP=0 or "off" to disable.
+ */
+const RAW_SEO_CAP = process.env.SEO_DAILY_REQUEST_CAP ?? '120'
+const PARSED_SEO_CAP = Number(RAW_SEO_CAP)
+export const SEO_DAILY_REQUEST_CAP =
+  RAW_SEO_CAP === 'off' || !Number.isFinite(PARSED_SEO_CAP) || PARSED_SEO_CAP <= 0 ? 0 : PARSED_SEO_CAP
+
+let seoRequests: { used: number; at: number } | null = null
+
+async function countSeoRequestsToday(): Promise<number> {
+  const { count, error } = await getSupabase()
+    .from('ai_usage_log')
+    .select('id', { count: 'exact', head: true })
+    .eq('feature', 'seo_blurb')
+    .gte('created_at', harareDayStart())
+  if (error) throw error
+  return count || 0
+}
+
+/** Reserves one SEO blurb request, or refuses once the day's cap is spent. */
+export async function takeSeoBlurbAllowance(): Promise<boolean> {
+  if (!SEO_DAILY_REQUEST_CAP) return true
+
+  if (!seoRequests || Date.now() - seoRequests.at > CHECK_TTL_MS) {
+    try {
+      seoRequests = { used: await countSeoRequestsToday(), at: Date.now() }
+    } catch {
+      // Counting is best effort: never block copy on a database hiccup. The
+      // provider quota stays the hard stop.
+      return true
+    }
+  }
+
+  if (seoRequests.used >= SEO_DAILY_REQUEST_CAP) return false
+  seoRequests.used += 1
+  return true
 }
 
 /** True at most once every ten minutes, so a blocked cap logs one row, not one per request. */

@@ -120,7 +120,7 @@ export async function isTrialEligible(businessId: string): Promise<{
   }
 
   if (await hasTrialHistory(businessId)) {
-    return { eligible: false, reason: 'This business has already used its free trial' }
+    return { eligible: false, reason: 'This business has already claimed its free listing' }
   }
 
   // Public-service (special) categories are free and must stay free.
@@ -228,7 +228,7 @@ export async function startTrialForBusiness(
 
   const alreadyActivated = (history || []).some(row => !!row.trial_activated_at)
   if (alreadyActivated) {
-    return { ok: false, error: 'This business has already used its free trial' }
+    return { ok: false, error: 'This business has already claimed its free listing' }
   }
 
   const now = new Date()

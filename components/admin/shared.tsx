@@ -1,6 +1,6 @@
 'use client'
 
-export function ConfirmDialog({ message, onConfirm, onCancel }: { message: string; onConfirm: () => void; onCancel: () => void }) {
+export function ConfirmDialog({ message, onConfirm, onCancel, confirmLabel = 'Confirm Delete' }: { message: string; onConfirm: () => void; onCancel: () => void; confirmLabel?: string }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-black/40 backdrop-blur-sm animate-fade-in">
       <div className="bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl max-w-sm w-full p-6 space-y-4 animate-slide-up border border-white">
@@ -17,7 +17,7 @@ export function ConfirmDialog({ message, onConfirm, onCancel }: { message: strin
             Cancel
           </button>
           <button onClick={onConfirm} className="h-9 px-4 bg-red-500 hover:bg-red-600 active:scale-95 text-white text-xs font-semibold rounded-2xl transition-all shadow-md">
-            Confirm Delete
+            {confirmLabel}
           </button>
         </div>
       </div>

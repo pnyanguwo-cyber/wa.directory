@@ -6,14 +6,22 @@ export interface SiteContent {
   services: string
 }
 
-export async function generateSiteContent(input: {
-  businessName: string
-  category: string
-  bio: string
-  city: string
-  /** Product names give the strongest clue about what is actually sold. */
-  products?: string[]
-}): Promise<SiteContent> {
+// Site copy is rendered on every ISR rebuild and on every new listing page, so
+// this must not call Gemini by default. A cold build of ~700 sites would ask
+// for ~700 paragraphs and exhaust a free daily quota on its own. Render paths
+// use whatever copy is already cached (or deterministic template copy); only an
+// explicit write, such as creating a listing, opts into generation.
+export async function generateSiteContent(
+  input: {
+    businessName: string
+    category: string
+    bio: string
+    city: string
+    /** Product names give the strongest clue about what is actually sold. */
+    products?: string[]
+  },
+  opts: { allowAi?: boolean } = {}
+): Promise<SiteContent> {
   const productKey = (input.products || []).join('|').toLowerCase().slice(0, 200)
   const cacheKey = `site_content:v2:${input.businessName.toLowerCase().trim()}:${input.city.toLowerCase().trim()}:${productKey}`
   const cached = await getCached<SiteContent>(cacheKey)
@@ -38,7 +46,7 @@ export async function generateSiteContent(input: {
         : `We specialise in ${input.category || 'professional'} services, providing dependable, affordable and friendly support for every client. Reach out on WhatsApp for a quote.`,
   }
 
-  if (!process.env.GEMINI_API_KEY) return fallback
+  if (!opts.allowAi || !process.env.GEMINI_API_KEY) return fallback
 
   const productHint = products.length
     ? ` Products they currently sell: ${products.join(', ')}.`

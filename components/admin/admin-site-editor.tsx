@@ -66,6 +66,7 @@ export default function AdminSiteEditor({
             siteSocials={business.site_socials || null}
             siteContent={business.site_content || null}
             themeGallery={themeGallery}
+            category={business.category?.[0] || ''}
             saveEndpoint="/api/admin/site"
             aiEnabled={false}
           />

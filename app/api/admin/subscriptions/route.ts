@@ -304,21 +304,16 @@ export async function POST(request: Request) {
       }
 
       const business = result.business
-      const now = new Date()
 
       if (business.phone) {
         await sendWhatsAppMessage(
           business.phone,
           [
-            '🎉 *90-Day FREE Trial Activated!*',
+            '✅ *Your listing has been verified successfully!*',
             '',
             `Your business *${business.name}* is now live on WA Directory!`,
             '',
-            `⏰ Trial period: ${now.toISOString().slice(0, 10)} to ${result.trialExpiresAt.slice(0, 10)}`,
-            '',
-            'No payment required. At the end of 90 days, you\'ll receive a reminder to renew.',
-            '',
-            `Profile: ${SITE_URL}/business/${business.slug || business.name}`,
+            `🌐 Profile: ${SITE_URL}/business/${business.slug || business.name}`,
             '',
             'Reply *help* anytime.',
           ].join('\n')

@@ -14,7 +14,7 @@ const TABS = [
   { href: '/portal/billing', label: 'Billing', icon: 'M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5z' },
   { href: '/portal/shop', label: 'Shop', icon: 'M3 3h18l-7 8v6l-4 2v-8L3 3Z' },
   { href: '/portal/card', label: 'Card & QR', icon: 'M15 9h3.75M15 12h3.75M15 15h3.75M4.5 19.5h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15A2.25 2.25 0 0 0 2.25 6.75v10.5A2.25 2.25 0 0 0 4.5 19.5Zm6-10.438a2.25 2.25 0 1 0 0 4.376 2.25 2.25 0 0 0 0-4.375ZM5.25 17.5c.156-.682.556-1.305 1.238-1.712.726-.434 2.02-.538 3.512-.538s2.786.104 3.512.538c.682.407 1.082 1.03 1.238 1.712' },
-  { href: '/portal/site', label: 'Site', icon: 'M12 2a10 10 0 1 0 10 10c0-5.5-4.5-10-10-10Z' },
+  { href: '/portal/site', label: 'Website', icon: 'M12 2a10 10 0 1 0 10 10c0-5.5-4.5-10-10-10Z' },
 ]
 
 export default function PortalTabs({ isHq = false }: { isHq?: boolean }) {

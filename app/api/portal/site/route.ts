@@ -80,6 +80,7 @@ export async function POST(request: Request) {
           gallery: parsed.gallery,
           visuals: parsed.visuals,
           sections: parsed.sections,
+          textStyle: parsed.textStyle,
         }
       } else {
         finalContent = {
@@ -89,6 +90,7 @@ export async function POST(request: Request) {
           gallery: parsed.gallery,
           visuals: parsed.visuals,
           sections: parsed.sections,
+          textStyle: parsed.textStyle,
         }
       }
       updates.site_content = contentEmpty(finalContent) ? null : finalContent

@@ -124,6 +124,16 @@ export type ThemeSiteView = {
   stats: ThemeStat[]
   jsonLd: Record<string, unknown>
   items: ThemeItem[]
+  heroShade?: boolean
+  heroNameKeep?: boolean
+  sections: Record<'hero' | 'stats' | 'services' | 'shop' | 'gallery' | 'reviews' | 'faq' | 'hours' | 'contact' | 'footer', boolean>
+  textStyles?: Partial<Record<'hero' | 'tagline' | 'services' | 'contact' | 'faq' | 'hours', { color?: string; outline?: string; fontSize?: string; fontFamily?: string }>>
+  scrollWords?: string
+  scrollShow?: boolean
+  enrollWords?: string
+  enrollShow?: boolean
+  enrollColor?: string
+  enrollOutline?: string
 }
 
 export type ThemeProps = {

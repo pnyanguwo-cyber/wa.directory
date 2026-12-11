@@ -104,15 +104,15 @@ export async function POST(request: Request) {
       if (business?.phone) {
         await sendWhatsAppMessage(
           business.phone,
-          `⏳ *Trial Expiring in 7 Days*
+          `⏳ *Your listing expires in 7 days*
 
-Your 90-day free trial expires on ${trial.trial_expires_at?.slice(0, 10)}.
+Your free listing ends on ${trial.trial_expires_at?.slice(0, 10)}.
 
 To continue your listing:
 • Reply *renew* for subscription options
 • Or visit ${SITE_URL}/pay?business_id=${business.business_id}
 
-Your listing will become inactive after the trial ends.`
+Your listing will become inactive when it ends.`
         )
         await supabase
           .from('listing_subscriptions')
@@ -129,15 +129,15 @@ Your listing will become inactive after the trial ends.`
       if (business?.phone) {
         await sendWhatsAppMessage(
           business.phone,
-          `⚠️ *Trial Expiring in 3 Days*
+          `⚠️ *Your listing ends in 3 days*
 
-Your 90-day free trial expires on ${trial.trial_expires_at?.slice(0, 10)}.
+Your free listing ends on ${trial.trial_expires_at?.slice(0, 10)}.
 
 ⚡ Time to act now!
 • Reply *renew* for subscription options
 • Or visit ${SITE_URL}/pay?business_id=${business.business_id}
 
-Your listing will become inactive after the trial ends.`
+Your listing will become inactive when it ends.`
         )
         await supabase
           .from('listing_subscriptions')
@@ -160,9 +160,9 @@ Your listing will become inactive after the trial ends.`
       if (business?.phone) {
         await sendWhatsAppMessage(
           business.phone,
-          `⏰ *Trial Expired*
+          `⏰ *Your listing has ended*
 
-Your 90-day free trial ended on ${trial.trial_expires_at?.slice(0, 10)}.
+Your free listing ended on ${trial.trial_expires_at?.slice(0, 10)}.
 
 To reactivate your listing:
 • Visit ${SITE_URL}/pay?business_id=${business.business_id}

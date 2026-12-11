@@ -266,12 +266,16 @@ export async function createListing(body: Partial<ListingInput>): Promise<Listin
 
   if (generateSite) {
     try {
-      const content = await generateSiteContent({
-        businessName: name.trim(),
-        category: cleanCategories[0] || '',
-        bio: typeof body.bio === 'string' ? body.bio.trim() : '',
-        city: cleanCity,
-      })
+      const content = await generateSiteContent(
+        {
+          businessName: name.trim(),
+          category: cleanCategories[0] || '',
+          bio: typeof body.bio === 'string' ? body.bio.trim() : '',
+          city: cleanCity,
+        },
+        // One-off write at listing creation: the only permitted AI path here.
+        { allowAi: true }
+      )
       await supabase
         .from('businesses')
         .update({ site_hero: content.hero, site_services: content.services })

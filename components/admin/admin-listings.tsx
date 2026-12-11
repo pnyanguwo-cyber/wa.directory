@@ -193,6 +193,22 @@ export default function AdminListings() {
     refresh()
   }, [])
 
+  // Deep link from the admin chats screen: ?site=<id> opens that business's
+  // website editor as soon as the listings arrive.
+  const [pendingSiteId, setPendingSiteId] = useState<string | null>(null)
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('site')
+    if (id) setPendingSiteId(id)
+  }, [])
+  useEffect(() => {
+    if (!pendingSiteId) return
+    const match = businesses.find(b => b.id === pendingSiteId)
+    if (match) {
+      setSiteBusiness(match)
+      setPendingSiteId(null)
+    }
+  }, [pendingSiteId, businesses])
+
   // Debounced duplicate probe on the two numbers that can identify a listing.
   useEffect(() => {
     if (!showAddModal) {

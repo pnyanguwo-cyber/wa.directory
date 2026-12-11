@@ -29,20 +29,15 @@ export interface OwnerConfirmation {
  */
 export function selfRegistrationMessage(biz: OwnerConfirmation): string {
   return [
-    `🏪 *${biz.name}* has been submitted for review.`,
+    `✅ *Your listing was successful!*`,
     '',
+    `🏪 *${biz.name}*`,
     `Business ID: ${biz.businessId}`,
     `Username: @${biz.username}`,
     '',
     'Our team will review your listing within 24 hours.',
     '',
-    'Once approved you receive:',
-    '🌐 your website link',
-    '🔑 your portal link',
-    '',
-    'You will also be able to upload images of your shop items.',
-    '',
-    '💚 Listing is free — there is no payment to make.',
+    'Once approved you will receive your website link and portal link, and you will be able to upload images of your shop items.',
   ].join('\n')
 }
 

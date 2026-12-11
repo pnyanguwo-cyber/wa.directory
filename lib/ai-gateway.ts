@@ -88,7 +88,11 @@ export async function getUsageLimits(tier: 'free' | 'premium' | 'admin' = 'free'
  * Get current usage for a business in the Harare calendar day/month.
  * Returns usage counts that should be compared against limits.
  */
-export async function getBusinessAiUsage(businessId: string, channel: string): Promise<{
+export async function getBusinessAiUsage(
+  businessId: string,
+  channel: string,
+  feature?: AiFeature
+): Promise<{
   todayRequests: number
   todayTokens: number
   todayErrors: number
@@ -100,11 +104,17 @@ export async function getBusinessAiUsage(businessId: string, channel: string): P
   const today = getCalendarDateKey().harare.date
   const thisMonth = getCalendarDateKey().harare.month
 
-  const { data } = await supabase
+  let query = supabase
     .from('ai_usage_log')
     .select('id, total_tokens, status, created_at')
     .eq('business_id', businessId)
     .eq('channel', channel)
+
+  // Feature limits count only that feature's calls; tier limits count all of
+  // them, so the caller asks for both shapes.
+  if (feature) query = query.eq('feature', feature)
+
+  const { data } = await query
 
   const logs = (data as any[]) || []
 
@@ -150,26 +160,35 @@ export async function checkBusinessQuota(
     return { allowed: false, reason: 'feature_disabled' }
   }
 
-  // If no business attribution, check global limits only
-  if (!businessId) {
-    // Check if we'd exceed global rate limits (simplified check)
-    return { allowed: true }
+  // Anonymous web traffic has no business to attribute spend to, so only the
+  // global caps apply there.
+  if (!businessId) return { allowed: true }
+
+  const usage = await getBusinessAiUsage(businessId, channel, feature)
+  const total = await getBusinessAiUsage(businessId, channel)
+
+  // Tier limits from Admin -> AI Controls. 0 means unlimited, matching the
+  // note under the limits table.
+  if (limits.daily_requests > 0 && total.todayRequests >= limits.daily_requests) {
+    return { allowed: false, reason: 'daily_requests_exceeded', limit: limits.daily_requests, used: total.todayRequests }
+  }
+  if (limits.daily_tokens > 0 && total.todayTokens + estimatedTokens > limits.daily_tokens) {
+    return { allowed: false, reason: 'daily_tokens_exceeded', limit: limits.daily_tokens, used: total.todayTokens }
+  }
+  if (limits.monthly_tokens > 0 && total.monthlyTokens + estimatedTokens > limits.monthly_tokens) {
+    return { allowed: false, reason: 'monthly_tokens_exceeded', limit: limits.monthly_tokens, used: total.monthlyTokens }
   }
 
-  const usage = await getBusinessAiUsage(businessId, channel)
-
-  // Check daily token limit
-  if (featureControl.daily_limit_per_biz !== undefined) {
-    if (usage.todayTokens + estimatedTokens > featureControl.daily_limit_per_biz * 1000) {
-      return { allowed: false, reason: 'daily_limit_exceeded', limit: featureControl.daily_limit_per_biz * 1000, used: usage.todayTokens }
-    }
+  // Per-feature limits are request counts per business, as labelled in the
+  // admin panel. Formerly these were compared against tokens x1000, so edits
+  // in the UI never produced the limit they promised.
+  if (featureControl.daily_limit_per_biz !== undefined && featureControl.daily_limit_per_biz > 0
+      && usage.todayRequests >= featureControl.daily_limit_per_biz) {
+    return { allowed: false, reason: 'daily_limit_exceeded', limit: featureControl.daily_limit_per_biz, used: usage.todayRequests }
   }
-
-  // Check monthly token limit
-  if (featureControl.monthly_limit_per_biz !== undefined) {
-    if (usage.monthlyTokens + estimatedTokens > featureControl.monthly_limit_per_biz * 1000) {
-      return { allowed: false, reason: 'monthly_limit_exceeded', limit: featureControl.monthly_limit_per_biz * 1000, used: usage.monthlyTokens }
-    }
+  if (featureControl.monthly_limit_per_biz !== undefined && featureControl.monthly_limit_per_biz > 0
+      && usage.monthlyRequests >= featureControl.monthly_limit_per_biz) {
+    return { allowed: false, reason: 'monthly_limit_exceeded', limit: featureControl.monthly_limit_per_biz, used: usage.monthlyRequests }
   }
 
   return { allowed: true }

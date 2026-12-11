@@ -23,7 +23,8 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
-import './theme.css';
+import './theme.css'
+import { sectionTextStyle } from '@/themes/section-style';
 import {
   SOCIAL_ICONS,
   SOCIAL_LABELS,
@@ -139,11 +140,13 @@ function SectionHead({
   eyebrow,
   title,
   lede,
+  textStyle,
 }: {
   idx: string;
   eyebrow?: string;
   title: string;
   lede?: string;
+  textStyle?: CSSProperties;
 }): ReactNode {
   return (
     <div className="mono-section__head">
@@ -156,8 +159,8 @@ function SectionHead({
           </>
         ) : null}
       </div>
-      <h2 className="mono-section__title">{title}</h2>
-      {lede ? <p className="mono-section__lede">{lede}</p> : null}
+      <h2 className="mono-section__title" style={textStyle}>{title}</h2>
+      {lede ? <p className="mono-section__lede" style={textStyle}>{lede}</p> : null}
     </div>
   );
 }
@@ -727,6 +730,7 @@ export default function MonolithTheme({
   const themeVars = {
     '--mono-head': site.fontPair.head,
     '--mono-body': site.fontPair.body,
+    '--mono-font': site.fontKey || 'serif',
     '--mono-accent': site.accent || '#0F766E',
     '--mono-soft': site.accentSoftBg,
     '--mono-muted': site.accentMutedBg,
@@ -798,7 +802,8 @@ export default function MonolithTheme({
       {/* ---------------------------------------------------------- */}
       {/* FULL-SCREEN COVER HERO (Image Fills Screen, Copy Overlaid) */}
       {/* ---------------------------------------------------------- */}
-      <section className="mono-hero">
+      {site.sections.hero ? (
+      <section className={`mono-hero${site.heroShade ? ' mono-hero--shade' : ''}`}>
         <div className="mono-hero__backdrop">
           {site.coverImage ? (
             <img
@@ -857,11 +862,13 @@ export default function MonolithTheme({
                 </span>
               </div>
 
-              <h1 className="mono-hero__title" style={{ fontSize: heroTitleSize }}>
-                {site.name}
-              </h1>
+              {site.heroNameKeep !== false ? (
+                <h1 className="mono-hero__title" style={{ fontSize: heroTitleSize, ...sectionTextStyle(site.textStyles, 'hero') }}>
+                  {site.name}
+                </h1>
+              ) : null}
 
-              {site.tagline ? <p className="mono-hero__lede">{site.tagline}</p> : null}
+              {site.tagline ? <p className="mono-hero__lede" style={sectionTextStyle(site.textStyles, 'tagline')}>{site.tagline}</p> : null}
 
               {site.reviewCount > 0 ? (
                 <div className="mono-hero__rating-bar">
@@ -994,6 +1001,36 @@ export default function MonolithTheme({
           </div>
         </div>
       </section>
+      ) : null}
+
+      {/* Scrolling text strip below the hero (site_theme.scrollWords). */}
+      {site.scrollShow !== false && site.scrollWords ? (
+        <div className="mono-ticker" aria-hidden="true">
+          <div className="mono-ticker__track">
+            {[0, 1].map((i) => (
+              <span className="mono-ticker__item" key={i}>
+                {site.scrollWords} <span className="mono-ticker__dot">•</span>{' '}
+              </span>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {/* Enrolment banner (site_theme.enroll*). */}
+      {site.enrollShow !== false && site.enrollWords ? (
+        <a
+          className={`mono-enroll-banner${site.enrollOutline ? ' mono-enroll-banner--outline' : ''}`}
+          href={site.whatsappHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            backgroundColor: site.enrollColor || undefined,
+            ...(site.enrollOutline ? { borderColor: site.enrollOutline, color: site.enrollOutline } : {}),
+          }}
+        >
+          {site.enrollWords}
+        </a>
+      ) : null}
 
       {/* ---------------------------------------------------------- */}
       {/* DUAL COUNTER-ROLLING KINETIC TYPOGRAPHY TRACKS             */}
@@ -1024,7 +1061,7 @@ export default function MonolithTheme({
       {/* ---------------------------------------------------------- */}
       {/* Stats Slabs                                                */}
       {/* ---------------------------------------------------------- */}
-      {site.stats.length > 0 ? (
+      {site.sections.stats && site.stats.length > 0 ? (
         <section className="mono-section" style={{ paddingBlock: '3.5rem' }}>
           <div className="mono-container">
             <div className="mono-stats-grid">
@@ -1046,7 +1083,7 @@ export default function MonolithTheme({
       {/* ---------------------------------------------------------- */}
       {/* Services Section                                           */}
       {/* ---------------------------------------------------------- */}
-      {site.menuServices.length > 0 ? (
+      {site.sections.services && site.menuServices.length > 0 ? (
         <section id="services" className="mono-section">
           <div className="mono-container">
             <SectionHead
@@ -1054,13 +1091,14 @@ export default function MonolithTheme({
               eyebrow="Specialized Capabilities"
               title={wording.servicesTitle}
               lede={wording.servicesLede}
+              textStyle={sectionTextStyle(site.textStyles, 'services')}
             />
             <div className="mono-services-grid">
               {site.menuServices.map((service, index) => (
                 <div className="mono-service-slab" key={index}>
                   <span className="mono-service-slab__num">0{index + 1}</span>
                   <div className="mono-service-slab__body">
-                    <h3 className="mono-service-slab__title">{service}</h3>
+                    <h3 className="mono-service-slab__title" style={sectionTextStyle(site.textStyles, 'services')}>{service}</h3>
                     <span className="mono-tag mono-tag--accent">ACTIVE CRAFT SERVICE</span>
                   </div>
                 </div>
@@ -1073,7 +1111,7 @@ export default function MonolithTheme({
       {/* ---------------------------------------------------------- */}
       {/* Shop / Catalogue Section (NO PILLS, Sharp Index Tabs)     */}
       {/* ---------------------------------------------------------- */}
-      {site.items.length > 0 ? (
+      {site.sections.shop && site.items.length > 0 ? (
         <section id="shop" className="mono-section">
           <div className="mono-container">
             <SectionHead
@@ -1198,7 +1236,7 @@ export default function MonolithTheme({
       {/* ---------------------------------------------------------- */}
       {/* Gallery Showcase (Click for Fullscreen Lightbox)          */}
       {/* ---------------------------------------------------------- */}
-      {site.gallery.length > 0 ? (
+      {site.sections.gallery && site.gallery.length > 0 ? (
         <section id="gallery" className="mono-section">
           <div className="mono-container">
             <SectionHead
@@ -1234,7 +1272,7 @@ export default function MonolithTheme({
       {/* ---------------------------------------------------------- */}
       {/* Testimonials / Reviews                                     */}
       {/* ---------------------------------------------------------- */}
-      {site.testimonials.length > 0 ? (
+      {site.sections.reviews && site.testimonials.length > 0 ? (
         <section id="reviews" className="mono-section">
           <div className="mono-container">
             <SectionHead
@@ -1268,7 +1306,7 @@ export default function MonolithTheme({
       {/* ---------------------------------------------------------- */}
       {/* FAQ Accordions                                             */}
       {/* ---------------------------------------------------------- */}
-      {site.faq.length > 0 ? (
+      {site.sections.faq && site.faq.length > 0 ? (
         <section id="faq" className="mono-section">
           <div className="mono-container">
             <SectionHead
@@ -1276,16 +1314,17 @@ export default function MonolithTheme({
               eyebrow="Common Inquiries"
               title={wording.faqTitle}
               lede={wording.faqLede}
+              textStyle={sectionTextStyle(site.textStyles, 'faq')}
             />
             <div className="mono-faq-list">
               {site.faq.map((entry) => (
                 <details className="mono-faq-item" key={entry.q}>
                   <summary className="mono-faq-summary">
-                    <span>{entry.q}</span>
+                    <span style={sectionTextStyle(site.textStyles, 'faq')}>{entry.q}</span>
                     <span className="mono-faq-indicator">+</span>
                   </summary>
                   <div className="mono-faq-body">
-                    <p>{entry.a}</p>
+                    <p style={sectionTextStyle(site.textStyles, 'faq')}>{entry.a}</p>
                   </div>
                 </details>
               ))}
@@ -1297,7 +1336,7 @@ export default function MonolithTheme({
       {/* ---------------------------------------------------------- */}
       {/* Hours Schedule & Live Harare Clock                         */}
       {/* ---------------------------------------------------------- */}
-      {site.hours && site.hours.length > 0 ? (
+      {site.sections.hours && site.hours && site.hours.length > 0 ? (
         <section id="hours" className="mono-section">
           <div className="mono-container">
             <SectionHead
@@ -1305,6 +1344,7 @@ export default function MonolithTheme({
               eyebrow="Operational Calendar"
               title="Service Hours"
               lede={site.address ? `Find us at ${site.address} during the hours below.` : 'Our live hours, shown in Zimbabwe time.'}
+              textStyle={sectionTextStyle(site.textStyles, 'hours')}
             />
             <div className="mono-hours-block">
               <div className="mono-hours-head">
@@ -1344,6 +1384,7 @@ export default function MonolithTheme({
       {/* ---------------------------------------------------------- */}
       {/* Contact Concierge                                          */}
       {/* ---------------------------------------------------------- */}
+      {site.sections.contact ? (
       <section id="contact" className="mono-section">
         <div className="mono-container">
           <SectionHead
@@ -1351,6 +1392,7 @@ export default function MonolithTheme({
             eyebrow="Direct Concierge"
             title={wording.contactTitle}
             lede={wording.contactLede}
+            textStyle={sectionTextStyle(site.textStyles, 'contact')}
           />
           <div className="mono-contact-card">
             <div className="mono-contact-rows">
@@ -1435,10 +1477,12 @@ export default function MonolithTheme({
           </div>
         </div>
       </section>
+      ) : null}
 
       {/* ---------------------------------------------------------- */}
       {/* Footer                                                     */}
       {/* ---------------------------------------------------------- */}
+      {site.sections.footer ? (
       <footer className="mono-footer">
         <div className="mono-footer__inner">
           <div className="mono-footer__top">
@@ -1467,6 +1511,7 @@ export default function MonolithTheme({
           </div>
         </div>
       </footer>
+      ) : null}
 
       {/* ---------------------------------------------------------- */}
       {/* Quick-Inspect Monolithic Modal (NO PILLS)                  */}

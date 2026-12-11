@@ -2096,3 +2096,61 @@ body:has(.mono-root) {
     transition: none !important;
   }
 }
+
+/* Scrolling text strip below the hero (site_theme.scrollWords). */
+.mono-ticker {
+  overflow: hidden;
+  border-top: 1px solid var(--mono-hairline-bright);
+  border-bottom: 1px solid var(--mono-hairline-bright);
+  background: #000000;
+  color: #ffffff;
+}
+.mono-ticker__track {
+  display: flex;
+  width: max-content;
+  animation: mono-ticker-scroll 28s linear infinite;
+}
+.mono-ticker:hover .mono-ticker__track { animation-play-state: paused; }
+.mono-ticker__item {
+  padding: 0.55rem 1.5rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.mono-ticker__dot { opacity: 0.6; margin-left: 1.5rem; }
+@keyframes mono-ticker-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+/* Enrolment call-to-action banner (site_theme.enroll*). */
+.mono-enroll-banner {
+  display: block;
+  padding: 0.9rem 1.25rem;
+  text-align: center;
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: #fff;
+  background: var(--mono-accent, #0f766e);
+  text-decoration: none;
+}
+.mono-enroll-banner--outline {
+  background: transparent;
+  border: 2px solid currentColor;
+}
+.mono-enroll-banner:hover { opacity: 0.9; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mono-ticker__track { animation: none; }
+}
+
+/* Optional desktop hero shade (site_theme.heroShade). */
+.mono-hero--shade .mono-hero__scrim {
+  background: linear-gradient(
+    180deg,
+    rgba(5, 6, 8, 0.88) 0%,
+    rgba(5, 6, 8, 0.62) 40%,
+    rgba(5, 6, 8, 0.98) 100%
+  );
+}

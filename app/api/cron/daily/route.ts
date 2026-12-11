@@ -454,15 +454,15 @@ async function notifyExpiringTrialSubs(supabase: ReturnType<typeof getSupabase>)
 
     await sendWhatsAppMessage(
       biz.phone,
-      `⏳ *Trial Expiring in 7 Days*
+      `⏳ *Your listing expires in 7 days*
 
-Your 90-day free trial expires on ${trial.trial_expires_at?.slice(0, 10)}.
+Your free listing ends on ${trial.trial_expires_at?.slice(0, 10)}.
 
 To continue your listing:
 • Visit ${SITE_URL}/pay?business_id=${biz.business_id}
 • Or reply *renew* to see subscription options
 
-Your listing will become inactive after the trial ends.`
+Your listing will become inactive when it ends.`
     ).catch(() => {})
 
     await supabase
@@ -511,15 +511,15 @@ async function notifyExpiringTrialSubs3Day(supabase: ReturnType<typeof getSupaba
 
     await sendWhatsAppMessage(
       biz.phone,
-      `⚠️ *Trial Ends in 3 Days*
+      `⚠️ *Your listing ends in 3 days*
 
-Your 90-day free trial expires on ${trial.trial_expires_at?.slice(0, 10)}.
+Your free listing ends on ${trial.trial_expires_at?.slice(0, 10)}.
 
 Time to choose:
 • Reply *renew* for subscription options
 • Or visit ${SITE_URL}/pay?business_id=${biz.business_id}
 
-Your listing will become inactive after the trial ends.`
+Your listing will become inactive when it ends.`
     ).catch(() => {})
 
     await supabase
@@ -584,9 +584,9 @@ async function processExpiredTrialSubs(supabase: ReturnType<typeof getSupabase>)
 
     await sendWhatsAppMessage(
       biz.phone,
-      `⏰ *Your Free Trial Has Expired*
+      `⏰ *Your listing has ended*
 
-Your 90-day trial ended on ${trial.trial_expires_at?.slice(0, 10)}.
+Your free listing ended on ${trial.trial_expires_at?.slice(0, 10)}.
 
 Your listing is no longer visible in the directory.
 

@@ -67,6 +67,72 @@ async function readAgentAllowlist(): Promise<string[]> {
   return []
 }
 
+function nonNegativeInt(value: unknown, fallback = 0): number {
+  const n = Number(value)
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : fallback
+}
+
+/**
+ * AI limits are edited in a form, so coerce them before they reach the bot.
+ * A stray NaN or negative would otherwise be stored and silently disable a
+ * limit or an entire feature.
+ */
+function sanitizeSetting(key: string, value: unknown): unknown {
+  if (key === 'ai_usage_limits' && value && typeof value === 'object') {
+    const input = value as Record<string, Record<string, unknown>>
+    return (['free', 'premium', 'admin'] as const).reduce<Record<string, unknown>>((out, tier) => {
+      const row = input[tier] || {}
+      out[tier] = {
+        daily_requests: nonNegativeInt(row.daily_requests),
+        daily_tokens: nonNegativeInt(row.daily_tokens),
+        monthly_tokens: nonNegativeInt(row.monthly_tokens),
+      }
+      return out
+    }, {})
+  }
+
+  if (key === 'ai_feature_controls' && value && typeof value === 'object') {
+    const input = value as Record<string, Record<string, unknown>>
+    const out: Record<string, unknown> = {}
+    for (const [feature, raw] of Object.entries(input)) {
+      const row = raw || {}
+      const control: Record<string, unknown> = { enabled: row.enabled !== false }
+      if (row.daily_limit_per_biz !== undefined && row.daily_limit_per_biz !== '') {
+        control.daily_limit_per_biz = nonNegativeInt(row.daily_limit_per_biz)
+      }
+      if (row.monthly_limit_per_biz !== undefined && row.monthly_limit_per_biz !== '') {
+        control.monthly_limit_per_biz = nonNegativeInt(row.monthly_limit_per_biz)
+      }
+      out[feature] = control
+    }
+    return out
+  }
+
+  if (key === 'ai_quota_alerts' && value && typeof value === 'object') {
+    const input = value as Record<string, unknown>
+    const threshold = (raw: unknown) => Math.min(100, Math.max(1, nonNegativeInt(raw, 80)))
+    return {
+      warning_threshold_pct: threshold(input.warning_threshold_pct),
+      critical_threshold_pct: threshold(input.critical_threshold_pct),
+      notified_at: typeof input.notified_at === 'string' ? input.notified_at : null,
+    }
+  }
+
+  if (key === 'ai_model_config' && value && typeof value === 'object') {
+    const input = value as Record<string, unknown>
+    const models = Array.isArray(input.allowed_models)
+      ? input.allowed_models.filter((m): m is string => typeof m === 'string' && !!m.trim()).map(m => m.trim())
+      : []
+    return {
+      default_model: String(input.default_model || '').trim(),
+      fallback_model: String(input.fallback_model || '').trim(),
+      allowed_models: models,
+    }
+  }
+
+  return value
+}
+
 async function getJsonSetting<T>(key: string, defaultValue: T): Promise<T> {
   const raw = await getBotSetting(key)
   if (!raw) return defaultValue
@@ -161,7 +227,10 @@ export async function PATCH(request: Request) {
     }
 
     for (const [key, value] of entries) {
-      await setBotSetting(key, JSON.stringify(value))
+      const saved = await setBotSetting(key, JSON.stringify(sanitizeSetting(key, value)))
+      if (!saved) {
+        return NextResponse.json({ error: `could not save ${key}` }, { status: 500 })
+      }
     }
 
     return NextResponse.json({ ok: true })

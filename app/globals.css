@@ -269,91 +269,228 @@
   }
 }
 
-  /* Auto-generated comprehensive admin dark mode overrides */
-  html.admin-dark .bg-amber-100 { background-color: #1f2937 !important; }
-  html.admin-dark .bg-amber-400 { background-color: #1f2937 !important; }
-  html.admin-dark .bg-amber-50 { background-color: #1f2937 !important; }
-  html.admin-dark .bg-blue-100 { background-color: #1f2937 !important; }
-  html.admin-dark .bg-blue-50 { background-color: #1f2937 !important; }
-  html.admin-dark .bg-emerald-100 { background-color: #1f2937 !important; }
-  html.admin-dark .bg-emerald-50 { background-color: #1f2937 !important; }
-  html.admin-dark .bg-fuchsia-50 { background-color: #1f2937 !important; }
-  html.admin-dark .bg-gray-100 { background-color: #1f2937 !important; }
-  html.admin-dark .bg-gray-200 { background-color: #1f2937 !important; }
-  html.admin-dark .bg-gray-300 { background-color: #1f2937 !important; }
-  html.admin-dark .bg-gray-400 { background-color: #1f2937 !important; }
-  html.admin-dark .bg-gray-50 { background-color: #1f2937 !important; }
-  html.admin-dark .bg-green-100 { background-color: #1f2937 !important; }
-  html.admin-dark .bg-green-50 { background-color: #1f2937 !important; }
-  html.admin-dark .bg-indigo-100 { background-color: #1f2937 !important; }
-  html.admin-dark .bg-indigo-50 { background-color: #1f2937 !important; }
-  html.admin-dark .bg-orange-50 { background-color: #1f2937 !important; }
-  html.admin-dark .bg-purple-100 { background-color: #1f2937 !important; }
-  html.admin-dark .bg-red-100 { background-color: #1f2937 !important; }
-  html.admin-dark .bg-red-50 { background-color: #1f2937 !important; }
-  html.admin-dark .bg-sky-50 { background-color: #1f2937 !important; }
-  html.admin-dark .bg-surface { background-color: #111827 !important; }
-  html.admin-dark .bg-violet-100 { background-color: #1f2937 !important; }
-  html.admin-dark .bg-violet-50 { background-color: #1f2937 !important; }
-  html.admin-dark .bg-whatsapp-100 { background-color: #1f2937 !important; }
-  html.admin-dark .bg-whatsapp-200 { background-color: #1f2937 !important; }
-  html.admin-dark .bg-whatsapp-400 { background-color: #1f2937 !important; }
-  html.admin-dark .bg-whatsapp-50 { background-color: #1f2937 !important; }
-  html.admin-dark .bg-white { background-color: #1f2937 !important; }
-  html.admin-dark .bg-yellow-100 { background-color: #1f2937 !important; }
-  html.admin-dark .text-gray-600 { color: #f3f4f6 !important; }
-  html.admin-dark .text-gray-700 { color: #f3f4f6 !important; }
-  html.admin-dark .text-text-primary { color: #f3f4f6 !important; }
-  html.admin-dark .text-text-secondary { color: #9ca3af !important; }
-  html.admin-dark .border-amber-100 { border-color: #374151 !important; }
-  html.admin-dark .border-amber-200 { border-color: #374151 !important; }
-  html.admin-dark .border-amber-300 { border-color: #374151 !important; }
-  html.admin-dark .border-gray-100 { border-color: #374151 !important; }
-  html.admin-dark .border-gray-200 { border-color: #374151 !important; }
-  html.admin-dark .border-gray-300 { border-color: #374151 !important; }
-  html.admin-dark .border-gray-50 { border-color: #374151 !important; }
-  html.admin-dark .border-green-200 { border-color: #374151 !important; }
-  html.admin-dark .border-red-100 { border-color: #374151 !important; }
-  html.admin-dark .border-red-200 { border-color: #374151 !important; }
-  html.admin-dark .border-sky-100 { border-color: #374151 !important; }
-  html.admin-dark .border-whatsapp-100 { border-color: #374151 !important; }
-  html.admin-dark .border-whatsapp-200 { border-color: #374151 !important; }
-  html.admin-dark .border-whatsapp-300 { border-color: #374151 !important; }
-  html.admin-dark .border-whatsapp-400 { border-color: #374151 !important; }
-  html.admin-dark .border-white { border-color: #374151 !important; }
+/* --------------------------------------------------------------------------
+   Admin dark theme
+   Scoped to html.admin-dark (set by the toggle in the admin shell). The
+   palette below is curated class-by-class: neutral surfaces go dark, while
+   coloured badges keep a tint of their hue and get a light text colour so
+   every label stays readable instead of dark-on-dark.
+   -------------------------------------------------------------------------- */
 
-  /* Auto-generated opacity-variant admin dark mode overrides */
-  html.admin-dark .bg-black\/30 { background-color: rgba(0, 0, 0, 0.3) !important; }
-  html.admin-dark .bg-black\/40 { background-color: rgba(0, 0, 0, 0.4) !important; }
-  html.admin-dark .bg-black\/55 { background-color: rgba(0, 0, 0, 0.55) !important; }
-  html.admin-dark .bg-blue-50\/50 { background-color: rgba(31, 41, 55, 0.5) !important; }
-  html.admin-dark .bg-gray-50\/50 { background-color: rgba(31, 41, 55, 0.5) !important; }
-  html.admin-dark .bg-red-50\/30 { background-color: rgba(31, 41, 55, 0.3) !important; }
-  html.admin-dark .bg-red-50\/50 { background-color: rgba(31, 41, 55, 0.5) !important; }
-  html.admin-dark .bg-sky-50\/60 { background-color: rgba(31, 41, 55, 0.6) !important; }
-  html.admin-dark .bg-surface\/40 { background-color: rgba(31, 41, 55, 0.4) !important; }
-  html.admin-dark .bg-surface\/50 { background-color: rgba(31, 41, 55, 0.5) !important; }
-  html.admin-dark .bg-surface\/60 { background-color: rgba(31, 41, 55, 0.6) !important; }
-  html.admin-dark .bg-surface\/70 { background-color: rgba(31, 41, 55, 0.7) !important; }
-  html.admin-dark .bg-surface\/80 { background-color: rgba(31, 41, 55, 0.8) !important; }
-  html.admin-dark .bg-whatsapp-50\/30 { background-color: rgba(31, 41, 55, 0.3) !important; }
-  html.admin-dark .bg-whatsapp-50\/50 { background-color: rgba(31, 41, 55, 0.5) !important; }
-  html.admin-dark .bg-whatsapp-50\/70 { background-color: rgba(31, 41, 55, 0.7) !important; }
-  html.admin-dark .bg-whatsapp-50\/80 { background-color: rgba(31, 41, 55, 0.8) !important; }
-  html.admin-dark .bg-whatsapp-500\/90 { background-color: rgba(37, 211, 102, 0.9) !important; }
-  html.admin-dark .bg-white\/10 { background-color: rgba(31, 41, 55, 0.1) !important; }
-  html.admin-dark .bg-white\/20 { background-color: rgba(31, 41, 55, 0.2) !important; }
-  html.admin-dark .bg-white\/70 { background-color: rgba(31, 41, 55, 0.7) !important; }
-  html.admin-dark .bg-white\/80 { background-color: rgba(31, 41, 55, 0.8) !important; }
-  html.admin-dark .bg-white\/90 { background-color: rgba(31, 41, 55, 0.9) !important; }
-  html.admin-dark .bg-white\/95 { background-color: rgba(31, 41, 55, 0.95) !important; }
-  html.admin-dark .border-gray-200\/50 { border-color: rgba(55, 65, 81, 0.5) !important; }
-  html.admin-dark .border-gray-200\/70 { border-color: rgba(55, 65, 81, 0.7) !important; }
-  html.admin-dark .border-gray-200\/80 { border-color: rgba(55, 65, 81, 0.8) !important; }
-  html.admin-dark .border-whatsapp-200\/70 { border-color: rgba(55, 65, 81, 0.7) !important; }
-  html.admin-dark .border-whatsapp-300\/40 { border-color: rgba(55, 65, 81, 0.4) !important; }
-  html.admin-dark .border-white\/30 { border-color: rgba(55, 65, 81, 0.3) !important; }
-  html.admin-dark .border-white\/80 { border-color: rgba(55, 65, 81, 0.8) !important; }
-  html.admin-dark .text-text-secondary\/50 { color: rgba(156, 163, 175, 0.5) !important; }
-  html.admin-dark .text-white\/80 { color: rgba(243, 244, 246, 0.8) !important; }
-  html.admin-dark .text-white\/85 { color: rgba(243, 244, 246, 0.85) !important; }
+html.admin-dark {
+  color-scheme: dark;
+}
+
+/* Page + shell surfaces ------------------------------------------------ */
+html.admin-dark .bg-\[\#f6f8f7\] { background-color: #0b1220 !important; }
+html.admin-dark .bg-white,
+html.admin-dark .bg-white\/70,
+html.admin-dark .bg-white\/75,
+html.admin-dark .bg-white\/80,
+html.admin-dark .bg-white\/90,
+html.admin-dark .bg-white\/95 { background-color: #1f2937 !important; }
+html.admin-dark .bg-white\/60 { background-color: rgba(31, 41, 55, 0.6) !important; }
+
+html.admin-dark .bg-surface { background-color: #111827 !important; }
+html.admin-dark .bg-surface\/40 { background-color: rgba(17, 24, 39, 0.4) !important; }
+html.admin-dark .bg-surface\/50 { background-color: rgba(17, 24, 39, 0.5) !important; }
+html.admin-dark .bg-surface\/60 { background-color: rgba(17, 24, 39, 0.6) !important; }
+html.admin-dark .bg-surface\/70 { background-color: rgba(17, 24, 39, 0.7) !important; }
+html.admin-dark .bg-surface\/80 { background-color: rgba(17, 24, 39, 0.8) !important; }
+
+html.admin-dark .bg-gray-50 { background-color: #111827 !important; }
+html.admin-dark .bg-gray-50\/50 { background-color: rgba(17, 24, 39, 0.5) !important; }
+html.admin-dark .bg-gray-100 { background-color: #1f2937 !important; }
+html.admin-dark .bg-gray-200 { background-color: #374151 !important; }
+html.admin-dark .bg-gray-300 { background-color: #4b5563 !important; }
+html.admin-dark .bg-gray-400 { background-color: #6b7280 !important; }
+html.admin-dark .bg-text-primary\/30 { background-color: rgba(0, 0, 0, 0.55) !important; }
+
+/* Neutral text -------------------------------------------------------- */
+html.admin-dark .text-text-primary,
+html.admin-dark .text-gray-900,
+html.admin-dark .text-gray-800,
+html.admin-dark .text-black { color: #f3f4f6 !important; }
+html.admin-dark .text-text-secondary,
+html.admin-dark .text-gray-700,
+html.admin-dark .text-gray-600 { color: #d1d5db !important; }
+html.admin-dark .text-gray-500,
+html.admin-dark .text-gray-400 { color: #9ca3af !important; }
+html.admin-dark .text-gray-300 { color: #6b7280 !important; }
+html.admin-dark .text-text-secondary\/50 { color: rgba(156, 163, 175, 0.6) !important; }
+
+/* Neutral borders / dividers ----------------------------------------- */
+html.admin-dark .border-gray-50,
+html.admin-dark .border-gray-100,
+html.admin-dark .border-gray-200,
+html.admin-dark .border-gray-300,
+html.admin-dark .border-white { border-color: #374151 !important; }
+html.admin-dark .border-gray-200\/50 { border-color: rgba(55, 65, 81, 0.5) !important; }
+html.admin-dark .border-gray-200\/70 { border-color: rgba(55, 65, 81, 0.7) !important; }
+html.admin-dark .border-gray-200\/80 { border-color: rgba(55, 65, 81, 0.8) !important; }
+html.admin-dark .border-white\/30 { border-color: rgba(255, 255, 255, 0.16) !important; }
+html.admin-dark .border-white\/80 { border-color: rgba(255, 255, 255, 0.12) !important; }
+html.admin-dark .divide-gray-50 > :not([hidden]) ~ :not([hidden]),
+html.admin-dark .divide-gray-100 > :not([hidden]) ~ :not([hidden]) { border-color: #374151 !important; }
+html.admin-dark .ring-gray-100,
+html.admin-dark .ring-gray-200 { --tw-ring-color: #374151 !important; }
+
+/* Red ----------------------------------------------------------------- */
+html.admin-dark .bg-red-50,
+html.admin-dark .bg-red-100 { background-color: rgba(239, 68, 68, 0.16) !important; }
+html.admin-dark .bg-red-50\/30 { background-color: rgba(239, 68, 68, 0.1) !important; }
+html.admin-dark .bg-red-50\/50 { background-color: rgba(239, 68, 68, 0.14) !important; }
+html.admin-dark .border-red-100,
+html.admin-dark .border-red-200 { border-color: rgba(248, 113, 113, 0.38) !important; }
+html.admin-dark .text-red-500,
+html.admin-dark .text-red-600,
+html.admin-dark .text-red-700,
+html.admin-dark .text-red-800 { color: #fca5a5 !important; }
+
+/* Amber --------------------------------------------------------------- */
+html.admin-dark .bg-amber-50,
+html.admin-dark .bg-amber-100 { background-color: rgba(245, 158, 11, 0.16) !important; }
+html.admin-dark .border-amber-100,
+html.admin-dark .border-amber-200,
+html.admin-dark .border-amber-300 { border-color: rgba(251, 191, 36, 0.4) !important; }
+html.admin-dark .text-amber-600,
+html.admin-dark .text-amber-700,
+html.admin-dark .text-amber-800,
+html.admin-dark .text-amber-900 { color: #fcd34d !important; }
+
+/* Blue ---------------------------------------------------------------- */
+html.admin-dark .bg-blue-50,
+html.admin-dark .bg-blue-100 { background-color: rgba(59, 130, 246, 0.16) !important; }
+html.admin-dark .bg-blue-50\/50 { background-color: rgba(59, 130, 246, 0.12) !important; }
+html.admin-dark .border-blue-200 { border-color: rgba(96, 165, 250, 0.4) !important; }
+html.admin-dark .text-blue-600,
+html.admin-dark .text-blue-700,
+html.admin-dark .text-blue-800 { color: #93c5fd !important; }
+
+/* Sky ----------------------------------------------------------------- */
+html.admin-dark .bg-sky-50 { background-color: rgba(14, 165, 233, 0.16) !important; }
+html.admin-dark .bg-sky-50\/60 { background-color: rgba(14, 165, 233, 0.12) !important; }
+html.admin-dark .border-sky-100 { border-color: rgba(56, 189, 248, 0.4) !important; }
+html.admin-dark .text-sky-700 { color: #7dd3fc !important; }
+
+/* Emerald / green ----------------------------------------------------- */
+html.admin-dark .bg-emerald-50,
+html.admin-dark .bg-emerald-100 { background-color: rgba(16, 185, 129, 0.16) !important; }
+html.admin-dark .bg-green-50,
+html.admin-dark .bg-green-100 { background-color: rgba(34, 197, 94, 0.16) !important; }
+html.admin-dark .border-green-200 { border-color: rgba(74, 222, 128, 0.4) !important; }
+html.admin-dark .text-emerald-700,
+html.admin-dark .text-green-600,
+html.admin-dark .text-green-700,
+html.admin-dark .text-green-800 { color: #86efac !important; }
+
+/* Indigo / violet / purple / fuchsia / orange ------------------------- */
+html.admin-dark .bg-indigo-50,
+html.admin-dark .bg-indigo-100 { background-color: rgba(99, 102, 241, 0.16) !important; }
+html.admin-dark .bg-violet-50,
+html.admin-dark .bg-violet-100 { background-color: rgba(139, 92, 246, 0.16) !important; }
+html.admin-dark .bg-purple-100 { background-color: rgba(168, 85, 247, 0.16) !important; }
+html.admin-dark .bg-fuchsia-50 { background-color: rgba(217, 70, 239, 0.16) !important; }
+html.admin-dark .bg-orange-50 { background-color: rgba(249, 115, 22, 0.16) !important; }
+html.admin-dark .text-indigo-600,
+html.admin-dark .text-indigo-700 { color: #a5b4fc !important; }
+html.admin-dark .text-violet-700 { color: #c4b5fd !important; }
+html.admin-dark .text-purple-600,
+html.admin-dark .text-purple-700 { color: #d8b4fe !important; }
+html.admin-dark .text-fuchsia-700 { color: #f0abfc !important; }
+html.admin-dark .text-orange-700 { color: #fdba74 !important; }
+
+/* Yellow --------------------------------------------------------------- */
+html.admin-dark .bg-yellow-100 { background-color: rgba(234, 179, 8, 0.16) !important; }
+html.admin-dark .text-yellow-700 { color: #fde047 !important; }
+
+/* WhatsApp green ------------------------------------------------------- */
+html.admin-dark .bg-whatsapp-50 { background-color: rgba(37, 211, 102, 0.12) !important; }
+html.admin-dark .bg-whatsapp-50\/30 { background-color: rgba(37, 211, 102, 0.08) !important; }
+html.admin-dark .bg-whatsapp-50\/40 { background-color: rgba(37, 211, 102, 0.1) !important; }
+html.admin-dark .bg-whatsapp-50\/50 { background-color: rgba(37, 211, 102, 0.12) !important; }
+html.admin-dark .bg-whatsapp-50\/70 { background-color: rgba(37, 211, 102, 0.16) !important; }
+html.admin-dark .bg-whatsapp-50\/80 { background-color: rgba(37, 211, 102, 0.18) !important; }
+html.admin-dark .bg-whatsapp-100 { background-color: rgba(37, 211, 102, 0.18) !important; }
+html.admin-dark .bg-whatsapp-200 { background-color: rgba(37, 211, 102, 0.24) !important; }
+html.admin-dark .border-whatsapp-100,
+html.admin-dark .border-whatsapp-200,
+html.admin-dark .border-whatsapp-300,
+html.admin-dark .border-whatsapp-400 { border-color: rgba(75, 198, 126, 0.4) !important; }
+html.admin-dark .border-whatsapp-200\/70 { border-color: rgba(75, 198, 126, 0.3) !important; }
+html.admin-dark .border-whatsapp-300\/40 { border-color: rgba(75, 198, 126, 0.24) !important; }
+html.admin-dark .text-whatsapp-600 { color: #4bc67e !important; }
+html.admin-dark .text-whatsapp-700 { color: #6bd095 !important; }
+html.admin-dark .text-whatsapp-800 { color: #96deb3 !important; }
+html.admin-dark .text-whatsapp-900 { color: #c0ebd1 !important; }
+
+/* Gradients used inside admin cards/headers --------------------------- */
+html.admin-dark .from-white { --tw-gradient-from: #1f2937 var(--tw-gradient-from-position); }
+html.admin-dark .to-white { --tw-gradient-to: #1f2937 var(--tw-gradient-to-position); }
+html.admin-dark .from-gray-100 { --tw-gradient-from: #1f2937 var(--tw-gradient-from-position); --tw-gradient-to: rgba(31, 41, 55, 0) var(--tw-gradient-to-position); }
+html.admin-dark .to-gray-200 { --tw-gradient-to: #374151 var(--tw-gradient-to-position); }
+html.admin-dark .from-whatsapp-50 { --tw-gradient-from: rgba(37, 211, 102, 0.12) var(--tw-gradient-from-position); --tw-gradient-to: rgba(37, 211, 102, 0) var(--tw-gradient-to-position); }
+html.admin-dark .from-whatsapp-100 { --tw-gradient-from: rgba(37, 211, 102, 0.18) var(--tw-gradient-from-position); --tw-gradient-to: rgba(37, 211, 102, 0) var(--tw-gradient-to-position); }
+html.admin-dark .to-whatsapp-50\/60 { --tw-gradient-to: rgba(37, 211, 102, 0.1) var(--tw-gradient-to-position); }
+html.admin-dark .to-whatsapp-200 { --tw-gradient-to: rgba(37, 211, 102, 0.24) var(--tw-gradient-to-position); }
+
+/* Shadows -------------------------------------------------------------- */
+html.admin-dark .shadow-card,
+html.admin-dark .shadow-card-hover,
+html.admin-dark .shadow-dropdown,
+html.admin-dark .shadow-sm { box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.5) !important; }
+html.admin-dark .shadow-md,
+html.admin-dark .shadow-lg,
+html.admin-dark .shadow-xl { box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.7) !important; }
+
+/* Charts (recharts) keep their SVG attributes; override them by CSS so the
+   grid, axes, legend and tooltips stay legible on dark cards. */
+html.admin-dark .recharts-cartesian-grid line { stroke: #374151 !important; }
+html.admin-dark .recharts-text { fill: #9ca3af !important; }
+html.admin-dark .recharts-legend-item-text { color: #d1d5db !important; }
+html.admin-dark .recharts-tooltip-cursor { fill: rgba(255, 255, 255, 0.06) !important; }
+html.admin-dark .recharts-default-tooltip {
+  background-color: #111827 !important;
+  border-color: #374151 !important;
+  color: #e5e7eb !important;
+}
+html.admin-dark .recharts-tooltip-label,
+html.admin-dark .recharts-tooltip-item,
+html.admin-dark .recharts-tooltip-item-name,
+html.admin-dark .recharts-tooltip-item-value { color: #e5e7eb !important; }
+
+/* Native form controls + scrollbars ----------------------------------- */
+html.admin-dark input,
+html.admin-dark select,
+html.admin-dark textarea { color-scheme: dark; }
+html.admin-dark input::placeholder,
+html.admin-dark textarea::placeholder { color: #6b7280; }
+html.admin-dark .scrollbar-thin::-webkit-scrollbar-track { background-color: #111827; }
+html.admin-dark .scrollbar-thin::-webkit-scrollbar-thumb { background-color: #4b5563; }
+
+/* Interaction states (Tailwind hover:/focus:/active: variants need their own
+   rules; the base-class overrides above do not reach them). */
+html.admin-dark .hover\:bg-surface:hover { background-color: #334155 !important; }
+html.admin-dark .hover\:bg-surface\/40:hover { background-color: rgba(51, 65, 85, 0.4) !important; }
+html.admin-dark .hover\:bg-surface\/50:hover,
+html.admin-dark .active\:bg-surface\/80:active { background-color: rgba(51, 65, 85, 0.6) !important; }
+html.admin-dark .hover\:bg-gray-100:hover { background-color: #374151 !important; }
+html.admin-dark .hover\:bg-gray-200:hover { background-color: #4b5563 !important; }
+html.admin-dark .hover\:bg-red-50:hover,
+html.admin-dark .hover\:bg-red-100:hover { background-color: rgba(239, 68, 68, 0.24) !important; }
+html.admin-dark .hover\:bg-amber-100:hover { background-color: rgba(245, 158, 11, 0.24) !important; }
+html.admin-dark .hover\:bg-blue-100:hover { background-color: rgba(59, 130, 246, 0.24) !important; }
+html.admin-dark .hover\:bg-violet-100:hover { background-color: rgba(139, 92, 246, 0.24) !important; }
+html.admin-dark .hover\:bg-emerald-100:hover { background-color: rgba(16, 185, 129, 0.24) !important; }
+html.admin-dark .hover\:bg-whatsapp-50:hover,
+html.admin-dark .hover\:bg-whatsapp-50\/30:hover { background-color: rgba(37, 211, 102, 0.16) !important; }
+html.admin-dark .hover\:bg-whatsapp-100:hover { background-color: rgba(37, 211, 102, 0.24) !important; }
+html.admin-dark .hover\:bg-whatsapp-200:hover { background-color: rgba(37, 211, 102, 0.3) !important; }
+html.admin-dark .hover\:text-text-primary:hover { color: #f3f4f6 !important; }
+html.admin-dark .hover\:text-text-secondary:hover,
+html.admin-dark .group:hover .group-hover\:text-text-secondary { color: #9ca3af !important; }
+html.admin-dark .hover\:text-red-600:hover { color: #fca5a5 !important; }
+html.admin-dark .hover\:border-whatsapp-200:hover,
+html.admin-dark .hover\:border-whatsapp-300:hover { border-color: rgba(75, 198, 126, 0.5) !important; }
+html.admin-dark .focus-visible\:bg-surface:focus-visible { background-color: #334155 !important; }
+html.admin-dark .focus-visible\:ring-offset-2:focus-visible { --tw-ring-offset-color: #111827 !important; }

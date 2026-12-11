@@ -27,11 +27,19 @@ const POPULAR_CATEGORIES = [
   'Health & Medical',
 ]
 
+// Towns worth pre-rendering at build time; everything else waits for a visitor.
+const PRERENDER_CITIES = ['Harare', 'Bulawayo', 'Chitungwiza', 'Mutare', 'Gweru', 'Kwekwe', 'Masvingo', 'Chinhoyi']
+
 export async function generateStaticParams() {
+  // Every page rendered here asks Gemini for one SEO paragraph. Six categories
+  // across all 73 towns is 438 requests, which on its own can exhaust a free
+  // daily quota during a cold build. Pre-build only the biggest towns; the rest
+  // are generated on first visit (dynamicParams) and cached for seven days.
+  const cities = zimbabweCities.filter((city) => PRERENDER_CITIES.includes(city.name))
   const params: { slug: string }[] = []
   for (const cat of POPULAR_CATEGORIES) {
     const catKey = cat.toLowerCase().replace(/\s+/g, '-')
-    for (const city of zimbabweCities) {
+    for (const city of cities) {
       const cityKey = city.name.toLowerCase().replace(/\s+/g, '-')
       params.push({ slug: `${catKey}-${cityKey}` })
     }

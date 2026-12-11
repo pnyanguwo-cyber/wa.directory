@@ -27,3 +27,28 @@ export async function setBotSetting(key: string, value: string): Promise<boolean
     return false
   }
 }
+
+export async function deleteBotSetting(key: string): Promise<boolean> {
+  try {
+    const { error } = await getSupabase().from('bot_settings').delete().eq('key', key)
+    return !error
+  } catch {
+    return false
+  }
+}
+
+/** Deletes every setting whose key starts with `prefix`; returns the keys removed. */
+export async function deleteBotSettingsWithPrefix(prefix: string): Promise<string[]> {
+  try {
+    const { data, error } = await getSupabase()
+      .from('bot_settings')
+      .delete()
+      .like('key', `${prefix}%`)
+      .select('key')
+    if (error) return []
+    return ((data || []) as { key: string }[]).map(row => row.key)
+  } catch {
+    return []
+  }
+}
+

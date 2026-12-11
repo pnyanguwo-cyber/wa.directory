@@ -2828,3 +2828,57 @@ body:has(.market-root) {
     font-size: 0.88rem;
   }
 }
+
+/* Scrolling text strip below the hero (site_theme.scrollWords). */
+.market-ticker {
+  overflow: hidden;
+  border-top: 1px solid var(--market-hairline);
+  border-bottom: 1px solid var(--market-hairline);
+  background: linear-gradient(90deg, #101622 0%, #151d2a 50%, #101622 100%);
+  color: #ffffff;
+}
+.market-ticker__track {
+  display: flex;
+  width: max-content;
+  animation: marketTicker 28s linear infinite;
+}
+.market-ticker:hover .market-ticker__track { animation-play-state: paused; }
+.market-ticker__item {
+  padding: 0.55rem 1.5rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.market-ticker__dot { opacity: 0.6; margin-left: 1.5rem; }
+
+/* Enrolment call-to-action banner (site_theme.enroll*). */
+.market-enroll-banner {
+  display: block;
+  padding: 0.9rem 1.25rem;
+  text-align: center;
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: #fff;
+  background: var(--market-accent, #b4531f);
+  text-decoration: none;
+}
+.market-enroll-banner--outline {
+  background: transparent;
+  border: 2px solid currentColor;
+}
+.market-enroll-banner:hover { opacity: 0.9; }
+
+@media (prefers-reduced-motion: reduce) {
+  .market-ticker__track { animation: none; }
+}
+
+/* Optional desktop hero shade (site_theme.heroShade). */
+.market-hero--shade .market-hero__scrim {
+  background: linear-gradient(
+    180deg,
+    rgba(8, 12, 18, 0.78) 0%,
+    rgba(8, 12, 18, 0.55) 40%,
+    rgba(8, 12, 18, 0.96) 100%
+  );
+}

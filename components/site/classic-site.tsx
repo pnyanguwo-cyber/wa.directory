@@ -2,12 +2,13 @@ import { generateSiteContent } from '@/lib/site-generation'
 import { parseSiteContent, servicesToCards, hoursRenderable } from '@/lib/site-content'
 import Image from 'next/image'
 import Link from 'next/link'
-import type { Business, BusinessItem } from '@/types'
+import type { Business, BusinessItem, SiteTextStyleSection } from '@/types'
+import type { CSSProperties } from 'react'
 import { SOCIAL_META, SocialIcon, getSocialLinks } from '@/components/social-icons'
 import { digitsOnly } from '@/lib/phone'
 import { formatPrice, getInitials, dedupeCategories } from '@/lib/utils'
 import { accentFor } from '@/lib/category-style'
-import { getPreset } from '@/lib/site-design'
+import { getPreset, SECTION_TEXT_SIZES, SECTION_FONT_FAMILIES } from '@/lib/site-design'
 import { washForLuminance, withOverlay } from '@/lib/image-luminance'
 import { getFontPair } from '@/lib/site-fonts'
 
@@ -90,6 +91,17 @@ export default async function ClassicSiteView({
   // Section switches: a missing key means visible, so existing sites are
   // unchanged until an owner/admin hides something in the editor.
   const hidden = blocks.sections || {}
+  const textStyleSize = Object.fromEntries(SECTION_TEXT_SIZES.map(s => [s.key, s.rem]))
+  const textStyles: Partial<Record<SiteTextStyleSection, CSSProperties>> = {}
+  for (const [key, style] of Object.entries(blocks.textStyle || {})) {
+    if (!style || typeof style !== 'object') continue
+    const resolved: CSSProperties = {}
+    if (style.color) resolved.color = style.color
+    if (style.outline) resolved.WebkitTextStroke = `1px ${style.outline}`
+    if (style.size && textStyleSize[style.size]) resolved.fontSize = textStyleSize[style.size]
+    if (style.font) resolved.fontFamily = SECTION_FONT_FAMILIES[style.font] || getFontPair(style.font).head
+    if (Object.keys(resolved).length > 0) textStyles[key as SiteTextStyleSection] = resolved
+  }
   const show = {
     hero: hidden.hero !== false,
     stats: hidden.stats !== false,
@@ -459,9 +471,14 @@ export default async function ClassicSiteView({
               <h1
                 className="text-[clamp(2.25rem,5.5vw,4.25rem)] font-black tracking-[-0.035em] leading-[1.04] drop-shadow-[0_2px_6px_rgba(0,0,0,0.55)] drop-shadow-[0_8px_22px_rgba(0,0,0,0.35)] bg-clip-text text-transparent animate-gloss-sheen"
                 style={{
-                  backgroundImage: isHeroDark
-                    ? `linear-gradient(100deg, #ffffff 0%, #ffffff 40%, color-mix(in srgb, ${accent} 75%, #ffffff) 50%, #ffffff 60%, #ffffff 100%)`
-                    : `linear-gradient(100deg, #111B21 0%, #111B21 40%, color-mix(in srgb, ${accent} 65%, #111B21) 50%, #111B21 60%, #111B21 100%)`,
+                  ...textStyles.hero,
+                  ...(textStyles.hero?.color
+                    ? { backgroundImage: 'none', WebkitTextFillColor: textStyles.hero.color }
+                    : {
+                        backgroundImage: isHeroDark
+                          ? `linear-gradient(100deg, #ffffff 0%, #ffffff 40%, color-mix(in srgb, ${accent} 75%, #ffffff) 50%, #ffffff 60%, #ffffff 100%)`
+                          : `linear-gradient(100deg, #111B21 0%, #111B21 40%, color-mix(in srgb, ${accent} 65%, #111B21) 50%, #111B21 60%, #111B21 100%)`,
+                      }),
                   backgroundSize: '200% auto',
                 }}
               >
@@ -473,6 +490,7 @@ export default async function ClassicSiteView({
                 className={`mt-4 text-[clamp(1.15rem,2.4vw,1.75rem)] font-semibold leading-snug max-w-2xl [text-shadow:0_1px_3px_rgba(0,0,0,0.6)] ${
                   isHeroDark ? 'text-white/90' : 'text-text-secondary'
                 }`}
+                style={textStyles.tagline}
               >
                 <TypingTagline
                   baseText={tagline}
@@ -610,7 +628,7 @@ export default async function ClassicSiteView({
                 <p className="text-xs font-extrabold uppercase tracking-[0.14em]" style={{ color: accent }}>
                   What we do
                 </p>
-                <h2 className="mt-2 text-[clamp(1.75rem,3.5vw,2.5rem)] font-black tracking-tight leading-tight">
+                <h2 className="mt-2 text-[clamp(1.75rem,3.5vw,2.5rem)] font-black tracking-tight leading-tight" style={textStyles.services}>
                   Services built around you
                 </h2>
                 <p className="mt-3 text-text-secondary text-[15px] sm:text-base leading-relaxed">
@@ -911,7 +929,7 @@ export default async function ClassicSiteView({
                 <p className="text-xs font-extrabold uppercase tracking-[0.14em]" style={{ color: accent }}>
                   FAQ
                 </p>
-                <h2 className="mt-2 text-[clamp(1.75rem,3.5vw,2.5rem)] font-black tracking-tight leading-tight">
+                <h2 className="mt-2 text-[clamp(1.75rem,3.5vw,2.5rem)] font-black tracking-tight leading-tight" style={textStyles.faq}>
                   Frequently answered questions
                 </h2>
                 <p className="mt-2 text-text-secondary text-[15px] sm:text-base leading-relaxed">
@@ -934,7 +952,7 @@ export default async function ClassicSiteView({
                 <p className="text-xs font-extrabold uppercase tracking-[0.14em]" style={{ color: accent }}>
                   Business Hours
                 </p>
-                <h2 className="mt-2 text-[clamp(1.75rem,3.5vw,2.5rem)] font-black tracking-tight leading-tight">
+                <h2 className="mt-2 text-[clamp(1.75rem,3.5vw,2.5rem)] font-black tracking-tight leading-tight" style={textStyles.hours}>
                   When we&apos;re open
                 </h2>
                 <p className="mt-2 text-text-secondary text-[15px] sm:text-base leading-relaxed">
@@ -977,7 +995,7 @@ export default async function ClassicSiteView({
                 <p className="text-xs font-extrabold uppercase tracking-[0.14em] opacity-80">
                   Ready to connect?
                 </p>
-                <h2 className="mt-2 text-[clamp(2rem,4vw,3rem)] font-black tracking-tight leading-tight">
+                <h2 className="mt-2 text-[clamp(2rem,4vw,3rem)] font-black tracking-tight leading-tight" style={textStyles.contact}>
                   Let&apos;s get you sorted
                 </h2>
                 <p className="mt-3 text-[16px] sm:text-lg leading-relaxed opacity-90">

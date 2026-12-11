@@ -24,7 +24,7 @@ export default function WebsiteNotLive() {
         </h1>
         <p className="text-text-secondary text-sm sm:text-base mb-6 leading-relaxed">
           The business has been registered, but its website goes live once the listing is activated
-          (a paid plan or the free trial). Visit the listing to contact the business in the meantime.
+          (a paid plan). Visit the listing to contact the business in the meantime.
         </p>
         <div className="flex items-center justify-center gap-3 flex-wrap">
           <Link

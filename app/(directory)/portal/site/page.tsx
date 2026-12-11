@@ -24,6 +24,7 @@ export default async function PortalSitePage({ searchParams }: { searchParams: {
       siteSocials={business.site_socials || null}
       siteContent={business.site_content || null}
       themeGallery={themeGallery}
+      category={business.category?.[0] || ''}
     />
   )
 }

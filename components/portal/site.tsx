@@ -5,7 +5,9 @@ import { ChevronDown } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { ImageUploader } from '@/components/image-uploader'
 import { SOCIAL_KEYS, SOCIAL_META, SocialIcon, type SocialKey } from '@/components/social-icons'
-import { SITE_DESIGNS, SITE_FONTS } from '@/lib/site-design'
+import { SITE_DESIGNS, SITE_FONTS, SECTION_TEXT_SIZES, SECTION_TEXT_STYLE_TARGETS } from '@/lib/site-design'
+import { themeOrderFor } from '@/lib/site-design'
+import type { SiteDesignKey } from '@/types'
 import { Check, Droplets, Gem, LayoutTemplate, Layers, Palette, PanelTop, Sparkles, Zap, type LucideIcon } from 'lucide-react'
 
 const DESIGN_ICONS: Record<string, LucideIcon> = {
@@ -15,11 +17,25 @@ const DESIGN_ICONS: Record<string, LucideIcon> = {
   craft: Palette,
   glass: Droplets,
 }
-import type { SiteHoursEntry, SiteFaqEntry, SiteContentBlocks, SiteSectionVisibility, SiteVisuals } from '@/types'
+import type { SiteHoursEntry, SiteFaqEntry, SiteContentBlocks, SiteSectionVisibility, SiteVisuals, SiteTextStyleMap, SiteTextStyleSection, SectionTextStyleKey } from '@/types'
 import type { WebsiteThemeMeta } from '@/registry/websites'
 
 type ThemeKey = 'header' | 'hero' | 'shop' | 'contact' | 'accent'
-type SiteTheme = Record<ThemeKey, string> & { design?: string; font?: string; orientation?: string; overlay?: string; headerStyle?: string }
+type SiteTheme = Record<ThemeKey, string> & {
+  design?: string
+  font?: string
+  orientation?: string
+  overlay?: string
+  headerStyle?: string
+  heroShade?: string
+  heroName?: string
+  scrollWords?: string
+  scrollShow?: string
+  enrollWords?: string
+  enrollShow?: string
+  enrollColor?: string
+  enrollOutline?: string
+}
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
 // Every switchable band on the auto-website. The admin portal reuses this
@@ -151,6 +167,7 @@ export default function PortalSite({
   siteSocials,
   siteContent,
   themeGallery,
+  category,
   saveEndpoint = '/api/portal/site',
   aiEnabled = true,
 }: {
@@ -162,6 +179,7 @@ export default function PortalSite({
   siteServices: string
   siteContactEmail: string
   siteTheme?: Partial<SiteTheme> | null
+  category?: string | null
   siteSocials?: Partial<Record<SocialKey, string>> | null
   siteContent?: SiteContentBlocks | null
   themeGallery?: WebsiteThemeMeta[] | null
@@ -186,6 +204,14 @@ export default function PortalSite({
     orientation: siteTheme?.orientation || '',
     overlay: siteTheme?.overlay || '',
     headerStyle: siteTheme?.headerStyle || '',
+    heroShade: siteTheme?.heroShade || '',
+    heroName: siteTheme?.heroName || '',
+    scrollWords: siteTheme?.scrollWords || '',
+    scrollShow: siteTheme?.scrollShow || '',
+    enrollWords: siteTheme?.enrollWords || '',
+    enrollShow: siteTheme?.enrollShow || '',
+    enrollColor: siteTheme?.enrollColor || '',
+    enrollOutline: siteTheme?.enrollOutline || '',
   })
   const [prevDesign, setPrevDesign] = useState('')
   const [socials, setSocials] = useState<Record<SocialKey, string>>({
@@ -221,6 +247,31 @@ export default function PortalSite({
     return DAYS.map(day => set.find(h => h.day === day) || ({ day, open: '', close: '' } as SiteHoursEntry))
   })
   const [gallery, setGallery] = useState<string[]>(siteContent?.gallery || [])
+  const [textStyle, setTextStyle] = useState<SiteTextStyleMap>(() => siteContent?.textStyle || {})
+
+  function updateSectionTextStyle(
+    section: SiteTextStyleSection,
+    key: SectionTextStyleKey,
+    value: string,
+  ) {
+    setTextStyle(prev => {
+      const nextSection = { ...(prev[section] || {}) }
+      if (value) nextSection[key] = value
+      else delete nextSection[key]
+      const next = { ...prev }
+      if (Object.keys(nextSection).length > 0) next[section] = nextSection
+      else delete next[section]
+      return next
+    })
+  }
+
+  function clearSectionTextStyle(section: SiteTextStyleSection) {
+    setTextStyle(prev => {
+      const next = { ...prev }
+      delete next[section]
+      return next
+    })
+  }
   const [visuals, setVisuals] = useState<SiteVisuals>({
     hero: siteContent?.visuals?.hero || '',
     services: siteContent?.visuals?.services || '',
@@ -254,6 +305,7 @@ export default function PortalSite({
         contact: visuals.contact || '',
       },
       sections: Object.fromEntries(SECTION_TOGGLES.map(({ key }) => [key, sections[key] !== false])),
+      textStyle,
     },
   })
 
@@ -355,6 +407,13 @@ export default function PortalSite({
   }
 
   const activeRegistryMeta = themeGallery?.find(m => m.id === theme.design) || null
+  // Category-aware ordering: recommended templates first, any template still selectable.
+  const designOrder = themeOrderFor(category || null)
+  const orderedDesigns = [...SITE_DESIGNS].sort((a, b) => {
+    const ai = designOrder.indexOf(a.key as SiteDesignKey)
+    const bi = designOrder.indexOf(b.key as SiteDesignKey)
+    return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi)
+  })
 
   // Keep the preview in step with the editor. 300ms is short enough to feel
   // instant when dragging a colour picker, long enough not to reload the pane
@@ -374,11 +433,12 @@ export default function PortalSite({
           gallery,
           visuals,
           sections: Object.fromEntries(SECTION_TOGGLES.map(({ key }) => [key, sections[key] !== false])),
+          textStyle,
         },
       }))
     }, 300)
     return () => clearTimeout(timer)
-  }, [hero, services, contactEmail, theme, socials, tagline, faq, hours, gallery, visuals, sections])
+  }, [hero, services, contactEmail, theme, socials, tagline, faq, hours, gallery, visuals, sections, textStyle])
 
   // The preview route resolves a theme by id, so the pane has to carry the
   // currently selected design or it renders nothing. It also accepts unsaved
@@ -459,6 +519,83 @@ export default function PortalSite({
         </Section>
 
         <Section
+          title="Text styles"
+          desc="Style one text block at a time: colour, outline, size and font. Leave a field on Default to keep the theme's own look."
+        >
+          <div className="space-y-3">
+            {SECTION_TEXT_STYLE_TARGETS.map(({ key, label, hint }) => {
+              const style = textStyle[key] || {}
+              const hasStyle = Object.values(style).some(Boolean)
+              return (
+                <div key={key} className="rounded-xl border border-gray-200/80 bg-surface p-3.5">
+                  <div className="mb-2.5 flex items-start justify-between gap-3">
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold text-text-primary">{label}</span>
+                      <span className="block text-[11px] text-text-secondary">{hint}</span>
+                    </span>
+                    {hasStyle && (
+                      <button
+                        type="button"
+                        onClick={() => clearSectionTextStyle(key)}
+                        className="shrink-0 text-[11px] font-semibold text-text-secondary underline underline-offset-2 hover:text-text-primary"
+                      >
+                        Reset
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <label className="block">
+                      <span className="block text-[11px] font-medium text-text-secondary mb-1">Text colour</span>
+                      <input
+                        type="color"
+                        value={style.color || '#000000'}
+                        onChange={(e) => updateSectionTextStyle(key, 'color', e.target.value.toUpperCase())}
+                        className="h-8 w-full rounded-lg border border-gray-200/80 bg-white p-1"
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="block text-[11px] font-medium text-text-secondary mb-1">Outline colour</span>
+                      <input
+                        type="color"
+                        value={style.outline || '#000000'}
+                        onChange={(e) => updateSectionTextStyle(key, 'outline', e.target.value.toUpperCase())}
+                        className="h-8 w-full rounded-lg border border-gray-200/80 bg-white p-1"
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="block text-[11px] font-medium text-text-secondary mb-1">Text size</span>
+                      <select
+                        value={style.size || ''}
+                        onChange={(e) => updateSectionTextStyle(key, 'size', e.target.value)}
+                        className="input text-xs"
+                      >
+                        <option value="">Theme default</option>
+                        {SECTION_TEXT_SIZES.map(s => (
+                          <option key={s.key} value={s.key}>{s.label}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block">
+                      <span className="block text-[11px] font-medium text-text-secondary mb-1">Font</span>
+                      <select
+                        value={style.font || ''}
+                        onChange={(e) => updateSectionTextStyle(key, 'font', e.target.value)}
+                        className="input text-xs"
+                      >
+                        <option value="">Theme default</option>
+                        {SITE_FONTS.map(f => (
+                          <option key={f.key} value={f.key}>{f.label}</option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </Section>
+
+        <Section
           title="Design"
           desc="Pick a template, then fine-tune the font and layout. Applying a website theme replaces the look in one tap."
           defaultOpen
@@ -476,7 +613,7 @@ export default function PortalSite({
           }
         >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          {SITE_DESIGNS.map(d => {
+          {orderedDesigns.map(d => {
             const active = (theme.design || 'classic') === d.key
             const DesignIcon = DESIGN_ICONS[d.key] || LayoutTemplate
             return (
@@ -610,8 +747,93 @@ export default function PortalSite({
             <span className="block text-xs text-text-secondary mt-1">How the theme arranges its hero and shop. Saved when you press Save website settings below.</span>
           </label>
         )}
+        <div className="mt-5 border-t border-gray-100 pt-5 space-y-4">
+          <h4 className="text-sm font-bold text-text-primary">Hero &amp; scrolling text</h4>
+          <label className="block">
+            <span className="block text-xs font-semibold text-text-primary mb-1.5">Business name in the hero</span>
+            <select
+              value={theme.heroName || ''}
+              onChange={(e) => setTheme((prev) => ({ ...prev, heroName: e.target.value }))}
+              className="input text-sm"
+            >
+              <option value="">Keep the big name</option>
+              <option value="keep">Keep the big name</option>
+              <option value="remove">Hide it from the hero</option>
+            </select>
+          </label>
+          <label className="flex items-center gap-2.5 text-sm text-text-primary">
+            <input
+              type="checkbox"
+              checked={theme.heroShade === '1'}
+              onChange={(e) => setTheme((prev) => ({ ...prev, heroShade: e.target.checked ? '1' : '' }))}
+            />
+            Darken the hero image on desktop too
+          </label>
+          <label className="block">
+            <span className="block text-xs font-semibold text-text-primary mb-1.5">Scrolling text</span>
+            <input
+              type="text"
+              value={theme.scrollWords || ''}
+              maxLength={120}
+              onChange={(e) => setTheme((prev) => ({ ...prev, scrollWords: e.target.value }))}
+              placeholder="e.g. Enrolling now for the new term"
+              className="input text-sm"
+            />
+            <span className="block text-xs text-text-secondary mt-1">Shown just below the hero on themes that support it.</span>
+          </label>
+          <label className="flex items-center gap-2.5 text-sm text-text-primary">
+            <input
+              type="checkbox"
+              checked={theme.scrollShow !== '0'}
+              onChange={(e) => setTheme((prev) => ({ ...prev, scrollShow: e.target.checked ? '' : '0' }))}
+            />
+            Show the scrolling text
+          </label>
+        </div>
+        <div className="mt-5 border-t border-gray-100 pt-5 space-y-4">
+          <h4 className="text-sm font-bold text-text-primary">Enrolment banner</h4>
+          <label className="block">
+            <span className="block text-xs font-semibold text-text-primary mb-1.5">Banner wording</span>
+            <input
+              type="text"
+              value={theme.enrollWords || ''}
+              maxLength={120}
+              onChange={(e) => setTheme((prev) => ({ ...prev, enrollWords: e.target.value }))}
+              placeholder="e.g. Enrol on WhatsApp to start booking →"
+              className="input text-sm"
+            />
+          </label>
+          <label className="flex items-center gap-2.5 text-sm text-text-primary">
+            <input
+              type="checkbox"
+              checked={theme.enrollShow !== '0'}
+              onChange={(e) => setTheme((prev) => ({ ...prev, enrollShow: e.target.checked ? '' : '0' }))}
+            />
+            Show the enrolment banner
+          </label>
+          <div className="grid grid-cols-2 gap-2.5">
+            <label className="block">
+              <span className="block text-xs font-semibold text-text-primary mb-1.5">Banner colour</span>
+              <input
+                type="color"
+                value={theme.enrollColor || '#1D4ED8'}
+                onChange={(e) => setTheme((prev) => ({ ...prev, enrollColor: e.target.value.toUpperCase() }))}
+                className="h-9 w-full rounded-lg border border-gray-200/80 bg-white p-1"
+              />
+            </label>
+            <label className="block">
+              <span className="block text-xs font-semibold text-text-primary mb-1.5">Outline colour</span>
+              <input
+                type="color"
+                value={theme.enrollOutline || '#111827'}
+                onChange={(e) => setTheme((prev) => ({ ...prev, enrollOutline: e.target.value.toUpperCase() }))}
+                className="h-9 w-full rounded-lg border border-gray-200/80 bg-white p-1"
+              />
+            </label>
+          </div>
+        </div>
         <p className="text-xs text-text-secondary mt-3">
-          Changes go live when you press Save website settings below.
+          These options are saved with your theme when you press Save website settings below.
         </p>
         </Section>
 

@@ -333,7 +333,7 @@ export default function AdminSubscriptions() {
                         {daysLeft !== null && s.status === 'active' && <> · <span className={daysLeft <= 3 ? 'text-red-600 font-semibold' : daysLeft <= 7 ? 'text-amber-600 font-semibold' : ''}>{daysLeft}d left</span></>}
                       </p>
                       <p className="text-[11px] text-text-secondary">
-                        {planLabel} · Requested {new Date(s.created_at).toLocaleDateString()} · {s.is_trial || Number(s.amount || 0) <= 0 ? 'Free trial' : `$${Number(s.amount || 0).toFixed(2)}`}
+                        {planLabel} · Requested {new Date(s.created_at).toLocaleDateString()} · {s.is_trial || Number(s.amount || 0) <= 0 ? 'Free listing' : `$${Number(s.amount || 0).toFixed(2)}`}
                         {s.pro_assistance && <> · +Pro</>}
                       </p>
                       {(s.is_trial || s.trial_status) && (

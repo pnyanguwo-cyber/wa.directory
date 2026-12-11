@@ -6,18 +6,29 @@ import type {
   SiteFaqEntry,
   SiteHoursEntry,
   SiteVisuals,
+  SiteSectionVisibility,
+  SiteTextStyleSection,
 } from '@/types'
 import { parseSiteContent, servicesToCards, hoursRenderable } from '@/lib/site-content'
 import { generateSiteContent } from '@/lib/site-generation'
 import { digitsOnly } from '@/lib/phone'
 import { getInitials, dedupeCategories } from '@/lib/utils'
 import { accentFor } from '@/lib/category-style'
-import { getPreset, SITE_DESIGN_KEYS } from '@/lib/site-design'
+import { getPreset, SITE_DESIGN_KEYS, SITE_FONT_KEYS, SECTION_TEXT_SIZES, SECTION_FONT_FAMILIES } from '@/lib/site-design'
 import { WEBSITE_THEMES } from '@/registry/websites'
 import { washForLuminance, withOverlay } from '@/lib/image-luminance'
 import { getFontPair } from '@/lib/site-fonts'
 import { getSocialLinks } from '@/components/social-icons'
 import { getCategoryImage } from '@/data/category-images'
+
+export type SiteSectionFlags = Required<SiteSectionVisibility>
+export type ResolvedTextStyle = {
+  color?: string
+  outline?: string
+  fontSize?: string
+  fontFamily?: string
+}
+export type ResolvedTextStyles = Partial<Record<SiteTextStyleSection, ResolvedTextStyle>>
 
 export const ORIENTATIONS = ['stacked', 'split', 'editorial', 'catalogue', 'immersive', 'compact'] as const
 export type ThemeOrientation = (typeof ORIENTATIONS)[number]
@@ -41,6 +52,22 @@ export interface ThemeSelection {
   overlay?: string
   // Top bar treatment for classic-family templates.
   headerStyle?: 'solid' | 'glass' | 'clear'
+  // Hero background shade: '' keeps mobile-only behaviour, '1' forces desktop hero shade.
+  heroShade?: string
+  // Hero H1 brand name: 'keep' (default) renders the company name, 'remove' hides it.
+  heroName?: string
+  // Scroll text rendered below the hero for atlas/monolith/market-style themes.
+  scrollWords?: string
+  // Whether the below-hero scrolling text is shown. '' = show, '0' = hide.
+  scrollShow?: string
+  // School/enrollment wording: the line that replaces generic booking CTAs.
+  enrollWords?: string
+  // Whether the enrollment line is shown. '' = show, '0' = hide.
+  enrollShow?: string
+  // Enrollment text color.
+  enrollColor?: string
+  // Enrollment text outline.
+  enrollOutline?: string
 }
 
 export type ThemeDisplayMode = 'live' | 'preview' | 'print'
@@ -122,6 +149,18 @@ export interface SiteView {
   coverImage: string | null
   isHeroDark: boolean
   heroWash: ReturnType<typeof washForLuminance>
+  heroShade: boolean
+  heroNameKeep: boolean
+  scrollWords: string
+  scrollShow: boolean
+  enrollWords: string
+  enrollShow: boolean
+  enrollColor: string
+  enrollOutline: string
+  // Which bands render on the public site. Missing content switches default to on.
+  sections: SiteSectionFlags
+  // Per-section text overrides (colour, outline, size, font) ready for inline styles.
+  textStyles: ResolvedTextStyles
   testimonials: SiteTestimonial[]
   socialLinks: ReturnType<typeof getSocialLinks>
   mapsHref: string
@@ -185,6 +224,14 @@ export function parseThemeSelection(raw: unknown): ThemeSelection {
       headerStyle === 'solid' || headerStyle === 'glass' || headerStyle === 'clear'
         ? headerStyle
         : undefined,
+    heroShade: str('heroShade') === '1' ? '1' : undefined,
+    heroName: str('heroName') === 'keep' || str('heroName') === 'remove' ? str('heroName') : undefined,
+    scrollWords: str('scrollWords'),
+    scrollShow: str('scrollShow') === '0' ? '0' : undefined,
+    enrollWords: str('enrollWords'),
+    enrollShow: str('enrollShow') === '0' ? '0' : undefined,
+    enrollColor: str('enrollColor'),
+    enrollOutline: str('enrollOutline'),
   }
 }
 
@@ -291,6 +338,39 @@ export async function buildSiteView(
       ? (business.site_cover_luminance ?? null)
       : (itemList.find((i) => i.image_url)?.image_luminance ?? null)
   const heroWash = withOverlay(washForLuminance(heroLuminance), theme.overlay)
+  const heroShade = theme.heroShade === '1' ? true : false
+  const heroNameKeep = theme.heroName !== 'remove'
+  const scrollWords = theme.scrollWords || ''
+  const scrollShow = theme.scrollShow !== '0'
+  const enrollWords = theme.enrollWords || ''
+  const enrollShow = theme.enrollShow !== '0'
+  const enrollColor = theme.enrollColor || ''
+  const enrollOutline = theme.enrollOutline || ''
+
+  const sections: SiteSectionFlags = {
+    hero: blocks.sections?.hero !== false,
+    stats: blocks.sections?.stats !== false,
+    services: blocks.sections?.services !== false,
+    shop: blocks.sections?.shop !== false,
+    gallery: blocks.sections?.gallery !== false,
+    reviews: blocks.sections?.reviews !== false,
+    faq: blocks.sections?.faq !== false,
+    hours: blocks.sections?.hours !== false,
+    contact: blocks.sections?.contact !== false,
+    footer: blocks.sections?.footer !== false,
+  }
+
+  const sizeRem = Object.fromEntries(SECTION_TEXT_SIZES.map(s => [s.key, s.rem]))
+  const textStyles: ResolvedTextStyles = {}
+  for (const [key, style] of Object.entries(blocks.textStyle || {})) {
+    if (!style || typeof style !== 'object') continue
+    const resolved: ResolvedTextStyle = {}
+    if (style.color) resolved.color = style.color
+    if (style.outline) resolved.outline = style.outline
+    if (style.size && sizeRem[style.size]) resolved.fontSize = sizeRem[style.size]
+    if (style.font) resolved.fontFamily = SECTION_FONT_FAMILIES[style.font] || getFontPair(style.font).head
+    if (Object.keys(resolved).length > 0) textStyles[key as SiteTextStyleSection] = resolved
+  }
 
   const accentSoftBg = `color-mix(in srgb, ${accent} 10%, transparent)`
   const accentMutedBg = `color-mix(in srgb, ${accent} 18%, transparent)`
@@ -339,13 +419,13 @@ export async function buildSiteView(
   }
 
   const navItems = [
-    ...(menuServices.length ? [{ href: '#services', label: 'Services' }] : []),
-    ...(itemList.length ? [{ href: '#shop', label: 'Shop' }] : []),
-    ...(gallery.length ? [{ href: '#gallery', label: 'Gallery' }] : []),
-    ...(testimonials.length ? [{ href: '#reviews', label: 'Reviews' }] : []),
-    ...(faq.length ? [{ href: '#faq', label: 'FAQ' }] : []),
-    ...(hours ? [{ href: '#hours', label: 'Hours' }] : []),
-    { href: '#contact', label: 'Contact' },
+    ...(sections.services && menuServices.length ? [{ href: '#services', label: 'Services' }] : []),
+    ...(sections.shop && itemList.length ? [{ href: '#shop', label: 'Shop' }] : []),
+    ...(sections.gallery && gallery.length ? [{ href: '#gallery', label: 'Gallery' }] : []),
+    ...(sections.reviews && testimonials.length ? [{ href: '#reviews', label: 'Reviews' }] : []),
+    ...(sections.faq && faq.length ? [{ href: '#faq', label: 'FAQ' }] : []),
+    ...(sections.hours && hours ? [{ href: '#hours', label: 'Hours' }] : []),
+    ...(sections.contact ? [{ href: '#contact', label: 'Contact' }] : []),
   ]
 
   const stats = [
@@ -421,7 +501,18 @@ export async function buildSiteView(
     coverImage,
     isHeroDark,
     heroWash,
+    heroShade,
+    heroNameKeep,
+    scrollWords,
+    scrollShow,
+    enrollWords,
+    enrollShow,
+    enrollColor,
+    enrollOutline,
+    sections,
+    textStyles,
     testimonials,
+
     socialLinks,
     mapsHref,
     navItems,

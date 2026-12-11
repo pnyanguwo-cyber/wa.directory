@@ -54,12 +54,16 @@ export default function AdminChats({ onHarvest }: { onHarvest: (phone: string) =
       subtitle="Every bot conversation across the directory. Manage unread state, resolve, archive, block and harvest."
       canBlock
       canClear
+      canResetAi
       onHarvest={onHarvest}
       harvestLabel="Harvest This Chat"
       adminNumbers={adminNumbers}
       businessNumbers={businessNumbers}
       agentNumbers={agentNumbers}
       profileTools
+      onEditWebsite={(businessId) => {
+        window.location.href = `/admin?tab=listings&site=${encodeURIComponent(businessId)}`
+      }}
     />
   )
 }

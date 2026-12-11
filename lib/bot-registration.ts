@@ -79,11 +79,11 @@ async function sendPlanChoice(phone: string, stashedText?: string) {
   await sendInteractiveButtons(
     phone,
     `🏪 *Business listing — choose how to activate*\n\n` +
-      `🆓 *${TRIAL_PLAN_LABEL}* — no payment required. Starts only after an administrator approves your listing. One trial per business.\n\n` +
+      `🆓 *${TRIAL_PLAN_LABEL}* — no payment required. Starts only after an administrator approves your listing. One per business.\n\n` +
       `💳 *${paid.label}* — USD ${formatUsd(paid.price)} per month. Payment is arranged later from your portal, never here.\n\n` +
       `Which option would you like?`,
     [
-      { id: REGISTRATION_BUTTONS.planTrial, title: '90-Day Free Trial' },
+      { id: REGISTRATION_BUTTONS.planTrial, title: TRIAL_PLAN_LABEL },
       { id: REGISTRATION_BUTTONS.planPaid, title: `USD ${formatUsd(paid.price)}/month` },
     ]
   )

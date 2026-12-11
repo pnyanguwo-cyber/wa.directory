@@ -839,11 +839,8 @@ async function handleTrialSelection(phone: string, context: any) {
 
   await sendWhatsAppMessage(
     phone,
-    `🎉 *${TRIAL_PLAN_LABEL} activated!*\n\n` +
-      `Your business *${context.businessName}* is now live on WA Directory!\n\n` +
-      `📅 Trial period: ${new Date().toISOString().slice(0, 10)} to ${result.trialExpiresAt.slice(0, 10)}\n\n` +
-      `No payment is required and you will not be charged automatically. ` +
-      `We will remind you 7 days and 3 days before it ends.\n\n` +
+    `🎉 *Your listing is verified and live!*\n\n` +
+      `Your business *${context.businessName}* is now published on WA Directory.\n\n` +
       `• Profile: ${SITE_URL}/business/${context.businessSlug || context.businessName}\n\n` +
       `Reply *help* anytime.`
   )
@@ -885,7 +882,7 @@ async function handleTrialSelectionState(phone: string, text: string, context: a
   await sendWhatsAppMessage(
     phone,
     `Reply with:\n` +
-      `• *trial* — Start your ${TRIAL_PLAN_LABEL} (no payment)\n` +
+      `• *free* — Start your free listing (no payment)\n` +
       `• *1* or *1m* — Pay ${formatUsd(PLAN_CONFIG['1m'].price)} for 1 month\n` +
       `• *6* or *6m* — Pay ${formatUsd(PLAN_CONFIG['6m'].price)} for 6 months\n` +
       `• *12* or *12m* — Pay ${formatUsd(PLAN_CONFIG['12m'].price)} for 12 months`
@@ -917,7 +914,7 @@ async function handleTrialActiveState(phone: string, text: string, context: any)
   // Just acknowledge and provide help
   await sendWhatsAppMessage(
     phone,
-    `Your 90-day free trial is active until *${context.trialExpiresAt?.slice(0, 10) || 'TBD'}*.\n\n` +
+    `Your free listing is active until *${context.trialExpiresAt?.slice(0, 10) || 'TBD'}*.\n\n` +
     `Type *paid* for subscription status, or *help* for commands.`
   )
 }
@@ -934,8 +931,8 @@ async function handleTrialExpiringState(phone: string, text: string, context: an
 
   await sendWhatsAppMessage(
     phone,
-    `⏳ *Trial Expiring Soon*\n\n` +
-    `Your 90-day free trial expires in 3 days.\n\n` +
+    `⏳ *Your listing is ending soon*\n\n` +
+    `Your free listing expires in 3 days.\n\n` +
     `Type *paid* to renew now or *help* to see options.`
   )
 }
@@ -952,8 +949,8 @@ async function handleTrialExpiredState(phone: string, text: string, context: any
 
   await sendWhatsAppMessage(
     phone,
-    `⏰ *Trial Expired*\n\n` +
-    `Your 90-day free trial has ended.\n\n` +
+    `⏰ *Your listing has ended*\n\n` +
+    `Your free listing has expired.\n\n` +
     `Your listing is now inactive.\n\n` +
     `Type *paid* to renew your subscription and go live again.\n\n` +
     `Contact support if you need assistance.`
@@ -971,7 +968,7 @@ async function sendTrialHelpMessage(phone: string, context: any) {
   await sendWhatsAppMessage(
     phone,
     `🤖 *WA Directory Help*\n\n` +
-    `📊 Trial ends in ${daysRem > 0 ? `${daysRem} days` : 'soon'}\n\n` +
+    `📊 Listing ends in ${daysRem > 0 ? `${daysRem} days` : 'soon'}\n\n` +
     `*Commands:*\n` +
     `• *paid* — Check subscription status\n` +
     `• *pay* — Renew subscription\n` +
@@ -991,10 +988,10 @@ async function sendTrialStatusMessage(phone: string, context: any) {
   await sendWhatsAppMessage(
     phone,
     `📊 *Subscription Status*\n\n` +
-    `Type: FREE TRIAL\n` +
+    `Type: FREE LISTING\n` +
     `Expires: ${context.trialExpiresAt?.slice(0, 10)}\n` +
     `Days remaining: ${daysRem > 0 ? `${daysRem} days` : 'Expired'}\n\n` +
-    `When trial ends, renew with \`pay\` for your preferred plan.`
+    `When your free listing ends, renew with \`pay\` for your preferred plan.`
   )
 }
 
@@ -1315,12 +1312,8 @@ export async function notifyAdminApproval(
         subscriptionType: 'trial',
       })
       const trialBody =
-        `🎉 *Your listing is approved and live!*\n\n` +
-        `*${business.name}* is now published on WA Directory.\n\n` +
-        `🆓 *${TRIAL_PLAN_LABEL} started on approval.*\n` +
-        `📅 ${new Date().toISOString().slice(0, 10)} → ${activated.trialExpiresAt.slice(0, 10)} (90 days)\n\n` +
-        `No payment is required and you will not be charged automatically. ` +
-        `We will remind you 7 days and 3 days before it ends.\n\n` +
+        `✅ *Your listing has been verified successfully!*\n\n` +
+        `*${business.name}* is now live and customers can find you.\n\n` +
         `Profile: ${profileLink}`
       const trialSent = await sendWhatsAppMessage(phone, trialBody)
 
@@ -1403,7 +1396,7 @@ export async function notifyAdminApproval(
       ok: selectionSent,
       to: phone,
       body: `🎉 Welcome, ${business.name}! Your listing is verified. Choose how to activate: ${
-        isEligibleForTrial ? 'free trial or a paid package' : 'a paid package'
+        isEligibleForTrial ? 'a free listing or a paid package' : 'a paid package'
       }.`,
       error: selectionSent ? '' : 'Meta did not accept the activation-choice message (24h window closed or send failure).',
     },
@@ -1435,7 +1428,7 @@ async function sendTrialOrPackageSelection(
       {
         id: 'trial_free',
         title: TRIAL_PLAN_LABEL,
-        description: '90 days free — starts on approval, no auto-charge',
+        description: 'No payment required — starts on approval',
       },
       ...Object.entries(PLAN_CONFIG).map(([key, plan]) => ({
         id: `pkg_${key}`,
@@ -1500,10 +1493,8 @@ export async function notifyTrialActivation(
   })
 
   const trialBody =
-    `🎉 *${TRIAL_PLAN_LABEL} activated!*\n\n` +
+    `🎉 *Your listing has been verified successfully!*\n\n` +
     `Your business *${business.name}* is now live on WA Directory!\n\n` +
-    `📅 Trial period: ${new Date().toISOString().slice(0, 10)} to ${result.trialExpiresAt.slice(0, 10)}\n\n` +
-    `No payment required. At the end of 90 days, you'll receive a reminder to renew.\n\n` +
     `*Your links:*\n` +
     `• Profile: ${profileLink}\n` +
     `• QR codes: ${SITE_URL}/my-qr/${business.slug || business.username}\n\n` +

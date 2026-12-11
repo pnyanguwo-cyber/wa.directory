@@ -23,7 +23,7 @@ export default async function PortalLayout(props: any) {
     {
       title: 'Workspace',
       items: [
-        { id: 'dashboard', label: 'Dashboard', icon: 'dashboard', href: '/portal' },
+        { id: 'dashboard', label: 'Dashboard', icon: 'dashboard', href: '/portal/dashboard' },
         { id: 'chats', label: 'Chats', icon: 'chats', href: '/portal/conversations' },
         { id: 'analytics', label: 'Analytics', icon: 'analytics', href: '/portal/analytics' },
       ],
@@ -39,7 +39,7 @@ export default async function PortalLayout(props: any) {
           : []),
         { id: 'ranking', label: 'Ranking', icon: 'ranking', href: '/portal/ranking' },
         { id: 'improve', label: 'Improve', icon: 'improve', href: '/portal/improve' },
-        { id: 'site', label: 'Site', icon: 'site', href: '/portal/site' },
+        { id: 'site', label: 'Website', icon: 'site', href: '/portal/site' },
       ],
     },
     {

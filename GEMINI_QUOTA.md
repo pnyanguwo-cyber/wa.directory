@@ -31,9 +31,12 @@ cannot be bypassed. Do this once per model the app uses.
    model** (named `generate_content_requests_per_day_per_model` in the metric
    picker).
 6. Tick the rows for the models the app uses, then **Edit Quota**:
-   - `gemini-3.5-flash-lite` — used for all bulk copy. A full 692-page rebuild
-     is ~700 requests; 2,000/day leaves room for two rebuilds plus chat.
-   - `gemini-3.1-flash-lite` — first fallback in the copy chain; 2,000/day.
+   - `gemini-3.5-flash-lite` — used for all bulk copy. The free tier allows
+     500/day; keep that as the ceiling. Page renders no longer call Gemini
+     (site copy is cached or deterministic), and category blurbs are capped by
+     `SEO_DAILY_REQUEST_CAP`, so a rebuild now costs dozens of requests, not
+     one per page.
+   - `gemini-3.1-flash-lite` — first fallback in the copy chain; 500/day.
    - `gemini-3.8-flash` — photos and voice only; 500/day is generous.
 7. Enter the value in **New value**, add a justification ("application-level
    cap with burst allowance"), submit. Approval is usually instant for
@@ -79,6 +82,9 @@ path — the unit is per model and is easiest read off the console table.
   Documented in `.env.local.example`. Set it in Vercel for **both** projects so
   the site and the bot share one ceiling (they both sum the same table).
 - `GEMINI_COPY_MODEL` — the bulk-copy model (default `gemini-3.5-flash-lite`).
+- `SEO_DAILY_REQUEST_CAP` — category SEO paragraphs allowed per Harare day
+  (default **120**). Cached blurbs do not count; once the cap is spent, pages
+  keep deterministic copy until the next day. `0` or `off` disables the cap.
 - Pricing for the admin dashboard lives in `lib/gemini.ts` (site) and
   `lib/gemini-bot.ts` (shared); keep them in step when a price changes.
 
