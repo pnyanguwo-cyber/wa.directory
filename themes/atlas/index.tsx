@@ -23,7 +23,7 @@ import {
   type ReactNode,
 } from 'react'
 import './theme.css'
-import { sectionTextStyle } from '@/themes/section-style'
+import { sectionTextStyle, sectionTextHidden } from '@/themes/section-style'
 import {
   SOCIAL_ICONS,
   SOCIAL_LABELS,
@@ -723,6 +723,12 @@ export default function AtlasTheme({
   /* The shell is a template: labels follow the listing's trade, so a plumber
    * never reads hardware copy. */
   const wording = siteWording(site.category, site.city)
+  const heroHidden = sectionTextHidden(site.textStyles, 'hero')
+  const taglineHidden = sectionTextHidden(site.textStyles, 'tagline')
+  const servicesHidden = sectionTextHidden(site.textStyles, 'services')
+  const contactHidden = sectionTextHidden(site.textStyles, 'contact')
+  const faqHidden = sectionTextHidden(site.textStyles, 'faq')
+  const hoursHidden = sectionTextHidden(site.textStyles, 'hours')
 
   const catalogueLabel = wording.kind === 'food' ? 'Menu' : wording.kind === 'shop' ? 'Shop' : 'Catalogue'
 
@@ -886,14 +892,14 @@ export default function AtlasTheme({
               ) : null}
             </div>
 
-            {site.heroNameKeep !== false ? (
+            {site.heroNameKeep !== false && !heroHidden ? (
               <h1 className="atlas-hero__title" style={sectionTextStyle(site.textStyles, 'hero')}>
                 {site.name}
                 {site.verified ? <VerifiedBadge title={wording.verifiedTitle} /> : null}
               </h1>
             ) : null}
 
-            {site.tagline ? <p className="atlas-hero__lede" style={sectionTextStyle(site.textStyles, 'tagline')}>{site.tagline}</p> : null}
+            {site.tagline && !taglineHidden ? <p className="atlas-hero__lede" style={sectionTextStyle(site.textStyles, 'tagline')}>{site.tagline}</p> : null}
 
             {site.reviewCount > 0 ? (
               <div className="atlas-hero__rating">
@@ -1186,25 +1192,29 @@ export default function AtlasTheme({
       {/* ---------------------------------------------------------- */}
       {site.sections.services && site.menuServices.length > 0 ? (
         <section id="services" className="atlas-section">
-          <SectionHead
-            eyebrow="CAPABILITIES"
-            code="LAB.SERVICES"
-            title={`Services by ${site.name}`}
-            lede={wording.servicesLede}
-            textStyle={sectionTextStyle(site.textStyles, 'services')}
-          />
+          {!servicesHidden ? (
+            <SectionHead
+              eyebrow="CAPABILITIES"
+              code="LAB.SERVICES"
+              title={`Services by ${site.name}`}
+              lede={wording.servicesLede}
+              textStyle={sectionTextStyle(site.textStyles, 'services')}
+            />
+          ) : null}
           <ul className="atlas-services">
             {site.menuServices.map((service, index) => (
               <li className="atlas-service" key={service}>
                 <span className="atlas-crosshair atlas-crosshair--tl" aria-hidden="true" />
                 <span className="atlas-crosshair atlas-crosshair--tr" aria-hidden="true" />
                 <span className="atlas-service__num">0{index + 1}</span>
-                <div className="atlas-service__content">
-                  <h3 className="atlas-service__title" style={sectionTextStyle(site.textStyles, 'services')}>{service}</h3>
-                  <span className="atlas-service__status">
-                    <span className="atlas-led-dot" /> ACTIVE SERVICE
-                  </span>
-                </div>
+                {!servicesHidden ? (
+                  <div className="atlas-service__content">
+                    <h3 className="atlas-service__title" style={sectionTextStyle(site.textStyles, 'services')}>{service}</h3>
+                    <span className="atlas-service__status">
+                      <span className="atlas-led-dot" /> ACTIVE SERVICE
+                    </span>
+                  </div>
+                ) : null}
               </li>
             ))}
           </ul>
@@ -1284,25 +1294,31 @@ export default function AtlasTheme({
       {/* ---------------------------------------------------------- */}
       {site.sections.faq && site.faq.length > 0 ? (
         <section id="faq" className="atlas-section">
-          <SectionHead
-            eyebrow="DOCUMENTATION"
-            code="TECH.FAQ"
-            title="Frequently Asked Questions"
-            lede={wording.faqLede}
-            textStyle={sectionTextStyle(site.textStyles, 'faq')}
-          />
+          {!faqHidden ? (
+            <SectionHead
+              eyebrow="DOCUMENTATION"
+              code="TECH.FAQ"
+              title="Frequently Asked Questions"
+              lede={wording.faqLede}
+              textStyle={sectionTextStyle(site.textStyles, 'faq')}
+            />
+          ) : null}
           <div className="atlas-faq">
             {site.faq.map((entry) => (
               <details className="atlas-faq__entry" key={entry.q}>
                 <summary>
-                  <span className="atlas-faq__question" style={sectionTextStyle(site.textStyles, 'faq')}>{entry.q}</span>
+                  {!faqHidden ? (
+                    <span className="atlas-faq__question" style={sectionTextStyle(site.textStyles, 'faq')}>{entry.q}</span>
+                  ) : <span />}
                   <span className="atlas-faq__toggle" aria-hidden="true">
                     <ChevronDownIcon />
                   </span>
                 </summary>
-                <div className="atlas-faq__content">
-                  <p style={sectionTextStyle(site.textStyles, 'faq')}>{entry.a}</p>
-                </div>
+                {!faqHidden ? (
+                  <div className="atlas-faq__content">
+                    <p style={sectionTextStyle(site.textStyles, 'faq')}>{entry.a}</p>
+                  </div>
+                ) : null}
               </details>
             ))}
           </div>
@@ -1314,14 +1330,17 @@ export default function AtlasTheme({
       {/* ---------------------------------------------------------- */}
       {site.sections.hours && site.hours && site.hours.length > 0 ? (
         <section id="hours" className="atlas-section">
-          <SectionHead
-            eyebrow="AVAILABILITY"
-            code="STORE.TIMINGS"
-            title="Operating & Dispatch Schedule"
-            lede="Orders placed after operating hours are confirmed first thing next morning."
-            textStyle={sectionTextStyle(site.textStyles, 'hours')}
-          />
+          {!hoursHidden ? (
+            <SectionHead
+              eyebrow="AVAILABILITY"
+              code="STORE.TIMINGS"
+              title="Operating & Dispatch Schedule"
+              lede="Orders placed after operating hours are confirmed first thing next morning."
+              textStyle={sectionTextStyle(site.textStyles, 'hours')}
+            />
+          ) : null}
           <div className="atlas-hours">
+            {hoursHidden ? null : (
             <div className="atlas-hours__status-row">
               <span className={`atlas-chip atlas-chip--${openTone}`}>
                 <span className={`atlas-led-dot atlas-led-dot--${openTone}`} />
@@ -1329,6 +1348,8 @@ export default function AtlasTheme({
               </span>
               <span className="atlas-tech-code">TIMEZONE: AFRICA/HARARE</span>
             </div>
+            )}
+            {!hoursHidden ? (
             <ul className="atlas-hours__list">
               {site.hours.map((entry) => (
                 <li className="atlas-hours__row" key={entry.day}>
@@ -1339,6 +1360,7 @@ export default function AtlasTheme({
                 </li>
               ))}
             </ul>
+            ) : null}
           </div>
         </section>
       ) : null}
@@ -1353,19 +1375,23 @@ export default function AtlasTheme({
           site.contactDark ? ' atlas-contact--dark' : ''
         }`}
       >
-        <SectionHead
-          eyebrow="COMMUNICATIONS"
-          code="DIRECT.DESK"
-          title={`Connect with ${site.name}`}
-          lede={wording.contactLede}
-          textStyle={sectionTextStyle(site.textStyles, 'contact')}
-        />
+        {!contactHidden ? (
+          <SectionHead
+            eyebrow="COMMUNICATIONS"
+            code="DIRECT.DESK"
+            title={`Connect with ${site.name}`}
+            lede={wording.contactLede}
+            textStyle={sectionTextStyle(site.textStyles, 'contact')}
+          />
+        ) : null}
         <div className="atlas-contact__card">
           <span className="atlas-crosshair atlas-crosshair--tl" aria-hidden="true" />
           <span className="atlas-crosshair atlas-crosshair--tr" aria-hidden="true" />
           <span className="atlas-crosshair atlas-crosshair--bl" aria-hidden="true" />
           <span className="atlas-crosshair atlas-crosshair--br" aria-hidden="true" />
 
+          {!contactHidden ? (
+          <>
           <ul className="atlas-contact__rows">
             {!site.voiceOnly && site.orderDigits ? (
               <li className="atlas-contact__row atlas-contact__row--highlight">
@@ -1470,6 +1496,8 @@ export default function AtlasTheme({
                 ))}
               </div>
             </div>
+          ) : null}
+          </>
           ) : null}
         </div>
       </section>

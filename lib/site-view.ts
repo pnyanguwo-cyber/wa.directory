@@ -27,6 +27,7 @@ export type ResolvedTextStyle = {
   outline?: string
   fontSize?: string
   fontFamily?: string
+  hidden?: boolean
 }
 export type ResolvedTextStyles = Partial<Record<SiteTextStyleSection, ResolvedTextStyle>>
 
@@ -365,6 +366,7 @@ export async function buildSiteView(
   for (const [key, style] of Object.entries(blocks.textStyle || {})) {
     if (!style || typeof style !== 'object') continue
     const resolved: ResolvedTextStyle = {}
+    if (style.hidden) resolved.hidden = true
     if (style.color) resolved.color = style.color
     if (style.outline) resolved.outline = style.outline
     if (style.size && sizeRem[style.size]) resolved.fontSize = sizeRem[style.size]

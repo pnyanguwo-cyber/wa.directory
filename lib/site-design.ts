@@ -1,4 +1,4 @@
-import type { SiteDesignKey, SiteFontKey, SectionTextStyleKey, SiteTextStyleMap, SiteTextStyleSection } from '@/types'
+import type { SiteDesignKey, SiteFontKey, SectionTextStyleKey, SectionTextStylePartial, SiteTextStyleMap, SiteTextStyleSection } from '@/types'
 
 // Choosable auto-website templates. `classic` is the existing flagship look
 // (every current site); maison/bolt/craft are the A/B/C references.
@@ -200,10 +200,14 @@ export const SECTION_FONT_FAMILIES: Record<string, string> = {
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/
 const TEXT_SIZE_KEYS = SECTION_TEXT_SIZES.map(s => s.key)
 
-export function isSectionTextStylePartial(value: unknown): value is Record<SectionTextStyleKey, string> {
+export function isSectionTextStylePartial(value: unknown): value is SectionTextStylePartial {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
   const obj = value as Record<string, unknown>
   for (const key of Object.keys(obj)) {
+    if (key === 'hidden') {
+      if (typeof obj.hidden !== 'boolean') return false
+      continue
+    }
     if (!SECTION_TEXT_STYLE_KEYS.includes(key as SectionTextStyleKey)) continue
     const val = obj[key]
     if (val === null || val === undefined) return false
@@ -212,10 +216,11 @@ export function isSectionTextStylePartial(value: unknown): value is Record<Secti
   return true
 }
 
-export function parseSectionTextStylePartial(value: unknown): Record<SectionTextStyleKey, string> | null {
+export function parseSectionTextStylePartial(value: unknown): SectionTextStylePartial | null {
   if (!isSectionTextStylePartial(value)) return null
   const obj = value as Record<string, unknown>
-  const out = {} as Record<SectionTextStyleKey, string>
+  const out: SectionTextStylePartial = {}
+  if (obj.hidden === true) out.hidden = true
   for (const key of SECTION_TEXT_STYLE_KEYS) {
     const val = obj[key]
     if (typeof val !== 'string') continue

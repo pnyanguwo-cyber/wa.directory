@@ -96,8 +96,12 @@ export default async function ClassicSiteView({
   for (const [key, style] of Object.entries(blocks.textStyle || {})) {
     if (!style || typeof style !== 'object') continue
     const resolved: CSSProperties = {}
+    if (style.hidden) resolved.display = 'none'
     if (style.color) resolved.color = style.color
-    if (style.outline) resolved.WebkitTextStroke = `1px ${style.outline}`
+    if (style.outline) {
+      resolved.WebkitTextStroke = `1.25px ${style.outline}`
+      resolved.paintOrder = 'stroke fill'
+    }
     if (style.size && textStyleSize[style.size]) resolved.fontSize = textStyleSize[style.size]
     if (style.font) resolved.fontFamily = SECTION_FONT_FAMILIES[style.font] || getFontPair(style.font).head
     if (Object.keys(resolved).length > 0) textStyles[key as SiteTextStyleSection] = resolved

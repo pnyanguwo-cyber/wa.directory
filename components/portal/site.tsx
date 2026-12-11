@@ -265,6 +265,18 @@ export default function PortalSite({
     })
   }
 
+  function setSectionTextHidden(section: SiteTextStyleSection, hidden: boolean) {
+    setTextStyle(prev => {
+      const nextSection = { ...(prev[section] || {}) }
+      if (hidden) nextSection.hidden = true
+      else delete nextSection.hidden
+      const next = { ...prev }
+      if (Object.keys(nextSection).length > 0) next[section] = nextSection
+      else delete next[section]
+      return next
+    })
+  }
+
   function clearSectionTextStyle(section: SiteTextStyleSection) {
     setTextStyle(prev => {
       const next = { ...prev }
@@ -485,7 +497,7 @@ export default function PortalSite({
 
         <Section
           title="Visible sections"
-          desc="Switch any part of the website off. Hidden sections disappear from the live page and its menu."
+          desc="Switch a whole band off. A hidden band leaves the live page and its menu behind. To hide only the words and keep the background, use the switches in Text styles."
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {SECTION_TOGGLES.map(({ key, label, hint }) => (
@@ -520,11 +532,12 @@ export default function PortalSite({
 
         <Section
           title="Text styles"
-          desc="Style one text block at a time: colour, outline, size and font. Leave a field on Default to keep the theme's own look."
+          desc="Style one text block at a time: colour, outline, size and font. The switch at the bottom hides just the words; the section background stays. Leave a field on Default to keep the theme's own look."
         >
           <div className="space-y-3">
             {SECTION_TEXT_STYLE_TARGETS.map(({ key, label, hint }) => {
               const style = textStyle[key] || {}
+              const showText = style.hidden !== true
               const hasStyle = Object.values(style).some(Boolean)
               return (
                 <div key={key} className="rounded-xl border border-gray-200/80 bg-surface p-3.5">
@@ -588,6 +601,30 @@ export default function PortalSite({
                         ))}
                       </select>
                     </label>
+                  </div>
+                  <div className="mt-3 flex items-center justify-between gap-3 border-t border-gray-200/80 pt-3">
+                    <span className="min-w-0">
+                      <span className="block text-xs font-semibold text-text-primary">Show this text</span>
+                      <span className="block text-[11px] text-text-secondary">
+                        Off hides these words only. The section background stays.
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={showText}
+                      aria-label={`Show ${label} text`}
+                      onClick={() => setSectionTextHidden(key, showText)}
+                      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200 ${
+                        showText ? 'bg-whatsapp-500' : 'bg-gray-300'
+                      }`}
+                    >
+                      <span
+                        className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                          showText ? 'translate-x-5' : ''
+                        }`}
+                      />
+                    </button>
                   </div>
                 </div>
               )

@@ -115,6 +115,9 @@ export interface SiteSectionVisibility {
 // Per-section text styling. Empty string = use theme default.
 export type SectionTextStylePartial = {
   [K in SectionTextStyleKey]?: string;
+} & {
+  // Hide this text group on the live site while keeping its section background.
+  hidden?: boolean;
 };
 
 // The editable text groups on the public site. One style object per group.

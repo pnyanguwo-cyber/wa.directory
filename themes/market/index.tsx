@@ -24,7 +24,7 @@ import {
   type ReactNode,
 } from 'react';
 import './theme.css'
-import { sectionTextStyle } from '@/themes/section-style';
+import { sectionTextStyle, sectionTextHidden } from '@/themes/section-style';
 import {
   SOCIAL_ICONS,
   SOCIAL_LABELS,
@@ -565,6 +565,12 @@ export default function MarketTheme({
   const openStatus = getOpenStatus(site.hours);
   /* Template copy follows the listing's trade, never a demo store. */
   const wording = siteWording(site.category, site.city);
+  const heroHidden = sectionTextHidden(site.textStyles, 'hero');
+  const taglineHidden = sectionTextHidden(site.textStyles, 'tagline');
+  const servicesHidden = sectionTextHidden(site.textStyles, 'services');
+  const contactHidden = sectionTextHidden(site.textStyles, 'contact');
+  const faqHidden = sectionTextHidden(site.textStyles, 'faq');
+  const hoursHidden = sectionTextHidden(site.textStyles, 'hours');
 
   /* Scroll depth & sticky header state */
   const [scrollProgress, setScrollProgress] = useState(0);
@@ -857,11 +863,11 @@ export default function MarketTheme({
                 ) : null}
               </div>
 
-              {site.heroNameKeep !== false ? (
+              {site.heroNameKeep !== false && !heroHidden ? (
                 <h1 className="market-hero__title" style={sectionTextStyle(site.textStyles, 'hero')}>{site.name}</h1>
               ) : null}
 
-              {site.tagline ? <p className="market-hero__lede" style={sectionTextStyle(site.textStyles, 'tagline')}>{site.tagline}</p> : null}
+              {site.tagline && !taglineHidden ? <p className="market-hero__lede" style={sectionTextStyle(site.textStyles, 'tagline')}>{site.tagline}</p> : null}
 
               {site.reviewCount > 0 ? (
                 <div className="market-hero__rating">
@@ -1156,20 +1162,24 @@ export default function MarketTheme({
           const servicesSection =
             site.sections.services && site.menuServices.length > 0 ? (
               <section id="services" className="market-section market-section--services">
-                <SectionHead
-                  eyebrow="Store Capabilities"
-                  title="Services & Assistance"
-                  lede="Expert support, bespoke requests, and dedicated customer fulfillment."
-                  textStyle={sectionTextStyle(site.textStyles, 'services')}
-                />
+                {!servicesHidden ? (
+                  <SectionHead
+                    eyebrow="Store Capabilities"
+                    title="Services & Assistance"
+                    lede="Expert support, bespoke requests, and dedicated customer fulfillment."
+                    textStyle={sectionTextStyle(site.textStyles, 'services')}
+                  />
+                ) : null}
                 <ul className="market-services">
                   {site.menuServices.map((service, index) => (
                     <li className="market-service" key={index}>
                       <span className="market-service__num">0{index + 1}</span>
-                      <div className="market-service__body">
-                        <h3 className="market-service__title" style={sectionTextStyle(site.textStyles, 'services')}>{service}</h3>
-                        <span className="market-service__tag">Active Store Service</span>
-                      </div>
+                      {!servicesHidden ? (
+                        <div className="market-service__body">
+                          <h3 className="market-service__title" style={sectionTextStyle(site.textStyles, 'services')}>{service}</h3>
+                          <span className="market-service__tag">Active Store Service</span>
+                        </div>
+                      ) : null}
                     </li>
                   ))}
                 </ul>
@@ -1255,24 +1265,28 @@ export default function MarketTheme({
         {/* ---------------------------------------------------------- */}
         {site.sections.faq && site.faq.length > 0 ? (
           <section id="faq" className="market-section market-section--faq">
-            <SectionHead
-              eyebrow="Common Inquiries"
-              title={wording.faqTitle}
-              lede={wording.faqLede}
-              textStyle={sectionTextStyle(site.textStyles, 'faq')}
-            />
+            {!faqHidden ? (
+              <SectionHead
+                eyebrow="Common Inquiries"
+                title={wording.faqTitle}
+                lede={wording.faqLede}
+                textStyle={sectionTextStyle(site.textStyles, 'faq')}
+              />
+            ) : null}
             <div className="market-faq">
               {site.faq.map((entry) => (
                 <details className="market-faq__entry" key={entry.q}>
                   <summary>
-                    <span style={sectionTextStyle(site.textStyles, 'faq')}>{entry.q}</span>
+                    {!faqHidden ? <span style={sectionTextStyle(site.textStyles, 'faq')}>{entry.q}</span> : <span />}
                     <span className="market-faq__icon" aria-hidden="true">
                       +
                     </span>
                   </summary>
-                  <div className="market-faq__body">
-                    <p style={sectionTextStyle(site.textStyles, 'faq')}>{entry.a}</p>
-                  </div>
+                  {!faqHidden ? (
+                    <div className="market-faq__body">
+                      <p style={sectionTextStyle(site.textStyles, 'faq')}>{entry.a}</p>
+                    </div>
+                  ) : null}
                 </details>
               ))}
             </div>
@@ -1284,13 +1298,17 @@ export default function MarketTheme({
         {/* ---------------------------------------------------------- */}
         {site.sections.hours && site.hours && site.hours.length > 0 ? (
           <section id="hours" className="market-section market-section--hours">
-            <SectionHead
-              eyebrow="Availability"
-              title="Opening Schedule"
-              lede="Visit our store or message our team during our active trading hours."
-              textStyle={sectionTextStyle(site.textStyles, 'hours')}
-            />
+            {!hoursHidden ? (
+              <SectionHead
+                eyebrow="Availability"
+                title="Opening Schedule"
+                lede="Visit our store or message our team during our active trading hours."
+                textStyle={sectionTextStyle(site.textStyles, 'hours')}
+              />
+            ) : null}
             <div className="market-hours">
+              {!hoursHidden ? (
+              <>
               <div className="market-hours__status-bar">
                 <span className="market-hours__status">
                   <span className="market-telemetry__dot" style={{ display: 'inline-block', marginRight: '6px' }} />
@@ -1319,6 +1337,8 @@ export default function MarketTheme({
                   );
                 })}
               </ul>
+              </>
+              ) : null}
             </div>
           </section>
         ) : null}
@@ -1328,13 +1348,17 @@ export default function MarketTheme({
         {/* ---------------------------------------------------------- */}
         {site.sections.contact ? (
         <section id="contact" className="market-section market-section--contact">
-          <SectionHead
-            eyebrow="Get In Touch"
-            title={wording.contactTitle}
-            lede={wording.contactLede}
-            textStyle={sectionTextStyle(site.textStyles, 'contact')}
-          />
+          {!contactHidden ? (
+            <SectionHead
+              eyebrow="Get In Touch"
+              title={wording.contactTitle}
+              lede={wording.contactLede}
+              textStyle={sectionTextStyle(site.textStyles, 'contact')}
+            />
+          ) : null}
           <div className="market-contact__card">
+            {!contactHidden ? (
+            <>
             <ul className="market-contact__rows">
               {site.phoneClean ? (
                 <li className="market-contact__row" key="phone">
@@ -1426,6 +1450,8 @@ export default function MarketTheme({
                 </div>
               ) : null}
             </div>
+            </>
+            ) : null}
           </div>
         </section>
         ) : null}

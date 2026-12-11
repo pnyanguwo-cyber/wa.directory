@@ -24,7 +24,7 @@ import {
   type ReactNode,
 } from 'react';
 import './theme.css'
-import { sectionTextStyle } from '@/themes/section-style';
+import { sectionTextStyle, sectionTextHidden } from '@/themes/section-style';
 import {
   SOCIAL_ICONS,
   SOCIAL_LABELS,
@@ -713,6 +713,12 @@ export default function MonolithTheme({
 
   /* Template copy follows the listing's trade, never a demo business. */
   const wording = siteWording(site.category, site.city);
+  const heroHidden = sectionTextHidden(site.textStyles, 'hero');
+  const taglineHidden = sectionTextHidden(site.textStyles, 'tagline');
+  const servicesHidden = sectionTextHidden(site.textStyles, 'services');
+  const contactHidden = sectionTextHidden(site.textStyles, 'contact');
+  const faqHidden = sectionTextHidden(site.textStyles, 'faq');
+  const hoursHidden = sectionTextHidden(site.textStyles, 'hours');
 
   /* Navigation Items */
   const navItems = useMemo(() => {
@@ -862,13 +868,13 @@ export default function MonolithTheme({
                 </span>
               </div>
 
-              {site.heroNameKeep !== false ? (
+              {site.heroNameKeep !== false && !heroHidden ? (
                 <h1 className="mono-hero__title" style={{ fontSize: heroTitleSize, ...sectionTextStyle(site.textStyles, 'hero') }}>
                   {site.name}
                 </h1>
               ) : null}
 
-              {site.tagline ? <p className="mono-hero__lede" style={sectionTextStyle(site.textStyles, 'tagline')}>{site.tagline}</p> : null}
+              {site.tagline && !taglineHidden ? <p className="mono-hero__lede" style={sectionTextStyle(site.textStyles, 'tagline')}>{site.tagline}</p> : null}
 
               {site.reviewCount > 0 ? (
                 <div className="mono-hero__rating-bar">
@@ -1086,21 +1092,25 @@ export default function MonolithTheme({
       {site.sections.services && site.menuServices.length > 0 ? (
         <section id="services" className="mono-section">
           <div className="mono-container">
-            <SectionHead
-              idx="01"
-              eyebrow="Specialized Capabilities"
-              title={wording.servicesTitle}
-              lede={wording.servicesLede}
-              textStyle={sectionTextStyle(site.textStyles, 'services')}
-            />
+            {!servicesHidden ? (
+              <SectionHead
+                idx="01"
+                eyebrow="Specialized Capabilities"
+                title={wording.servicesTitle}
+                lede={wording.servicesLede}
+                textStyle={sectionTextStyle(site.textStyles, 'services')}
+              />
+            ) : null}
             <div className="mono-services-grid">
               {site.menuServices.map((service, index) => (
                 <div className="mono-service-slab" key={index}>
                   <span className="mono-service-slab__num">0{index + 1}</span>
-                  <div className="mono-service-slab__body">
-                    <h3 className="mono-service-slab__title" style={sectionTextStyle(site.textStyles, 'services')}>{service}</h3>
-                    <span className="mono-tag mono-tag--accent">ACTIVE CRAFT SERVICE</span>
-                  </div>
+                  {!servicesHidden ? (
+                    <div className="mono-service-slab__body">
+                      <h3 className="mono-service-slab__title" style={sectionTextStyle(site.textStyles, 'services')}>{service}</h3>
+                      <span className="mono-tag mono-tag--accent">ACTIVE CRAFT SERVICE</span>
+                    </div>
+                  ) : null}
                 </div>
               ))}
             </div>
@@ -1309,23 +1319,27 @@ export default function MonolithTheme({
       {site.sections.faq && site.faq.length > 0 ? (
         <section id="faq" className="mono-section">
           <div className="mono-container">
-            <SectionHead
-              idx="05"
-              eyebrow="Common Inquiries"
-              title={wording.faqTitle}
-              lede={wording.faqLede}
-              textStyle={sectionTextStyle(site.textStyles, 'faq')}
-            />
+            {!faqHidden ? (
+              <SectionHead
+                idx="05"
+                eyebrow="Common Inquiries"
+                title={wording.faqTitle}
+                lede={wording.faqLede}
+                textStyle={sectionTextStyle(site.textStyles, 'faq')}
+              />
+            ) : null}
             <div className="mono-faq-list">
               {site.faq.map((entry) => (
                 <details className="mono-faq-item" key={entry.q}>
                   <summary className="mono-faq-summary">
-                    <span style={sectionTextStyle(site.textStyles, 'faq')}>{entry.q}</span>
+                    {!faqHidden ? <span style={sectionTextStyle(site.textStyles, 'faq')}>{entry.q}</span> : <span />}
                     <span className="mono-faq-indicator">+</span>
                   </summary>
-                  <div className="mono-faq-body">
-                    <p style={sectionTextStyle(site.textStyles, 'faq')}>{entry.a}</p>
-                  </div>
+                  {!faqHidden ? (
+                    <div className="mono-faq-body">
+                      <p style={sectionTextStyle(site.textStyles, 'faq')}>{entry.a}</p>
+                    </div>
+                  ) : null}
                 </details>
               ))}
             </div>
@@ -1339,14 +1353,18 @@ export default function MonolithTheme({
       {site.sections.hours && site.hours && site.hours.length > 0 ? (
         <section id="hours" className="mono-section">
           <div className="mono-container">
-            <SectionHead
-              idx="06"
-              eyebrow="Operational Calendar"
-              title="Service Hours"
-              lede={site.address ? `Find us at ${site.address} during the hours below.` : 'Our live hours, shown in Zimbabwe time.'}
-              textStyle={sectionTextStyle(site.textStyles, 'hours')}
-            />
+            {!hoursHidden ? (
+              <SectionHead
+                idx="06"
+                eyebrow="Operational Calendar"
+                title="Service Hours"
+                lede={site.address ? `Find us at ${site.address} during the hours below.` : 'Our live hours, shown in Zimbabwe time.'}
+                textStyle={sectionTextStyle(site.textStyles, 'hours')}
+              />
+            ) : null}
             <div className="mono-hours-block">
+              {!hoursHidden ? (
+              <>
               <div className="mono-hours-head">
                 <span className="mono-tag mono-tag--accent">
                   <span className="mono-telemetry-beacon__dot" style={{ display: 'inline-block', marginRight: '6px' }} />
@@ -1376,6 +1394,8 @@ export default function MonolithTheme({
                   );
                 })}
               </div>
+              </>
+              ) : null}
             </div>
           </div>
         </section>
@@ -1387,14 +1407,18 @@ export default function MonolithTheme({
       {site.sections.contact ? (
       <section id="contact" className="mono-section">
         <div className="mono-container">
-          <SectionHead
-            idx="07"
-            eyebrow="Direct Concierge"
-            title={wording.contactTitle}
-            lede={wording.contactLede}
-            textStyle={sectionTextStyle(site.textStyles, 'contact')}
-          />
+          {!contactHidden ? (
+            <SectionHead
+              idx="07"
+              eyebrow="Direct Concierge"
+              title={wording.contactTitle}
+              lede={wording.contactLede}
+              textStyle={sectionTextStyle(site.textStyles, 'contact')}
+            />
+          ) : null}
           <div className="mono-contact-card">
+            {!contactHidden ? (
+            <>
             <div className="mono-contact-rows">
               {site.phoneClean ? (
                 <div className="mono-contact-row">
@@ -1474,6 +1498,8 @@ export default function MonolithTheme({
                 </div>
               ) : null}
             </div>
+            </>
+            ) : null}
           </div>
         </div>
       </section>
