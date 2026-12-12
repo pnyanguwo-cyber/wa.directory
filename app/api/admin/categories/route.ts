@@ -2,7 +2,13 @@ import { NextResponse } from 'next/server'
 import { getSupabase } from '@/lib/supabase-server'
 import { isAdmin } from '@/lib/admin-auth'
 import { adminGuard } from '@/lib/admin-auth'
+import { revalidateTag } from 'next/cache'
 import { categories as staticCategories } from '@/data/categories'
+import { FALLBACK_CATEGORY_EMOJI, suggestCategoryEmoji } from '@/lib/category-emoji'
+
+// Refresh the cached category list so a new or re-emoji'd category shows on the
+// directory straight away instead of waiting for the cache window.
+const CATEGORIES_TAG = 'approved-categories'
 
 /** Lowercase, word-split form used to compare category names and keywords. */
 function normalizeCategoryText(value: string): string {
@@ -26,7 +32,7 @@ function stemCategoryWord(word: string): string {
  */
 function resolveCategoryEmoji(name: string): string {
   const query = normalizeCategoryText(name)
-  if (!query) return '📋'
+  if (!query) return FALLBACK_CATEGORY_EMOJI
   const exact = staticCategories.find(c => normalizeCategoryText(c.name) === query)
   if (exact?.icon) return exact.icon
 
@@ -38,6 +44,11 @@ function resolveCategoryEmoji(name: string): string {
   const phraseHit = families.find(f => f.phrases.includes(query))
   if (phraseHit) return phraseHit.icon
 
+  // The trade's own words (solar, pest, welding…) beat a vague shared word that
+  // only happens to appear in another category's keywords.
+  const tradeHit = suggestCategoryEmoji(name)
+  if (tradeHit) return tradeHit
+
   const words = query.split(' ').filter(Boolean).map(stemCategoryWord)
   for (const word of [...words].sort((a, b) => b.length - a.length)) {
     if (word.length < 4) continue
@@ -46,7 +57,7 @@ function resolveCategoryEmoji(name: string): string {
     )
     if (hit) return hit.icon
   }
-  return '📋'
+  return FALLBACK_CATEGORY_EMOJI
 }
 
 async function computeUsage(supabase: ReturnType<typeof getSupabase>): Promise<Map<string, number>> {
@@ -109,6 +120,7 @@ export async function POST(request: Request) {
     const { error } = await supabase.from('categories').insert(rows)
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    revalidateTag(CATEGORIES_TAG)
 
     return NextResponse.json({
       success: true,
@@ -146,6 +158,7 @@ export async function PATCH(request: Request) {
 
     const { error } = await supabase.from('categories').update(patch).eq('id', id)
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    revalidateTag(CATEGORIES_TAG)
 
     // Rename references in businesses
     if (name !== undefined && existing && existing.name !== name.trim()) {
@@ -197,6 +210,7 @@ export async function DELETE(request: Request) {
 
     const { error } = await supabase.from('categories').delete().eq('id', id)
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    revalidateTag(CATEGORIES_TAG)
 
     return NextResponse.json({ success: true })
   } catch {

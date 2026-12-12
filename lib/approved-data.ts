@@ -27,7 +27,7 @@ const fetchApprovedCategories = unstable_cache(async (): Promise<ApprovedCategor
     if (data && data.length > 0) return data as ApprovedCategory[]
   } catch {}
   return staticCategories.map(c => ({ name: c.name, icon: c.icon, keywords: c.keywords }))
-}, ['approved-categories'], { revalidate: 300 })
+}, ['approved-categories'], { revalidate: 300, tags: ['approved-categories'] })
 
 export async function getApprovedCategories(): Promise<ApprovedCategory[]> {
   return fetchApprovedCategories()

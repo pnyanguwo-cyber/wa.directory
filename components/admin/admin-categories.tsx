@@ -6,6 +6,7 @@ import { Image as ImageIcon, Trash2 } from 'lucide-react'
 import { ConfirmDialog, adminFetch, AdminSectionHeader } from './shared'
 import { ImageUploader } from '@/components/image-uploader'
 import { MAX_CATEGORY_COVERS } from '@/lib/category-covers'
+import { CATEGORY_EMOJI_CHOICES, FALLBACK_CATEGORY_EMOJI, suggestCategoryEmoji } from '@/lib/category-emoji'
 
 interface CategoryRow {
   id: string
@@ -22,6 +23,85 @@ interface CategoryRow {
 interface CoverImage {
   name: string
   url: string
+}
+
+/**
+ * The category emoji: a big preview that opens a palette, plus a free-text box
+ * for any emoji that is not in the palette. The trade suggestion is offered as
+ * a one-click fix when the current emoji does not fit the name.
+ */
+function EmojiPicker({
+  value,
+  onChange,
+  suggested,
+  label,
+  hint,
+}: {
+  value: string
+  onChange: (next: string) => void
+  suggested?: string
+  label: string
+  hint?: string
+}) {
+  const [open, setOpen] = useState(false)
+  const shown = value.trim() || FALLBACK_CATEGORY_EMOJI
+  return (
+    <div>
+      <label className="text-xs font-medium text-text-secondary mb-1 block">{label}</label>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setOpen(o => !o)}
+          aria-label="Choose emoji"
+          aria-expanded={open}
+          className="h-11 w-11 shrink-0 rounded-xl border border-gray-200 bg-white text-xl leading-none shadow-sm transition-colors hover:border-whatsapp-300 hover:bg-whatsapp-50"
+        >
+          {shown}
+        </button>
+        <input
+          value={value}
+          onChange={e => onChange(e.target.value)}
+          className="input-field flex-1 text-sm"
+          placeholder="Pick one below or paste your own"
+          aria-label={`${label} value`}
+          maxLength={16}
+        />
+        {suggested && suggested !== shown && (
+          <button
+            type="button"
+            onClick={() => onChange(suggested)}
+            className="btn-secondary h-11 shrink-0 px-3 text-[11px] font-semibold"
+            title="Use the emoji that fits this trade"
+          >
+            Suggested {suggested}
+          </button>
+        )}
+      </div>
+      {open && (
+        <div className="mt-2 max-h-40 overflow-y-auto rounded-xl border border-gray-200 bg-white p-2 shadow-sm">
+          <div className="grid grid-cols-10 gap-0.5">
+            {Array.from(new Set(CATEGORY_EMOJI_CHOICES)).map(emoji => (
+              <button
+                key={emoji}
+                type="button"
+                onClick={() => {
+                  onChange(emoji)
+                  setOpen(false)
+                }}
+                className={`flex h-7 items-center justify-center rounded-lg text-base leading-none transition-colors hover:bg-whatsapp-50 ${
+                  shown === emoji ? 'bg-whatsapp-100 ring-1 ring-whatsapp-400' : ''
+                }`}
+                aria-label={`Use ${emoji}`}
+              >
+                {emoji}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {hint && <p className="mt-1 text-[11px] text-text-secondary">{hint}</p>}
+    </div>
+  )
 }
 
 export default function AdminCategories() {
@@ -313,11 +393,13 @@ export default function AdminCategories() {
                 <label className="text-xs font-medium text-text-secondary mb-1 block">Name</label>
                 <input value={editName} onChange={e => setEditName(e.target.value)} className="input-field text-sm" required />
               </div>
-              <div>
-                <label className="text-xs font-medium text-text-secondary mb-1 block">Icon (emoji)</label>
-                <input value={editIcon} onChange={e => setEditIcon(e.target.value)} className="input-field text-sm" placeholder="🍞" maxLength={8} />
-                <p className="mt-1 text-[11px] text-text-secondary">The emoji shown beside this category everywhere in the directory.</p>
-              </div>
+              <EmojiPicker
+                label="Icon (emoji)"
+                value={editIcon}
+                onChange={setEditIcon}
+                suggested={suggestCategoryEmoji(editName)}
+                hint="The emoji shown beside this category everywhere in the directory."
+              />
               <div>
                 <label className="text-xs font-medium text-text-secondary mb-1 block">Keywords (comma separated)</label>
                 <textarea value={editKeywords} onChange={e => setEditKeywords(e.target.value)} rows={3} className="input-field text-sm resize-none" placeholder="cakes, bread, pastry..." />
@@ -479,14 +561,6 @@ export default function AdminCategories() {
           <h3 className="text-sm font-bold text-text-primary">Add One</h3>
           <div className="flex gap-2">
             <input
-              value={singleIcon}
-              onChange={e => setSingleIcon(e.target.value)}
-              className="input-field w-16 shrink-0 text-center text-base"
-              placeholder="🙂"
-              aria-label="Category emoji"
-              maxLength={8}
-            />
-            <input
               value={singleName}
               onChange={e => setSingleName(e.target.value)}
               className="input-field text-sm flex-1"
@@ -494,10 +568,13 @@ export default function AdminCategories() {
             />
             <button type="submit" disabled={busy || !singleName.trim()} className="btn-primary h-11 px-4 text-xs font-semibold shrink-0">Add</button>
           </div>
-          <p className="text-[11px] text-text-secondary">
-            Leave the emoji empty and it is filled in from the closest existing category — you can change it
-            in the review window that opens after adding.
-          </p>
+          <EmojiPicker
+            label="Emoji"
+            value={singleIcon}
+            onChange={setSingleIcon}
+            suggested={suggestCategoryEmoji(singleName)}
+            hint="Leave it empty and the closest trade emoji is picked for you — you can change it here or in the review window that opens after adding."
+          />
         </form>
 
         <form onSubmit={addBulk} className="neo-card p-4 space-y-3">
@@ -538,7 +615,17 @@ export default function AdminCategories() {
               {rows.map(r => (
                 <tr key={r.id} className="border-b border-gray-50 last:border-0 hover:bg-surface/50 transition-colors">
                   <td className="px-4 py-3">
-                    <span className="font-medium text-text-primary">{r.icon} {r.name}</span>
+                    <span className="inline-flex items-center gap-1.5 font-medium text-text-primary">
+                      <button
+                        onClick={() => openEdit(r)}
+                        title="Change this category's emoji"
+                        className="rounded-lg px-1 text-base leading-none transition-colors hover:bg-whatsapp-50"
+                        aria-label={`Change the emoji for ${r.name}`}
+                      >
+                        {r.icon || FALLBACK_CATEGORY_EMOJI}
+                      </button>
+                      {r.name}
+                    </span>
                     {!!r.special && <span className="badge-yellow-pages ml-2">YP</span>}
                   </td>
                   <td className="px-4 py-3 hidden sm:table-cell text-text-secondary text-xs max-w-[280px] truncate">
