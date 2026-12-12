@@ -188,6 +188,13 @@ export default function AdminListings() {
   const [payBusyId, setPayBusyId] = useState<string | null>(null)
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false)
   const [verifications, setVerifications] = useState<Record<string, VerificationInfo>>({})
+  // One-by-one review of pending listings: select a batch (or press "Review
+  // pending") and step through it in the editor without closing it between
+  // businesses. The queue is fixed when it starts so the order never shifts
+  // under the reviewer after an approval.
+  const [reviewQueue, setReviewQueue] = useState<string[]>([])
+  const [reviewIndex, setReviewIndex] = useState(-1)
+  const [reviewBusy, setReviewBusy] = useState(false)
 
   useEffect(() => {
     refresh()
@@ -561,6 +568,13 @@ export default function AdminListings() {
     }
   }
 
+  function closeEdit() {
+    setEditingId(null)
+    setEditForm(null)
+    setReviewQueue([])
+    setReviewIndex(-1)
+  }
+
   const openEdit = (b: Business) => {
     setEditForm({
       name: b.name,
@@ -597,9 +611,8 @@ export default function AdminListings() {
       .finally(() => setLoadingProducts(false))
   }
 
-  const handleSaveEdit = async (e?: React.FormEvent) => {
-    e?.preventDefault()
-    if (!editForm || !editingId) return
+  async function saveEdit(closeAfter = true): Promise<boolean> {
+    if (!editForm || !editingId) return false
     setFormError('')
 
     // Links are the easiest field to get wrong: accept a bare domain, but
@@ -612,7 +625,7 @@ export default function AdminListings() {
     ] as const) {
       if (value.trim() && !isValidHttpUrl(value)) {
         setFormError(`${label} must look like example.com or https://example.com`)
-        return
+        return false
       }
     }
 
@@ -652,20 +665,120 @@ export default function AdminListings() {
     if (ok) {
       setSavedNote(`Saved ${payload.name}`)
       setTimeout(() => setSavedNote(''), 3200)
-      setEditingId(null)
-      setEditForm(null)
+      if (closeAfter) closeEdit()
       refresh()
-    } else if (status === 401) {
-      router.push('/admin-login')
-    } else {
-      setFormError(data?.error || 'Failed to save')
+      return true
     }
+    if (status === 401) router.push('/admin-login')
+    else setFormError(data?.error || 'Failed to save')
+    return false
   } catch (err) {
     setFormError(err instanceof Error ? err.message : 'Failed to save')
+    return false
   } finally {
     setSaving(false)
   }
   }
+
+  const handleSaveEdit = (e?: React.FormEvent) => {
+    e?.preventDefault()
+    // Enter inside a field saves; during a review batch it must not close the
+    // window and lose the queue, so it behaves like "Save changes" there.
+    void saveEdit(reviewQueue.length === 0)
+  }
+
+  // Open the listing at `index` in the fixed review queue. A listing deleted
+  // between steps is stepped over instead of stranding the reviewer.
+  function openReviewAt(index: number) {
+    const id = reviewQueue[index]
+    if (!id) {
+      closeEdit()
+      return
+    }
+    const target = businesses.find(b => b.id === id)
+    if (!target) {
+      if (index + 1 < reviewQueue.length) {
+        setReviewIndex(index + 1)
+        openReviewAt(index + 1)
+      } else {
+        closeEdit()
+      }
+      return
+    }
+    setReviewIndex(index)
+    openEdit(target)
+  }
+
+  function startReview(ids: string[]) {
+    const queue = ids.filter(id => businesses.some(b => b.id === id))
+    if (!queue.length) return
+    setReviewQueue(queue)
+    setReviewIndex(0)
+    const first = businesses.find(b => b.id === queue[0])
+    if (first) openEdit(first)
+  }
+
+  function advanceReview(direction: 1 | -1) {
+    const index = reviewIndex + direction
+    if (index < 0) return
+    if (index >= reviewQueue.length) {
+      closeEdit()
+      return
+    }
+    openReviewAt(index)
+  }
+
+  // Approve the listing on screen and move straight to the next one. The
+  // fields are saved first (through the same endpoint as Save Changes), then
+  // /api/admin/verify runs so the owner still gets the usual live message —
+  // update-business deliberately sends none.
+  async function handleApproveAndNext() {
+    if (!editForm || !editingId || saving || reviewBusy) return
+    const id = editingId
+    const name = editForm.name
+    const wasVerified = businesses.find(b => b.id === id)?.verified === true
+    const saved = await saveEdit(false)
+    if (!saved) return
+    if (!wasVerified) {
+      setReviewBusy(true)
+      try {
+        const res = await fetch('/api/admin/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id, verified: true }),
+        })
+        if (!res.ok) {
+          if (res.status === 401) {
+            router.push('/admin-login')
+            return
+          }
+          const data = await res.json().catch(() => ({}))
+          setFormError(data?.error || 'Saved, but this listing could not be verified.')
+          return
+        }
+        setBusinesses(prev => prev.map(b => (b.id === id ? { ...b, verified: true } : b)))
+        setSavedNote(`Approved ${name}`)
+      } catch {
+        setFormError('Saved, but the verification request failed.')
+        return
+      } finally {
+        setReviewBusy(false)
+      }
+    } else {
+      setSavedNote(`Saved ${name}`)
+    }
+    setTimeout(() => setSavedNote(''), 3200)
+    const nextIndex = reviewIndex + 1
+    if (nextIndex < reviewQueue.length) {
+      setReviewIndex(nextIndex)
+      openReviewAt(nextIndex)
+    } else {
+      closeEdit()
+      refresh()
+    }
+  }
+
+  const editingVerified = editingId ? businesses.find(b => b.id === editingId)?.verified === true : false
 
   return (
     <div className="space-y-6">
@@ -699,6 +812,12 @@ export default function AdminListings() {
           <div className="flex items-center gap-3 bg-gray-900 text-white rounded-full shadow-2xl px-5 py-3">
             <span className="text-xs font-bold whitespace-nowrap">{selectedIds.size} selected</span>
             {selectWarning && <span className="text-[10px] text-amber-300 whitespace-nowrap">{selectWarning}</span>}
+            <button
+              onClick={() => startReview(filtered.filter(b => selectedIds.has(b.id)).map(b => b.id))}
+              className="h-8 px-3.5 rounded-full bg-white/15 hover:bg-white/25 text-xs font-bold transition-all active:scale-95"
+            >
+              Review
+            </button>
             <button
               onClick={() => setConfirmBulkDelete(true)}
               disabled={bulkDeleting}
@@ -974,13 +1093,46 @@ export default function AdminListings() {
       {editingId && editForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center px-2 py-4 bg-black/40 backdrop-blur-sm animate-fade-in overflow-y-auto">
           <div className="bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl w-[95vw] max-w-[1400px] p-0 animate-slide-up my-auto border border-white max-h-[90vh] flex flex-col overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 shrink-0">
-              <h2 className="text-lg font-bold text-text-primary">Edit Business</h2>
-              <button onClick={() => { setEditingId(null); setEditForm(null) }} className="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-surface text-text-secondary transition-all">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
+            <div className="flex items-center justify-between gap-3 px-6 py-4 border-b border-gray-100 shrink-0">
+              <div className="min-w-0">
+                <h2 className="text-lg font-bold text-text-primary">
+                  {reviewQueue.length > 0 ? `Review ${reviewIndex + 1} of ${reviewQueue.length}` : 'Edit Business'}
+                </h2>
+                {reviewQueue.length > 0 && (
+                  <p className="truncate text-[11px] text-text-secondary">
+                    {editForm.name || 'Untitled listing'} — approve one and the next opens in place.
+                  </p>
+                )}
+              </div>
+              <div className="flex items-center gap-1.5">
+                {reviewQueue.length > 0 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => advanceReview(-1)}
+                      disabled={reviewIndex <= 0}
+                      className="btn-secondary h-8 px-2.5 text-[11px] font-semibold disabled:opacity-40"
+                      aria-label="Previous listing"
+                    >
+                      ←
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => advanceReview(1)}
+                      disabled={reviewIndex >= reviewQueue.length - 1}
+                      className="btn-secondary h-8 px-2.5 text-[11px] font-semibold disabled:opacity-40"
+                      aria-label="Next listing"
+                    >
+                      →
+                    </button>
+                  </>
+                )}
+                <button onClick={closeEdit} className="ml-1 w-8 h-8 flex items-center justify-center rounded-xl hover:bg-surface text-text-secondary transition-all" aria-label="Close editor">
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
             </div>
             <form id="edit-business-form" onSubmit={handleSaveEdit} className="space-y-4 overflow-y-auto flex-1 px-6 py-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
@@ -1329,11 +1481,42 @@ export default function AdminListings() {
 
               {formError && <p className="text-red-500 text-xs font-medium">{formError}</p>}
             </form>
-          <div className="flex gap-2.5 justify-end px-6 py-4 border-t border-gray-100 shrink-0 bg-white/95">
-            <button type="button" onClick={() => { setEditingId(null); setEditForm(null) }} className="btn-secondary h-10 px-4 text-xs font-semibold">Cancel</button>
-            <button type="submit" form="edit-business-form" disabled={saving} className="btn-primary h-10 px-5 text-xs font-semibold">
-              {saving ? 'Saving…' : 'Save Changes'}
-            </button>
+          <div className="flex flex-wrap items-center justify-end gap-2.5 px-6 py-4 border-t border-gray-100 shrink-0 bg-white/95">
+            {reviewQueue.length > 0 ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => advanceReview(1)}
+                  disabled={saving || reviewBusy}
+                  className="btn-secondary h-10 px-4 text-xs font-semibold"
+                >
+                  Skip
+                </button>
+                <button
+                  type="button"
+                  onClick={() => saveEdit(false)}
+                  disabled={saving || reviewBusy}
+                  className="btn-secondary h-10 px-4 text-xs font-semibold"
+                >
+                  {saving ? 'Saving…' : 'Save changes'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleApproveAndNext}
+                  disabled={saving || reviewBusy}
+                  className="btn-primary h-10 px-5 text-xs font-semibold"
+                >
+                  {reviewBusy ? 'Approving…' : editingVerified ? 'Save & next →' : 'Approve & next →'}
+                </button>
+              </>
+            ) : (
+              <>
+                <button type="button" onClick={closeEdit} className="btn-secondary h-10 px-4 text-xs font-semibold">Cancel</button>
+                <button type="submit" form="edit-business-form" disabled={saving} className="btn-primary h-10 px-5 text-xs font-semibold">
+                  {saving ? 'Saving…' : 'Save Changes'}
+                </button>
+              </>
+            )}
           </div>
         </div>
         </div>
@@ -1351,12 +1534,22 @@ export default function AdminListings() {
         title="Business Listings"
         subtitle={`${stats.total} total, ${stats.verified} verified, ${stats.pending} pending approval, ${stats.newThisWeek} new this week`}
         action={
-          <button onClick={() => setShowAddModal(true)} className="btn-primary h-10 px-4 text-xs sm:text-sm font-semibold flex items-center gap-1.5">
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24" aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-            </svg>
-            <span>Add Business</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {stats.pending > 0 && (
+              <button
+                onClick={() => startReview(businesses.filter(b => !b.verified).map(b => b.id))}
+                className="btn-secondary h-10 px-4 text-xs sm:text-sm font-semibold"
+              >
+                Review {stats.pending} pending
+              </button>
+            )}
+            <button onClick={() => setShowAddModal(true)} className="btn-primary h-10 px-4 text-xs sm:text-sm font-semibold flex items-center gap-1.5">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+              </svg>
+              <span>Add Business</span>
+            </button>
+          </div>
         }
       />
 
@@ -1656,7 +1849,11 @@ export default function AdminListings() {
                     Site
                   </button>
                   <button
-                    onClick={() => openEdit(b)}
+                    onClick={() => {
+                      setReviewQueue([])
+                      setReviewIndex(-1)
+                      openEdit(b)
+                    }}
                     className="h-9 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-xl transition-all"
                     title="Edit business"
                   >

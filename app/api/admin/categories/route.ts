@@ -2,6 +2,52 @@ import { NextResponse } from 'next/server'
 import { getSupabase } from '@/lib/supabase-server'
 import { isAdmin } from '@/lib/admin-auth'
 import { adminGuard } from '@/lib/admin-auth'
+import { categories as staticCategories } from '@/data/categories'
+
+/** Lowercase, word-split form used to compare category names and keywords. */
+function normalizeCategoryText(value: string): string {
+  return String(value || '')
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+}
+
+function stemCategoryWord(word: string): string {
+  return word.length > 3 && word.endsWith('s') && !word.endsWith('ss') ? word.slice(0, -1) : word
+}
+
+/**
+ * The emoji a new category should get when the admin does not pick one: match
+ * the name against the known categories, then their keywords, then a shared
+ * word. "Gyms" lands on the Fitness & Gym icon, "Solar Installation" finds
+ * the category that already lists solar in its keywords. Unknown names keep
+ * the neutral clipboard rather than a wrong picture.
+ */
+function resolveCategoryEmoji(name: string): string {
+  const query = normalizeCategoryText(name)
+  if (!query) return '📋'
+  const exact = staticCategories.find(c => normalizeCategoryText(c.name) === query)
+  if (exact?.icon) return exact.icon
+
+  const families = staticCategories.map(c => ({
+    icon: c.icon,
+    phrases: [c.name, ...(c.keywords || [])].map(normalizeCategoryText).filter(Boolean),
+  }))
+
+  const phraseHit = families.find(f => f.phrases.includes(query))
+  if (phraseHit) return phraseHit.icon
+
+  const words = query.split(' ').filter(Boolean).map(stemCategoryWord)
+  for (const word of [...words].sort((a, b) => b.length - a.length)) {
+    if (word.length < 4) continue
+    const hit = families.find(f =>
+      f.phrases.some(phrase => phrase.split(' ').map(stemCategoryWord).includes(word))
+    )
+    if (hit) return hit.icon
+  }
+  return '📋'
+}
 
 async function computeUsage(supabase: ReturnType<typeof getSupabase>): Promise<Map<string, number>> {
   const usage = new Map<string, number>()
@@ -52,12 +98,25 @@ export async function POST(request: Request) {
 
     if (fresh.length === 0) return NextResponse.json({ success: true, added: 0, skipped: list.length })
 
-    const rows = fresh.map(n => ({ name: n, icon: icon || '📋', keywords: [], active: true }))
+    const rows = fresh.map(n => ({
+      name: n,
+      // One chosen emoji applies to the whole paste only when it was supplied;
+      // otherwise each new name gets the closest known category icon.
+      icon: (typeof icon === 'string' && icon.trim()) || resolveCategoryEmoji(n),
+      keywords: [],
+      active: true,
+    }))
     const { error } = await supabase.from('categories').insert(rows)
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
-    return NextResponse.json({ success: true, added: fresh.length, skipped: list.length - fresh.length })
+    return NextResponse.json({
+      success: true,
+      added: fresh.length,
+      skipped: list.length - fresh.length,
+      // The review window opens on exactly what was created, in paste order.
+      added_names: fresh,
+    })
   } catch {
     return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
   }

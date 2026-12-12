@@ -29,6 +29,7 @@ export default function AdminCategories() {
   const [rows, setRows] = useState<CategoryRow[]>([])
   const [loading, setLoading] = useState(true)
   const [singleName, setSingleName] = useState('')
+  const [singleIcon, setSingleIcon] = useState('')
   const [bulkText, setBulkText] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -42,6 +43,11 @@ export default function AdminCategories() {
   const [covers, setCovers] = useState<CoverImage[]>([])
   const [coversLoading, setCoversLoading] = useState(false)
   const [coversMessage, setCoversMessage] = useState('')
+  // New categories are reviewed one at a time, like the mass-upload queue: the
+  // paste creates them, then each opens here for its emoji and keywords
+  // without closing the editor in between.
+  const [reviewQueue, setReviewQueue] = useState<CategoryRow[]>([])
+  const [reviewIndex, setReviewIndex] = useState(-1)
 
   useEffect(() => {
     load()
@@ -79,14 +85,60 @@ export default function AdminCategories() {
     setCovers(previous => previous.filter(item => item.name !== image.name))
   }
 
-  async function load() {
+  async function load(): Promise<CategoryRow[]> {
     const { ok, status, data } = await adminFetch('/api/admin/categories')
     if (!ok) {
       if (status === 401) router.push('/admin-login')
+      return []
+    }
+    const list = (data.categories || []) as CategoryRow[]
+    setRows(list)
+    setLoading(false)
+    return list
+  }
+
+  function closeEdit() {
+    setEditing(null)
+    setReviewQueue([])
+    setReviewIndex(-1)
+  }
+
+  function openEditAt(index: number) {
+    const row = reviewQueue[index]
+    if (!row) {
+      closeEdit()
       return
     }
-    setRows(data.categories || [])
-    setLoading(false)
+    setReviewIndex(index)
+    openEdit(row)
+  }
+
+  function startReview(list: CategoryRow[]) {
+    if (!list.length) return
+    setReviewQueue(list)
+    setReviewIndex(0)
+    openEdit(list[0])
+  }
+
+  function advanceReview(direction: 1 | -1) {
+    const index = reviewIndex + direction
+    if (index < 0) return
+    if (index >= reviewQueue.length) {
+      closeEdit()
+      return
+    }
+    openEditAt(index)
+  }
+
+  /** Open the editor on whatever was just created, in the order it was added. */
+  async function reviewAdded(addedNames: unknown) {
+    const names = Array.isArray(addedNames) ? (addedNames as string[]) : []
+    if (!names.length) return
+    const fresh = await load()
+    const queue = names
+      .map(name => fresh.find(row => row.name.toLowerCase() === String(name).toLowerCase()))
+      .filter((row): row is CategoryRow => Boolean(row))
+    startReview(queue)
   }
 
   async function addSingle(e: React.FormEvent) {
@@ -96,7 +148,7 @@ export default function AdminCategories() {
     setMessage('')
     const { ok, data } = await adminFetch('/api/admin/categories', {
       method: 'POST',
-      body: JSON.stringify({ names: [singleName.trim()] }),
+      body: JSON.stringify({ names: [singleName.trim()], icon: singleIcon.trim() || undefined }),
     })
     setBusy(false)
     if (!ok) {
@@ -104,8 +156,9 @@ export default function AdminCategories() {
       return
     }
     setSingleName('')
+    setSingleIcon('')
     setMessage(`Added ${data.added}, skipped ${data.skipped}`)
-    load()
+    reviewAdded(data.added_names)
   }
 
   async function addBulk(e: React.FormEvent) {
@@ -125,7 +178,7 @@ export default function AdminCategories() {
     }
     setBulkText('')
     setMessage(`Added ${data.added}, skipped ${data.skipped}`)
-    load()
+    reviewAdded(data.added_names)
   }
 
   async function toggleActive(row: CategoryRow) {
@@ -144,9 +197,8 @@ export default function AdminCategories() {
     setEditSpecial(!!row.special)
   }
 
-  async function saveEdit(e: React.FormEvent) {
-    e.preventDefault()
-    if (!editing) return
+  async function saveCategory(closeAfter = true, advance = false): Promise<boolean> {
+    if (!editing) return false
     setBusy(true)
     setMessage('')
     const { ok, data } = await adminFetch('/api/admin/categories', {
@@ -162,10 +214,37 @@ export default function AdminCategories() {
     setBusy(false)
     if (!ok) {
       setMessage(data?.error || 'Failed to save')
-      return
+      return false
     }
-    setEditing(null)
+    if (closeAfter) {
+      closeEdit()
+      load()
+      return true
+    }
+    // Review mode: a plain save leaves this category open for more edits;
+    // "Save & next" slides to the following new one.
+    if (advance) {
+      const nextIndex = reviewIndex + 1
+      if (nextIndex < reviewQueue.length) {
+        setReviewIndex(nextIndex)
+        openEdit(reviewQueue[nextIndex])
+      } else {
+        closeEdit()
+      }
+    }
     load()
+    return true
+  }
+
+  function saveEdit(e: React.FormEvent) {
+    e.preventDefault()
+    // Enter during a review batch saves in place instead of closing the window.
+    void saveCategory(reviewQueue.length === 0)
+  }
+
+  function saveAndNext(e?: React.FormEvent) {
+    e?.preventDefault()
+    void saveCategory(false, true)
   }
 
   async function removeCategory(row: CategoryRow) {
@@ -195,7 +274,40 @@ export default function AdminCategories() {
       {editing && (
         <div className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-black/40 backdrop-blur-sm animate-fade-in">
           <div className="bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl max-w-md w-full p-6 space-y-4 animate-slide-up border border-white">
-            <h2 className="text-lg font-bold text-text-primary">Edit Category</h2>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="text-lg font-bold text-text-primary">
+                  {reviewQueue.length > 0 ? `Review ${reviewIndex + 1} of ${reviewQueue.length}` : 'Edit Category'}
+                </h2>
+                {reviewQueue.length > 0 && (
+                  <p className="truncate text-[11px] text-text-secondary">
+                    {editName || 'New category'} — save one and the next opens in place.
+                  </p>
+                )}
+              </div>
+              {reviewQueue.length > 0 && (
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => advanceReview(-1)}
+                    disabled={reviewIndex <= 0}
+                    className="btn-secondary h-8 px-2.5 text-[11px] font-semibold disabled:opacity-40"
+                    aria-label="Previous category"
+                  >
+                    ←
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => advanceReview(1)}
+                    disabled={reviewIndex >= reviewQueue.length - 1}
+                    className="btn-secondary h-8 px-2.5 text-[11px] font-semibold disabled:opacity-40"
+                    aria-label="Next category"
+                  >
+                    →
+                  </button>
+                </div>
+              )}
+            </div>
             <form onSubmit={saveEdit} className="space-y-4">
               <div>
                 <label className="text-xs font-medium text-text-secondary mb-1 block">Name</label>
@@ -203,7 +315,8 @@ export default function AdminCategories() {
               </div>
               <div>
                 <label className="text-xs font-medium text-text-secondary mb-1 block">Icon (emoji)</label>
-                <input value={editIcon} onChange={e => setEditIcon(e.target.value)} className="input-field text-sm" placeholder="🍞" />
+                <input value={editIcon} onChange={e => setEditIcon(e.target.value)} className="input-field text-sm" placeholder="🍞" maxLength={8} />
+                <p className="mt-1 text-[11px] text-text-secondary">The emoji shown beside this category everywhere in the directory.</p>
               </div>
               <div>
                 <label className="text-xs font-medium text-text-secondary mb-1 block">Keywords (comma separated)</label>
@@ -219,9 +332,32 @@ export default function AdminCategories() {
                 <span className="text-sm font-medium text-text-primary">★ Yellow Pages</span>
                 <span className="text-[11px] text-text-secondary">Special public-service listing (police, fire, government…): renders with the yellow card treatment</span>
               </label>
-              <div className="flex gap-2.5 justify-end pt-2">
-                <button type="button" onClick={() => setEditing(null)} className="btn-secondary h-10 px-4 text-xs font-semibold">Cancel</button>
-                <button type="submit" disabled={busy} className="btn-primary h-10 px-5 text-xs font-semibold">{busy ? 'Saving...' : 'Save'}</button>
+              <div className="flex flex-wrap gap-2.5 justify-end pt-2">
+                <button type="button" onClick={closeEdit} className="btn-secondary h-10 px-4 text-xs font-semibold">
+                  {reviewQueue.length > 0 ? 'Close' : 'Cancel'}
+                </button>
+                {reviewQueue.length > 0 ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => saveCategory(false)}
+                      disabled={busy}
+                      className="btn-secondary h-10 px-4 text-xs font-semibold"
+                    >
+                      {busy ? 'Saving...' : 'Save'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => saveAndNext()}
+                      disabled={busy}
+                      className="btn-primary h-10 px-5 text-xs font-semibold"
+                    >
+                      {busy ? 'Saving...' : 'Save & next →'}
+                    </button>
+                  </>
+                ) : (
+                  <button type="submit" disabled={busy} className="btn-primary h-10 px-5 text-xs font-semibold">{busy ? 'Saving...' : 'Save'}</button>
+                )}
               </div>
             </form>
           </div>
@@ -343,6 +479,14 @@ export default function AdminCategories() {
           <h3 className="text-sm font-bold text-text-primary">Add One</h3>
           <div className="flex gap-2">
             <input
+              value={singleIcon}
+              onChange={e => setSingleIcon(e.target.value)}
+              className="input-field w-16 shrink-0 text-center text-base"
+              placeholder="🙂"
+              aria-label="Category emoji"
+              maxLength={8}
+            />
+            <input
               value={singleName}
               onChange={e => setSingleName(e.target.value)}
               className="input-field text-sm flex-1"
@@ -350,6 +494,10 @@ export default function AdminCategories() {
             />
             <button type="submit" disabled={busy || !singleName.trim()} className="btn-primary h-11 px-4 text-xs font-semibold shrink-0">Add</button>
           </div>
+          <p className="text-[11px] text-text-secondary">
+            Leave the emoji empty and it is filled in from the closest existing category — you can change it
+            in the review window that opens after adding.
+          </p>
         </form>
 
         <form onSubmit={addBulk} className="neo-card p-4 space-y-3">
