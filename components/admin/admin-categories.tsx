@@ -600,21 +600,21 @@ export default function AdminCategories() {
         <p className="text-center text-text-secondary text-sm py-10">No categories yet.</p>
       ) : (
         <div className="neo-card overflow-x-auto">
-          <table className="w-full text-sm min-w-[560px]">
+          <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-xs text-text-secondary border-b border-gray-100">
-                <th className="px-4 py-3 font-semibold">Category</th>
+                <th className="px-3 py-3 font-semibold sm:px-4">Category</th>
                 <th className="px-4 py-3 font-semibold hidden sm:table-cell">Keywords</th>
-                <th className="px-4 py-3 font-semibold">Used by</th>
-                <th className="px-4 py-3 font-semibold">Covers</th>
-                <th className="px-4 py-3 font-semibold">Status</th>
+                <th className="hidden px-4 py-3 font-semibold sm:table-cell">Used by</th>
+                <th className="px-3 py-3 font-semibold sm:px-4">Covers</th>
+                <th className="hidden px-4 py-3 font-semibold sm:table-cell">Status</th>
                 <th className="px-4 py-3 font-semibold text-right">Actions</th>
               </tr>
             </thead>
             <tbody>
               {rows.map(r => (
                 <tr key={r.id} className="border-b border-gray-50 last:border-0 hover:bg-surface/50 transition-colors">
-                  <td className="px-4 py-3">
+                  <td className="px-3 py-3 sm:px-4">
                     <span className="inline-flex items-center gap-1.5 font-medium text-text-primary">
                       <button
                         onClick={() => openEdit(r)}
@@ -631,8 +631,8 @@ export default function AdminCategories() {
                   <td className="px-4 py-3 hidden sm:table-cell text-text-secondary text-xs max-w-[280px] truncate">
                     {(r.keywords || []).join(', ')}
                   </td>
-                  <td className="px-4 py-3 text-text-secondary">{r.business_count}</td>
-                  <td className="px-4 py-3">
+                  <td className="hidden px-4 py-3 text-text-secondary sm:table-cell">{r.business_count}</td>
+                  <td className="px-3 py-3 sm:px-4">
                     <button
                       onClick={() => openCovers(r)}
                       className="rounded-full bg-surface px-2.5 py-1 text-xs font-semibold text-text-primary transition-all hover:bg-whatsapp-50"
@@ -640,7 +640,7 @@ export default function AdminCategories() {
                       Manage
                     </button>
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="hidden px-4 py-3 sm:table-cell">
                     <button
                       onClick={() => toggleActive(r)}
                       className={`text-xs font-semibold rounded-full px-2.5 py-1 transition-all ${
@@ -650,7 +650,7 @@ export default function AdminCategories() {
                       {r.active ? 'Active' : 'Hidden'}
                     </button>
                   </td>
-                  <td className="px-4 py-3 text-right whitespace-nowrap">
+                  <td className="px-3 py-3 text-right whitespace-nowrap sm:px-4">
                     <button onClick={() => openEdit(r)} className="text-xs font-medium text-blue-700 hover:underline mr-3">Edit</button>
                     <button onClick={() => setConfirmDelete(r)} className="text-xs font-medium text-red-600 hover:underline">Delete</button>
                   </td>

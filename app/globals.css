@@ -511,3 +511,63 @@ html.admin-dark .hover\:border-whatsapp-200:hover,
 html.admin-dark .hover\:border-whatsapp-300:hover { border-color: rgba(75, 198, 126, 0.5) !important; }
 html.admin-dark .focus-visible\:bg-surface:focus-visible { background-color: #334155 !important; }
 html.admin-dark .focus-visible\:ring-offset-2:focus-visible { --tw-ring-offset-color: #111827 !important; }
+
+/* Surfaces written as arbitrary values or extra opacity steps -------------
+   These are the spots a class-by-class sweep misses: the chat inbox column,
+   unread amber rows, WhatsApp message bubbles and the remaining rings. */
+html.admin-dark .bg-\[\#f8faf9\],
+html.admin-dark .bg-\[\#f6f8f7\],
+html.admin-dark .bg-\[\#f0f2f5\],
+html.admin-dark .bg-\[\#efeae2\] { background-color: #0f172a !important; }
+
+html.admin-dark .bg-amber-50\/70,
+html.admin-dark .bg-amber-50\/80,
+html.admin-dark .bg-amber-50\/60 { background-color: rgba(245, 158, 11, 0.12) !important; }
+html.admin-dark .hover\:bg-amber-50:hover { background-color: rgba(245, 158, 11, 0.18) !important; }
+html.admin-dark .bg-sky-50\/30,
+html.admin-dark .bg-emerald-50\/40,
+html.admin-dark .bg-violet-50\/40 { background-color: rgba(59, 130, 246, 0.1) !important; }
+
+/* WhatsApp conversation: outgoing bubble keeps its green tint, incoming goes
+   dark, and both get light text so the copy stays readable. */
+html.admin-dark .bg-\[\#d9fdd3\],
+html.admin-dark .bg-\[\#dcf8c6\] { background-color: rgba(37, 211, 102, 0.22) !important; }
+html.admin-dark .text-\[\#111b21\] { color: #e8f5ec !important; }
+html.admin-dark .text-\[\#5b7f63\] { color: #9ca3af !important; }
+html.admin-dark .text-\[\#53bdeb\] { color: #7dd3fc !important; }
+html.admin-dark .ring-\[\#bfe9b4\] { --tw-ring-color: rgba(75, 198, 126, 0.45) !important; }
+html.admin-dark .ring-amber-200,
+html.admin-dark .ring-amber-300,
+html.admin-dark .ring-emerald-200,
+html.admin-dark .ring-violet-200,
+html.admin-dark .ring-sky-200,
+html.admin-dark .ring-red-200,
+html.admin-dark .ring-whatsapp-200\/60 { --tw-ring-color: rgba(148, 163, 184, 0.4) !important; }
+html.admin-dark .text-gray-100 { color: #e5e7eb !important; }
+html.admin-dark .bg-slate-50,
+html.admin-dark .bg-slate-100 { background-color: #1f2937 !important; }
+html.admin-dark .text-slate-500,
+html.admin-dark .text-slate-600,
+html.admin-dark .text-slate-700,
+html.admin-dark .text-slate-800,
+html.admin-dark .text-slate-900 { color: #d1d5db !important; }
+html.admin-dark .border-slate-100,
+html.admin-dark .border-slate-200,
+html.admin-dark .border-slate-300 { border-color: #374151 !important; }
+html.admin-dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+html.admin-dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) { border-color: #374151 !important; }
+html.admin-dark .from-amber-50 { --tw-gradient-from: rgba(245, 158, 11, 0.12) var(--tw-gradient-from-position); --tw-gradient-to: rgba(245, 158, 11, 0) var(--tw-gradient-to-position); }
+html.admin-dark .from-emerald-50 { --tw-gradient-from: rgba(16, 185, 129, 0.12) var(--tw-gradient-from-position); --tw-gradient-to: rgba(16, 185, 129, 0) var(--tw-gradient-to-position); }
+html.admin-dark .to-surface { --tw-gradient-to: #111827 var(--tw-gradient-to-position); }
+html.admin-dark .ring-offset-white { --tw-ring-offset-color: #111827 !important; }
+
+/* iOS zooms the whole page when a focused field is under 16px, which leaves the
+   admin zoomed in and panned sideways. Admin text fields stay at 16px on
+   phones so focusing the chat composer never rescales the screen. */
+@media (max-width: 639px) {
+  html.admin-route input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  html.admin-route textarea,
+  html.admin-route select {
+    font-size: 16px;
+  }
+}

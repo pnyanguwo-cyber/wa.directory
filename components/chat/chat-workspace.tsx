@@ -17,8 +17,10 @@ import {
   Copy,
   ExternalLink,
   Globe,
+  Image as ImageIcon,
   Info,
   Loader2,
+  Trash2,
   MapPin,
   MessageCircle,
   MoreHorizontal,
@@ -222,6 +224,8 @@ export default function ChatWorkspace({
     if (typeof window === 'undefined') return null
     try { return localStorage.getItem('chat-wallpaper') } catch { return null }
   })
+  const [wallpaperOpen, setWallpaperOpen] = useState(false)
+  const wallpaperInputRef = useRef<HTMLInputElement | null>(null)
 
   // Persist wallpaper preference to localStorage
   useEffect(() => {
@@ -1545,6 +1549,71 @@ export default function ChatWorkspace({
                   >
                     <Info className="h-3.5 w-3.5" />
                   </button>
+                  <input
+                    ref={wallpaperInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={e => {
+                      const file = e.target.files?.[0]
+                      if (file && file.type.startsWith('image/')) {
+                        const reader = new FileReader()
+                        reader.onload = ev => {
+                          setWallpaperUrl(ev.target?.result as string)
+                          setToast('Chat wallpaper updated')
+                        }
+                        reader.readAsDataURL(file)
+                      }
+                      e.target.value = ''
+                    }}
+                  />
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setWallpaperOpen(open => !open)}
+                      aria-expanded={wallpaperOpen}
+                      aria-label="Chat wallpaper"
+                      title="Chat wallpaper"
+                      className="flex h-8 items-center gap-1 rounded-lg border border-gray-200 px-2 text-[11.5px] font-semibold text-text-primary transition-colors hover:border-whatsapp-300 hover:bg-whatsapp-50"
+                    >
+                      <ImageIcon className="h-3.5 w-3.5" />
+                      <span className="hidden sm:inline">Wallpaper</span>
+                    </button>
+                    {wallpaperOpen && (
+                      <>
+                        <button
+                          type="button"
+                          className="fixed inset-0 z-20 cursor-default"
+                          onClick={() => setWallpaperOpen(false)}
+                          aria-label="Close wallpaper menu"
+                        />
+                        <div className="absolute right-0 top-9 z-30 w-56 overflow-hidden rounded-xl border border-gray-200 bg-white py-1 shadow-dropdown">
+                          <MenuButton
+                            icon={<ImageIcon className="h-3.5 w-3.5" />}
+                            onClick={() => {
+                              setWallpaperOpen(false)
+                              wallpaperInputRef.current?.click()
+                            }}
+                          >
+                            {wallpaperUrl ? 'Change wallpaper' : 'Add wallpaper'}
+                          </MenuButton>
+                          {wallpaperUrl && (
+                            <MenuButton
+                              danger
+                              icon={<Trash2 className="h-3.5 w-3.5" />}
+                              onClick={() => {
+                                setWallpaperUrl(null)
+                                setWallpaperOpen(false)
+                                setToast('Wallpaper removed')
+                              }}
+                            >
+                              Remove wallpaper
+                            </MenuButton>
+                          )}
+                        </div>
+                      </>
+                    )}
+                  </div>
                   <div className="relative">
                     <button
                       type="button"
@@ -1672,31 +1741,7 @@ export default function ChatWorkspace({
                   </button>
                 </div>
               )}
-              <input
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={e => {
-                  const file = e.target.files?.[0]
-                  if (file && file.type.startsWith('image/')) {
-                    const reader = new FileReader()
-                    reader.onload = ev => setWallpaperUrl(ev.target?.result as string)
-                    reader.readAsDataURL(file)
-                  }
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  const input = document.querySelector('input[type="file"][accept="image/*"]') as HTMLInputElement
-                  input?.click()
-                }}
-                className="flex items-center gap-2 px-3 py-1.5 rounded bg-surface text-[10px] text-gray-400 hover:bg-gray-100"
-                title="Change background wallpaper"
-              >
-                Wallpaper
-              </button>
-              <div ref={messagesRef} className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain px-3 py-4 sm:px-5" style={wallpaperUrl ? { backgroundImage: 'url(' + wallpaperUrl + ')', backgroundRepeat: 'repeat', backgroundSize: 'cover', backgroundAttachment: 'fixed' } : undefined}>
+              <div ref={messagesRef} className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain px-3 py-4 sm:px-5" style={wallpaperUrl ? { backgroundImage: 'url(' + wallpaperUrl + ')', backgroundRepeat: 'repeat', backgroundSize: 'cover' } : undefined}>
                 {detailLoading && !detail ? (
                   <div className="space-y-2">
                     {[1, 2, 3, 4].map(index => (

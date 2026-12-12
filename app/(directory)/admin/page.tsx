@@ -333,6 +333,14 @@ export default function AdminPage() {
     setThemeReady(true)
   }, [])
 
+  // Marks the document as the admin screen: on phones this keeps text fields at
+  // 16px so iOS never zooms the page when a field takes focus.
+  useEffect(() => {
+    const root = document.documentElement
+    root.classList.add('admin-route')
+    return () => root.classList.remove('admin-route')
+  }, [])
+
   useEffect(() => {
     if (!themeReady) return
     const root = document.documentElement

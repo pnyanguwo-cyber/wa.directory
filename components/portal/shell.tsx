@@ -295,7 +295,7 @@ export default function PortalShell({
     <div className="min-h-screen overflow-x-hidden bg-[#f6f8f7] lg:h-screen lg:overflow-hidden">
       <div className={`mx-auto flex w-full flex-col lg:h-full lg:min-h-0 ${fullBleed ? 'max-w-[1800px]' : 'max-w-[1680px]'} px-2.5 sm:px-4 py-2.5 sm:py-4`}>
         {/* Mobile bar */}
-        <div className="mb-2.5 flex items-center gap-2.5 rounded-2xl border border-white/80 bg-white/90 px-3 py-2 shadow-card lg:hidden">
+        <div className="mb-2.5 flex items-center gap-2 rounded-2xl border border-white/80 bg-white/90 px-3 py-2 shadow-card lg:hidden">
           <button
             type="button"
             onClick={() => setOpen(true)}
@@ -307,11 +307,14 @@ export default function PortalShell({
               <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5M3.75 17.25h16.5" />
             </svg>
           </button>
-          <div className="min-w-0 flex-1">
+          {/* On a phone the title is dropped: the page heading below already
+              names the screen, and the actions need the width more than the
+              repeated brand does. */}
+          <div className="hidden min-w-0 flex-1 sm:block">
             <p className="truncate text-[11px] font-bold uppercase tracking-[0.12em] text-whatsapp-700">{eyebrow}</p>
             <p className="truncate text-sm font-extrabold leading-tight text-text-primary">{brand}</p>
           </div>
-          {actions}
+          <div className="ml-auto flex min-w-0 items-center gap-1.5 overflow-x-auto">{actions}</div>
         </div>
 
         <div className="lg:grid lg:h-full lg:min-h-0 lg:grid-cols-[232px_minmax(0,1fr)] lg:gap-4">
