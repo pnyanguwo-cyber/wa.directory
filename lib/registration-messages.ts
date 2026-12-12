@@ -68,27 +68,30 @@ function buildOwnerMessage(biz: AdminAddedOwner): string {
   const botNumber = botWhatsAppNumber()
   const botDisplay = botNumber ? `+${botNumber}` : ''
 
+  const ownerDisplay = `+${digitsOnly(biz.ownerPhone)}`
+
   return [
-    `Good news! We've added *${biz.name}* to *WA Directory* to help more customers discover your business.`,
+    `Good news! We've added *${biz.name}* to *WA Directory* to help everyone to discover your business easily through WhatsApp.`,
     '',
     'Your business was identified using publicly available information, such as business signs, advertising boards and other public listings.',
     '',
     '**Your business is now discoverable on Whatsapp across Zimbabwe!** 🇿🇼',
     '',
     'Customers can find you by:',
-    '- Searching for your business name.',
+    `- Searching for your business name through ${botDisplay || 'our WhatsApp number'}`,
     '- Looking for your products or services in a particular location.',
     '- Discovering what you offer from anywhere in Zimbabwe.',
     '',
     '🏪 **YOUR BUSINESS LISTING**',
     '',
-    `Business ID: \`${biz.businessId}\``,
-    `Username: \`@${biz.username}\``,
+    `*Owner number*: ${ownerDisplay}`,
+    `*Business ID*: \`${biz.businessId}\``,
+    `*Username*: \`@${biz.username}\``,
     '',
-    '🌐 Business website:',
+    '🌐 *Business website*:',
     website || `${SITE_URL}/site/${slug}`,
     '',
-    '👤 Business profile:',
+    '👤 *Business profile*:',
     profile || `${SITE_URL}/u/${biz.username}`,
     '',
     '🔑 **TAKE CONTROL OF YOUR LISTING**',
@@ -122,11 +125,7 @@ function buildOwnerMessage(biz: AdminAddedOwner): string {
     '',
     'Our support team is available on WhatsApp:',
     'https://wa.me/263773791864',
-    'Send `REGISTER` if you\'re new, or follow the product upload option if your account is already linked.',
-    '',
-    '🤖 **WANT TO USE WA DIRECTORY?**',
-    '',
-    'Find businesses, products and services directly on WhatsApp using the same number.',
+    'They can help you with anything including editing your website.',
     '',
     '📢 **STAY CONNECTED**',
     '',
@@ -138,9 +137,7 @@ function buildOwnerMessage(biz: AdminAddedOwner): string {
     'They Just send REGISTER to ' + (botDisplay || 'our bot number'),
     '',
     'Thank you for being part of WA Directory. We\'re helping Zimbabwean businesses get discovered, one listing at a time! 🇿🇼',
-  ]
-    .filter(line => line !== '')
-    .join('\n')
+  ].join('\n')
 }
 
 export function adminAddedOwnerMessage(biz: AdminAddedOwner): string {

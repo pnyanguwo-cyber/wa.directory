@@ -561,6 +561,23 @@ html.admin-dark .from-emerald-50 { --tw-gradient-from: rgba(16, 185, 129, 0.12) 
 html.admin-dark .to-surface { --tw-gradient-to: #111827 var(--tw-gradient-to-position); }
 html.admin-dark .ring-offset-white { --tw-ring-offset-color: #111827 !important; }
 
+/* Breakpoint-prefixed utilities are separate class names in the DOM
+   (`lg:bg-white/95`), so the unprefixed rules above never reach them. This is
+   what left the desktop sidebar white in dark mode. */
+html.admin-dark .sm\:bg-white,
+html.admin-dark .sm\:bg-white\/95,
+html.admin-dark .md\:bg-white,
+html.admin-dark .lg\:bg-white,
+html.admin-dark .lg\:bg-white\/90,
+html.admin-dark .lg\:bg-white\/95 { background-color: #1f2937 !important; }
+html.admin-dark .lg\:bg-surface,
+html.admin-dark .md\:bg-surface { background-color: #111827 !important; }
+html.admin-dark .sm\:border-white\/80,
+html.admin-dark .lg\:border-white\/80,
+html.admin-dark .lg\:border-gray-200\/80 { border-color: #374151 !important; }
+html.admin-dark .lg\:text-text-primary { color: #f3f4f6 !important; }
+html.admin-dark .lg\:text-text-secondary { color: #9ca3af !important; }
+
 /* iOS zooms the whole page when a focused field is under 16px, which leaves the
    admin zoomed in and panned sideways. Admin text fields stay at 16px on
    phones so focusing the chat composer never rescales the screen. */
