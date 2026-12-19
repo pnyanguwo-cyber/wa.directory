@@ -50,6 +50,8 @@ export default function AdminSettings() {
   const [chMsg, setChMsg] = useState('')
   const [activityPublic, setActivityPublic] = useState(false)
   const [activityMsg, setActivityMsg] = useState('')
+  const [adminAlerts, setAdminAlerts] = useState(true)
+  const [adminAlertsMsg, setAdminAlertsMsg] = useState('')
   const [windowAlertEnabled, setWindowAlertEnabled] = useState(true)
   const [windowAlertLead, setWindowAlertLead] = useState(3)
   const [windowAlertMsg, setWindowAlertMsg] = useState('')
@@ -106,6 +108,7 @@ export default function AdminSettings() {
     setChOverride(data?.channelLink?.override || '')
     setChEnv(data?.channelLink?.env || '')
     setActivityPublic(data?.activityFeedPublic === true)
+    setAdminAlerts(data?.adminWhatsAppAlerts !== false)
     setWindowAlertEnabled(data?.replyWindowAlert?.enabled !== false)
     setWindowAlertLead(Number(data?.replyWindowAlert?.leadHours) || 3)
     setWebsiteEnabled(data?.websiteReply?.enabled !== false)
@@ -232,6 +235,24 @@ export default function AdminSettings() {
       nextEnabled
         ? 'Saved — the live activity feed now shows to every visitor.'
         : 'Saved — the live activity feed is admin-only again.'
+    )
+  }
+
+  async function saveAdminAlerts(nextEnabled: boolean) {
+    setAdminAlertsMsg('')
+    const { ok, data } = await adminFetch('/api/admin/bot-settings', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'admin_alerts_set', enabled: nextEnabled }),
+    })
+    if (!ok) {
+      setAdminAlertsMsg(`Failed: ${data?.error || 'unknown'}`)
+      return
+    }
+    setAdminAlerts(nextEnabled)
+    setAdminAlertsMsg(
+      nextEnabled
+        ? 'Saved — admin WhatsApp messages are ON.'
+        : 'Saved — all automatic WhatsApp messages to admin numbers are OFF.'
     )
   }
 
@@ -431,6 +452,32 @@ export default function AdminSettings() {
             </button>
           </div>
           {activityMsg && <p className="text-xs font-semibold text-whatsapp-700">{activityMsg}</p>}
+        </div>
+      )}
+
+      {!loading && (
+        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3 shadow-sm">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold text-text-primary">📴 Admin WhatsApp messages</h3>
+              <p className="text-xs text-text-secondary mt-1">
+                Turn OFF to stop every automatic WhatsApp message to admin numbers: verification
+                notices, new-business alerts, forwarded registration cards and other admin alerts.
+                This keeps your free Meta service messages for customers. Admin commands you send
+                to the bot still get their reply.
+              </p>
+            </div>
+            <button
+              onClick={() => saveAdminAlerts(!adminAlerts)}
+              aria-pressed={adminAlerts}
+              className={`shrink-0 h-8 px-3 rounded-xl text-xs font-bold ${
+                adminAlerts ? 'bg-whatsapp-500 text-white' : 'bg-gray-100 text-text-secondary'
+              }`}
+            >
+              {adminAlerts ? 'ON' : 'OFF'}
+            </button>
+          </div>
+          {adminAlertsMsg && <p className="text-xs font-semibold text-whatsapp-700">{adminAlertsMsg}</p>}
         </div>
       )}
 

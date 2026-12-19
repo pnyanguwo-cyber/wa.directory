@@ -605,7 +605,8 @@ async function fetchWithTimeout(url: string, init: RequestInit, ms = 30000): Pro
 
       setBusinessId(created.business_id || '')
       setSubmittedUsername(created.username || '')
-      setIsPaidListings(created.payment_status !== 'active')
+      // Payment is paused: every listing is submitted for verification only.
+      setIsPaidListings(false)
       setEditToken(created.edit_token)
       setSubmittedId(created.slug || created.id)
       submitFeatureRequests(created.id)
@@ -670,7 +671,8 @@ async function fetchWithTimeout(url: string, init: RequestInit, ms = 30000): Pro
       const created = await createRes.json() as { id: string; slug: string; edit_token: string; business_id: string; username: string; payment_status: string }
       setBusinessId(created.business_id || '')
       setSubmittedUsername(created.username || '')
-      setIsPaidListings(created.payment_status !== 'active')
+      // Payment is paused: every contact is submitted for verification only.
+      setIsPaidListings(false)
       setEditToken(created.edit_token)
       setSubmittedId(created.slug || created.id)
       fetch('/api/admin/notify-new-business', {
@@ -703,20 +705,11 @@ async function fetchWithTimeout(url: string, init: RequestInit, ms = 30000): Pro
             />
           </svg>
         </div>
-        {isPaidListings ? (
-          <>
-            <h2 className="text-2xl font-bold text-text-primary mb-1">{isPersonalReg ? 'Contact Created!' : 'Listing Created!'}</h2>
-            <p className="text-text-secondary mb-1">{submittedName} is ready, but needs payment to go live.</p>
-            <p className="text-xs text-text-secondary mb-4">{isPersonalReg ? 'Reference' : 'Business'} ID: <span className="font-mono font-bold">{businessId}</span></p>
-            <p className="text-xs text-text-secondary mb-1">Username: <span className="font-bold">@{submittedUsername}</span></p>
-          </>
-        ) : (
-          <>
-            <h2 className="text-2xl font-bold text-text-primary mb-1">Submitted for Approval!</h2>
-            <p className="text-text-secondary mb-2">{form.name} is pending approval.</p>
-            <p className="text-sm text-text-secondary mb-6">Once approved, customers will find you on WA Directory.</p>
-          </>
-        )}
+        <h2 className="text-2xl font-bold text-text-primary mb-1">Submitted for Verification!</h2>
+        <p className="text-text-secondary mb-1">{submittedName} is pending verification.</p>
+        <p className="text-xs text-text-secondary mb-1">{isPersonalReg ? 'Reference' : 'Business'} ID: <span className="font-mono font-bold">{businessId}</span></p>
+        <p className="text-xs text-text-secondary mb-1">Username: <span className="font-bold">@{submittedUsername}</span></p>
+        <p className="text-sm text-text-secondary mt-3 mb-6">No payment is needed. Once our team verifies your listing, customers will find you on WA Directory.</p>
 
         {isPaidListings && splashStage === 'entry' && payResult === 'none' && (
           <div className="w-full bg-white border border-gray-200/80 rounded-3xl p-4 sm:p-6 mb-6 text-left shadow-xl relative overflow-hidden animate-fade-in">
@@ -1114,8 +1107,8 @@ async function fetchWithTimeout(url: string, init: RequestInit, ms = 30000): Pro
       {/* Registration type chooser */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6" role="group" aria-label="What are you listing?">
         {([
-          { key: 'business' as const, icon: '🏪', title: 'Business', sub: 'From $2/month · full wizard, auto-website & analytics' },
-          { key: 'personal' as const, icon: '👤', title: 'Personal contact', sub: 'From $1/month · name, number & socials, 2 minutes' },
+          { key: 'business' as const, icon: '🏪', title: 'Business', sub: 'Free listing · full wizard, auto-website & analytics' },
+          { key: 'personal' as const, icon: '👤', title: 'Personal contact', sub: 'Free listing · name, number & socials, 2 minutes' },
         ]).map(t => (
           <button
             key={t.key}
@@ -1260,7 +1253,7 @@ async function fetchWithTimeout(url: string, init: RequestInit, ms = 30000): Pro
                 Submitting...
               </span>
             ) : (
-              'Go Live — choose your package'
+              'Submit for Verification'
             )}
           </button>
           <p className="text-[11px] text-text-secondary text-center">Personal contacts are capped at 3 per payer number, and the listed phone can&apos;t already be a business listing.</p>
@@ -2148,7 +2141,7 @@ async function fetchWithTimeout(url: string, init: RequestInit, ms = 30000): Pro
                   Submitting...
                 </span>
               ) : (
-                'Go Live'
+                'Submit for Verification'
               )}
             </button>
           </div>

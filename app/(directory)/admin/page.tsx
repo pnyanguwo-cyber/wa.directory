@@ -32,6 +32,7 @@ import AdminHelp from '@/components/admin/admin-help'
 import AdminAiUsage from '@/components/admin/admin-ai-usage'
 import AdminAiControls from '@/components/admin/admin-ai-controls'
 import AdminCosts from '@/components/admin/admin-costs'
+import { ServiceCounter } from '@/components/admin/service-counter'
 import AnalyticsPanel from '@/components/portal/analytics-view'
 import Splash from '@/components/splash'
 import { isChatMuted, playChatChime, unlockChatAudio } from '@/lib/chat-notify'
@@ -431,13 +432,16 @@ export default function AdminPage() {
           </div>
         }
         footer={
-          <div className="flex items-center gap-2 rounded-lg bg-whatsapp-50/80 px-2.5 py-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-whatsapp-500" />
-            <div className="min-w-0">
-              <p className="text-[10px] font-bold text-whatsapp-800">Logged in</p>
-              <p className="truncate text-[9.5px] text-text-secondary">
-                {actor ? `Acting as +${actor}` : 'Pick an admin to sign the log'}
-              </p>
+          <div className="space-y-2">
+            <ServiceCounter variant="compact" onOpenCosts={() => goToTab('costs')} />
+            <div className="flex items-center gap-2 rounded-lg bg-whatsapp-50/80 px-2.5 py-2">
+              <span className="h-1.5 w-1.5 rounded-full bg-whatsapp-500" />
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold text-whatsapp-800">Logged in</p>
+                <p className="truncate text-[9.5px] text-text-secondary">
+                  {actor ? `Acting as +${actor}` : 'Pick an admin to sign the log'}
+                </p>
+              </div>
             </div>
           </div>
         }

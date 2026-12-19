@@ -3,6 +3,7 @@ import { adminOperators } from './admin-actor'
 import { digitsOnly } from './phone'
 import { sendWhatsAppMessage } from './whatsapp'
 import { agentReceiptMessage, forwardingMessage, type ForwardingBundle } from './registration-messages'
+import { adminAlertsEnabled } from './admin-alerts'
 
 // Who is told what when a business is registered.
 //
@@ -98,6 +99,8 @@ export async function routeAdminAddedRegistration(
 ): Promise<{ forwardedTo: number; agentNotified: boolean }> {
   const routing = await getRegistrationRouting()
   if (!routing.forwardOnAdminAdd) return { forwardedTo: 0, agentNotified: false }
+  // Admin WhatsApp messages are switched off: do not forward copies to admin.
+  if (!(await adminAlertsEnabled())) return { forwardedTo: 0, agentNotified: false }
 
   const recipients = await forwardingRecipients(routing)
   const actor = digitsOnly(route.actorPhone)

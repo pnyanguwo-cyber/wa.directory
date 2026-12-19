@@ -1,3 +1,5 @@
+import { isAdminSendBlocked } from './admin-alerts'
+
 const WHATSAPP_API = 'https://graph.facebook.com/v18.0'
 
 // ── Outbound receipt tracking ─────────────────────────────────────────────
@@ -83,6 +85,12 @@ async function postToWhatsAppResult(
 ): Promise<SendResult> {
   const to = String((payload as { to?: string }).to || '')
   try {
+    // Admin switch OFF: skip every automatic send to an admin number so the
+    // free Meta service messages stay for customers.
+    if (await isAdminSendBlocked(to)) {
+      console.log(`[whatsapp] Admin alerts are OFF — skipped send to +${digitsOf(to)}`)
+      return { ok: false, errorTitle: 'Admin WhatsApp messages are switched off.' }
+    }
     // Test mode: log instead of sending so message-flow changes can be
     // validated end-to-end without delivering anything to real users.
     if (process.env.WHATSAPP_DRY_RUN === '1') {

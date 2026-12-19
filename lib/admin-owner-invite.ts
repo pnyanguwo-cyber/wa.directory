@@ -3,6 +3,7 @@ import { digitsOnly } from './phone'
 import { adminAddedOwnerMessage, agentAddedOwnerMessage } from './registration-messages'
 import { adminOperators } from './admin-actor'
 import { getRegistrationRouting, routeAdminAddedRegistration } from './registration-routing'
+import { adminAlertsEnabled } from './admin-alerts'
 
 // One place for "an admin registered this on someone else's behalf".
 //
@@ -65,7 +66,11 @@ export async function inviteAdminAddedOwner(
 
   const routing = await getRegistrationRouting()
 
-  if (routing.forwardOnAdminAdd) {
+  // When admin WhatsApp messages are switched off, do not send the forwarding
+  // copy to admin numbers — send the owner message directly instead.
+  const canForward = routing.forwardOnAdminAdd && (await adminAlertsEnabled())
+
+  if (canForward) {
     const result = await routeAdminAddedRegistration({
       businessId: invite.businessId,
       name: invite.name,

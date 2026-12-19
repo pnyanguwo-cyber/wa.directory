@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ReferenceLine, ResponsiveContainer } from 'recharts'
 import { adminFetch, AdminSectionHeader } from './shared'
+import { ServiceCounter } from './service-counter'
 import type { CostBudget } from '@/lib/cost-report'
 
 interface MonthRow {
@@ -177,13 +178,15 @@ export default function AdminCosts() {
     <div className="space-y-6">
       <AdminSectionHeader
         title="Running costs"
-        subtitle="WhatsApp and Gemini spend per Harare month, against the budget. WhatsApp is estimated from outbound messages; Gemini is the logged token cost."
+        subtitle="WhatsApp and Gemini spend per Harare month, against the budget. WhatsApp is estimated from outbound messages that were not marked failed; Gemini is the logged token cost."
         action={
           <button onClick={() => load()} className="btn-secondary h-9 px-4 text-xs font-semibold" disabled={loading}>
             {loading ? 'Refreshing…' : 'Refresh'}
           </button>
         }
       />
+
+      <ServiceCounter variant="card" />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiCard

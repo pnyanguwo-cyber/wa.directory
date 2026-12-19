@@ -50,17 +50,17 @@ export default async function EditPage({
   return (
     <main className="min-h-screen py-8 px-4">
       <div className="max-w-2xl mx-auto space-y-4">
-        {/* Payment Status Banner */}
+        {/* Verification Status Banner */}
         {business.payment_status === 'pending' && (
           <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4">
             <div className="flex items-center gap-2 mb-1">
               <svg className="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z" />
               </svg>
-              <p className="text-sm font-bold text-amber-800">Payment pending</p>
+              <p className="text-sm font-bold text-amber-800">Pending verification</p>
             </div>
             <p className="text-xs text-amber-800">
-              Your listing needs USD {formatUsd(PLAN_CONFIG['1m'].price)} to go live. Anyone can pay at <Link href="/pay" className="font-semibold underline">/pay</Link> using your Business ID: <span className="font-mono font-bold">{business.business_id}</span>
+              Your listing was submitted for verification. No payment is needed. Our team will review it and make it live.
             </p>
           </div>
         )}

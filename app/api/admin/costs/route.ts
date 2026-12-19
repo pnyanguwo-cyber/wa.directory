@@ -30,13 +30,18 @@ interface MonthRow {
 }
 
 async function whatsappMessagesBetween(from: string, to: string): Promise<number> {
-  const { count } = await getSupabase()
-    .from('bot_messages')
-    .select('id', { count: 'exact', head: true })
-    .eq('dir', 'out')
-    .gte('created_at', from)
-    .lt('created_at', to)
-  return count || 0
+  // Meta bills delivered messages only, so outbound messages that its receipt
+  // marked failed are left out of both the volume and the cost estimate. This
+  // keeps the Running Costs figures aligned with the Service message counter.
+  const base = () =>
+    getSupabase()
+      .from('bot_messages')
+      .select('id', { count: 'exact', head: true })
+      .eq('dir', 'out')
+      .gte('created_at', from)
+      .lt('created_at', to)
+  const [all, failed] = await Promise.all([base(), base().eq('delivery_status', 'failed')])
+  return Math.max(0, (all.count || 0) - (failed.count || 0))
 }
 
 async function aiSpendBetween(from: string, to: string): Promise<{ cost: number; requests: number }> {

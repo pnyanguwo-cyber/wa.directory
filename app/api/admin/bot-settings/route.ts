@@ -7,6 +7,7 @@ import { digitsOnly } from '@/lib/phone'
 import { getLaunchAt, getCountAt, setLaunchAt, setCountAt } from '@/lib/launch'
 import { getRegistrationRouting, setRegistrationRouting } from '@/lib/registration-routing'
 import { getPricing, setPricing, setPricingEnabled } from '@/lib/pricing'
+import { adminAlertsEnabled, setAdminAlertsEnabled } from '@/lib/admin-alerts'
 
 const MAX_ADMINS = 20
 
@@ -189,6 +190,10 @@ export async function GET() {
     // Off by default: the floating live-activity feed is an admin tool unless
     // this switch publishes it to every visitor.
     activityFeedPublic: ((await getBotSetting('activity_feed_public')) || 'off').trim() === 'on',
+    // Master switch for every automatic WhatsApp message to admin numbers
+    // (verification notices, new-business alerts, forwarding copies). Off
+    // keeps the monthly free Meta service messages for customers.
+    adminWhatsAppAlerts: await adminAlertsEnabled(),
     // Admin WhatsApp warning before a customer's 24h reply window closes.
     replyWindowAlert: {
       enabled: ((await getBotSetting('wa_window_warn_enabled')) || 'on').trim() !== 'off',
@@ -272,6 +277,13 @@ export async function POST(request: Request) {
           : current.filter(n => n !== num)
       await setBotSetting('agent_allowlist', JSON.stringify(next))
       return NextResponse.json({ ok: true, agents: next })
+    }
+
+    if (action === 'admin_alerts_set') {
+      const enabled = body?.enabled !== false
+      const ok = await setAdminAlertsEnabled(enabled)
+      if (!ok) return NextResponse.json({ error: 'save failed' }, { status: 500 })
+      return NextResponse.json({ ok: true, enabled })
     }
 
     if (action === 'website_reply_set') {

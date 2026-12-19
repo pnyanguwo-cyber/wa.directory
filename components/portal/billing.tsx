@@ -265,7 +265,7 @@ export default function PortalBilling({ businessId, businessName, sub, listingSu
             </p>
           ) : listingPending ? (
             <p className="text-xs text-amber-700 font-semibold">
-              Payment pending. Pay via EcoCash at <Link href="/pay" className="underline">/pay</Link> or let the admin know.
+              Pending verification. No payment is needed — our team will review your listing and make it live.
             </p>
           ) : (
             <div className="rounded-2xl bg-gradient-to-br from-amber-50 to-white border border-amber-200 p-4">
