@@ -52,6 +52,8 @@ export default function AdminSettings() {
   const [activityMsg, setActivityMsg] = useState('')
   const [adminAlerts, setAdminAlerts] = useState(true)
   const [adminAlertsMsg, setAdminAlertsMsg] = useState('')
+  const [autoSite, setAutoSite] = useState(false)
+  const [autoSiteMsg, setAutoSiteMsg] = useState('')
   const [windowAlertEnabled, setWindowAlertEnabled] = useState(true)
   const [windowAlertLead, setWindowAlertLead] = useState(3)
   const [windowAlertMsg, setWindowAlertMsg] = useState('')
@@ -109,6 +111,7 @@ export default function AdminSettings() {
     setChEnv(data?.channelLink?.env || '')
     setActivityPublic(data?.activityFeedPublic === true)
     setAdminAlerts(data?.adminWhatsAppAlerts !== false)
+    setAutoSite(data?.autoSiteOnRegistration === true)
     setWindowAlertEnabled(data?.replyWindowAlert?.enabled !== false)
     setWindowAlertLead(Number(data?.replyWindowAlert?.leadHours) || 3)
     setWebsiteEnabled(data?.websiteReply?.enabled !== false)
@@ -253,6 +256,24 @@ export default function AdminSettings() {
       nextEnabled
         ? 'Saved — admin WhatsApp messages are ON.'
         : 'Saved — all automatic WhatsApp messages to admin numbers are OFF.'
+    )
+  }
+
+  async function saveAutoSite(nextEnabled: boolean) {
+    setAutoSiteMsg('')
+    const { ok, data } = await adminFetch('/api/admin/bot-settings', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'auto_site_registration_set', enabled: nextEnabled }),
+    })
+    if (!ok) {
+      setAutoSiteMsg(`Failed: ${data?.error || 'unknown'}`)
+      return
+    }
+    setAutoSite(nextEnabled)
+    setAutoSiteMsg(
+      nextEnabled
+        ? 'Saved — new listings now get an automatic website and AI site copy.'
+        : 'Saved — new listings no longer get an automatic website. You can still turn a website on for one listing later.'
     )
   }
 
@@ -478,6 +499,32 @@ export default function AdminSettings() {
             </button>
           </div>
           {adminAlertsMsg && <p className="text-xs font-semibold text-whatsapp-700">{adminAlertsMsg}</p>}
+        </div>
+      )}
+
+      {!loading && (
+        <div className="rounded-2xl border border-gray-200/80 bg-white p-4 space-y-3 shadow-sm">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold text-text-primary">🌐 Auto website at registration</h3>
+              <p className="text-xs text-text-secondary mt-1">
+                Turn ON if every new listing should get an automatic website and AI site copy
+                when it registers. Turn OFF to save tokens: new listings get no website at
+                first. You can still turn a website on for one listing later from its site
+                editor when the owner needs it.
+              </p>
+            </div>
+            <button
+              onClick={() => saveAutoSite(!autoSite)}
+              aria-pressed={autoSite}
+              className={`shrink-0 h-8 px-3 rounded-xl text-xs font-bold ${
+                autoSite ? 'bg-whatsapp-500 text-white' : 'bg-gray-100 text-text-secondary'
+              }`}
+            >
+              {autoSite ? 'ON' : 'OFF'}
+            </button>
+          </div>
+          {autoSiteMsg && <p className="text-xs font-semibold text-whatsapp-700">{autoSiteMsg}</p>}
         </div>
       )}
 

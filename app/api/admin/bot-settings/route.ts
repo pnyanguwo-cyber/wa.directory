@@ -8,6 +8,7 @@ import { getLaunchAt, getCountAt, setLaunchAt, setCountAt } from '@/lib/launch'
 import { getRegistrationRouting, setRegistrationRouting } from '@/lib/registration-routing'
 import { getPricing, setPricing, setPricingEnabled } from '@/lib/pricing'
 import { adminAlertsEnabled, setAdminAlertsEnabled } from '@/lib/admin-alerts'
+import { autoSiteOnRegistrationEnabled, setAutoSiteOnRegistration } from '@/lib/auto-site'
 
 const MAX_ADMINS = 20
 
@@ -194,6 +195,9 @@ export async function GET() {
     // (verification notices, new-business alerts, forwarding copies). Off
     // keeps the monthly free Meta service messages for customers.
     adminWhatsAppAlerts: await adminAlertsEnabled(),
+    // Off by default: new listings do not get an automatic website or AI site
+    // copy. An admin can still turn one website on for a listing later.
+    autoSiteOnRegistration: await autoSiteOnRegistrationEnabled(),
     // Admin WhatsApp warning before a customer's 24h reply window closes.
     replyWindowAlert: {
       enabled: ((await getBotSetting('wa_window_warn_enabled')) || 'on').trim() !== 'off',
@@ -282,6 +286,13 @@ export async function POST(request: Request) {
     if (action === 'admin_alerts_set') {
       const enabled = body?.enabled !== false
       const ok = await setAdminAlertsEnabled(enabled)
+      if (!ok) return NextResponse.json({ error: 'save failed' }, { status: 500 })
+      return NextResponse.json({ ok: true, enabled })
+    }
+
+    if (action === 'auto_site_registration_set') {
+      const enabled = body?.enabled === true
+      const ok = await setAutoSiteOnRegistration(enabled)
       if (!ok) return NextResponse.json({ error: 'save failed' }, { status: 500 })
       return NextResponse.json({ ok: true, enabled })
     }

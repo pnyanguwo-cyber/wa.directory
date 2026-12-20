@@ -10,6 +10,7 @@ import { slugify, dedupeCategories } from '@/lib/utils'
 import { setConversationState } from '@/lib/bot-state'
 import { selfRegistrationMessage } from '@/lib/registration-messages'
 import { getRegistrationRouting } from '@/lib/registration-routing'
+import { autoSiteOnRegistrationEnabled } from '@/lib/auto-site'
 
 // Yellow Pages (special public-service) categories get a priority admin alert
 // so councils/police/fire listings are verified fast.
@@ -206,7 +207,9 @@ export async function createListing(body: Partial<ListingInput>): Promise<Listin
     return `${base}-${Math.random().toString(36).slice(2, 8)}`
   }
 
-  const generateSite = body.generateSite !== false
+  // Automatic websites can be switched off in Admin → Settings. When off, no
+  // site is created and no AI copy is generated at registration.
+  const generateSite = body.generateSite !== false && (await autoSiteOnRegistrationEnabled())
 
   const isYellowPages = cleanCategories.some(c => SPECIAL_CATEGORIES.has(c))
 
