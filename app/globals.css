@@ -252,6 +252,17 @@
     @apply h-full rounded-full transition-[width] duration-200 ease-out bg-whatsapp-500;
   }
 
+  /* Recently added strip: scrolls the doubled card list forever. */
+  .animate-marquee {
+    display: flex;
+    width: max-content;
+    animation: marquee 50s linear infinite;
+  }
+
+  .animate-marquee-hover-pause:hover {
+    animation-play-state: paused;
+  }
+
   /* Scrollbar */
   .scrollbar-thin::-webkit-scrollbar {
     width: 6px;
@@ -266,6 +277,15 @@
   }
   .scrollbar-thin::-webkit-scrollbar-thumb:hover {
     bg: rgb(var(--text-tertiary));
+  }
+}
+
+@keyframes marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
   }
 }
 

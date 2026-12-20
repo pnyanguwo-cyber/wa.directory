@@ -22,8 +22,8 @@ export default function FeaturedScroll({ businesses }: { businesses: Business[] 
   const doubled = [...businesses, ...businesses]
 
   return (
-    <div className="relative">
-      <div className="flex items-center justify-between mb-3 px-1">
+    <div className="relative w-full">
+      <div className="max-w-6xl mx-auto flex items-center justify-between mb-3 px-4">
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-whatsapp-500 animate-pulse" aria-hidden="true" />
           <span className="text-xs font-bold text-text-primary tracking-wider uppercase">Recently Added to WA Directory</span>

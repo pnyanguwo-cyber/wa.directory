@@ -228,18 +228,20 @@ export default async function HomePage() {
       <VerticalBannerRails banners={activeBanners} />
       <VerticalBannerStrip banners={activeBanners} />
 
-      {/* Main Content Container */}
-      <div className="max-w-6xl mx-auto px-4 py-6 sm:py-10 space-y-8 sm:space-y-12">
-        {/* Emergency Hotlines (Yellow Pages) — first thing after the hero */}
+      {/* Emergency Hotlines (Yellow Pages) — first thing after the hero */}
+      <div className="max-w-6xl mx-auto px-4 pt-6 sm:pt-10 pb-2">
         <EmergencyStrip businesses={emergencyServices || []} />
+      </div>
 
-        {/* Recently Added Marquee Strip */}
-        {recentWithCovers.length > 0 && (
-          <section aria-label="Recent listings" className="bg-gradient-to-br from-white/90 via-white/85 to-whatsapp-50/20 backdrop-blur-xl rounded-3xl border border-white/80 shadow-soft-lift p-4 sm:p-6">
-            <FeaturedScroll businesses={recentWithCovers} />
-          </section>
-        )}
+      {/* Recently Added Marquee Strip — full width, edge to edge */}
+      {recentWithCovers.length > 0 && (
+        <section aria-label="Recent listings" className="w-full overflow-hidden py-6 sm:py-8">
+          <FeaturedScroll businesses={recentWithCovers} />
+        </section>
+      )}
 
+      {/* Main Content Container */}
+      <div className="max-w-6xl mx-auto px-4 pb-6 sm:pb-10 space-y-8 sm:space-y-12">
         {/* Featured Verified Businesses */}
         <section aria-label="Featured businesses" className="bg-gradient-to-br from-white/90 via-white/85 to-whatsapp-50/20 backdrop-blur-xl rounded-3xl border border-white/80 shadow-soft-lift p-5 sm:p-8">
           <FeaturedBusinesses businesses={featured || []} />
