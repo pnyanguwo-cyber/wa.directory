@@ -445,6 +445,34 @@ export default function AdminUploads() {
     })
   }
 
+  function handleRequestCategory(name: string) {
+    const trimmed = name.trim()
+    if (!trimmed) return
+    setCategoryOptions(previous =>
+      previous.some(option => option.value.toLowerCase() === trimmed.toLowerCase())
+        ? previous
+        : [...previous, { value: trimmed, label: trimmed }]
+    )
+    setDraft(current => {
+      if (!current) return current
+      if (current.categories.some(category => category.toLowerCase() === trimmed.toLowerCase())) return current
+      return { ...current, categories: [...current.categories, trimmed] }
+    })
+    // Persist the new category so it exists in the directory's category list,
+    // not just on this entry. A failure here leaves the local selection in
+    // place so the review can still be completed.
+    void (async () => {
+      try {
+        await adminFetch('/api/admin/categories', {
+          method: 'POST',
+          body: JSON.stringify({ names: [trimmed] }),
+        })
+      } catch {
+        // Best-effort: the entry keeps the typed category either way.
+      }
+    })()
+  }
+
   const canApprove =
     Boolean(draft) &&
     Boolean(draft?.name.trim()) &&
@@ -872,8 +900,12 @@ export default function AdminUploads() {
                       options={categoryOptions}
                       values={draft.categories}
                       onChange={categories => setDraft(current => (current ? { ...current, categories } : current))}
+                      onRequestName={handleRequestCategory}
                       placeholder="Select categories"
                     />
+                    <p className="mt-1 text-[10px] text-text-secondary">
+                      Can&apos;t find one? Type it and press Enter to add it as a new category.
+                    </p>
                   </div>
                   <div>
                     <label className="mb-1 block text-xs font-medium text-text-secondary">City</label>
