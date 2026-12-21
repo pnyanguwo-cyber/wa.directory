@@ -608,3 +608,44 @@ html.admin-dark .lg\:text-text-secondary { color: #9ca3af !important; }
     font-size: 16px;
   }
 }
+
+/* Full-screen map: extend the map under the mobile browser bars (including the
+   iOS bottom URL pill) so no white page background or gap shows around it. */
+html:has(.map-screen),
+body:has(.map-screen) {
+  background-color: #0b1220;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.map-screen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  height: 100lvh;
+  overflow: hidden;
+  background-color: #0b1220;
+}
+
+/* Bottom controls stay above the iOS URL pill while the map continues below it.
+   100lvh - 100dvh equals the space the browser bars take on screen. */
+.map-bottom-safe {
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  bottom: calc(1rem + env(safe-area-inset-bottom) + max(0px, 100lvh - 100dvh));
+}
+
+.map-bottom-card-safe {
+  bottom: calc(5rem + env(safe-area-inset-bottom));
+  bottom: calc(5rem + env(safe-area-inset-bottom) + max(0px, 100lvh - 100dvh));
+}
+
+@media (min-width: 768px) {
+  .map-bottom-card-safe {
+    bottom: 1rem;
+  }
+}

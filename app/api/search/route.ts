@@ -7,6 +7,7 @@ export const dynamic = 'force-dynamic'
 export interface SearchSuggestion {
   type: 'product' | 'business'
   label: string
+  slug?: string
 }
 
 export async function GET(request: Request) {
@@ -31,7 +32,7 @@ export async function GET(request: Request) {
   const [businessesRes, itemsRes] = await Promise.all([
     supabase
       .from('businesses')
-      .select('name')
+      .select('name, slug')
       .or(businessConditions.join(','))
       .eq('payment_status', 'active')
       .limit(3),
@@ -49,17 +50,18 @@ export async function GET(request: Request) {
 
   const seen = new Set<string>()
   const suggestions: SearchSuggestion[] = []
-  const push = (type: 'product' | 'business', label: unknown) => {
+  const push = (type: 'product' | 'business', label: unknown, slug?: unknown) => {
     const text = String(label || '').trim()
     if (!text) return
     const key = text.toLowerCase()
     if (seen.has(key)) return
     seen.add(key)
-    suggestions.push({ type, label: text })
+    const cleanSlug = typeof slug === 'string' && slug.trim() ? slug.trim() : undefined
+    suggestions.push(cleanSlug ? { type, label: text, slug: cleanSlug } : { type, label: text })
   }
 
   for (const item of itemsRes.data || []) push('product', item.name)
-  for (const business of businessesRes.data || []) push('business', business.name)
+  for (const business of businessesRes.data || []) push('business', business.name, business.slug)
 
   return NextResponse.json({ suggestions: suggestions.slice(0, 5) })
 }

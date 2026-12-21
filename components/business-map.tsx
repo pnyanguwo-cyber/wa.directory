@@ -77,6 +77,7 @@ import {
   type MapProviderId,
 } from '@/lib/map-providers'
 import CategoryIcon from '@/components/map/category-icon'
+import DiscoveryModeSwitch from '@/components/discovery-mode-switch'
 import { formatMoney } from '@/lib/product-format'
 import { doodleFor } from '@/lib/category-style'
 import {
@@ -557,6 +558,7 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
   // UI view modes
   const [isSidebarOpen, setIsSidebarOpen] = useState(true)
   const [mobileTab, setMobileTab] = useState<'map' | 'list'>('map')
+  const [modeSwitchOpen, setModeSwitchOpen] = useState(false)
   const [toast, setToast] = useState<{ message: string; type: 'info' | 'success' | 'error' } | null>(null)
   const [copiedLink, setCopiedLink] = useState(false)
   const [navigatingSlug, setNavigatingSlug] = useState<string | null>(null)
@@ -596,6 +598,14 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
   useEffect(() => {
     setMounted(true)
   }, [])
+
+  // Show the desktop mode switch open by default; on a phone start collapsed
+  // so the map keeps as much space as possible.
+  useEffect(() => {
+    if (window.matchMedia('(min-width: 768px)').matches) setModeSwitchOpen(true)
+  }, [])
+
+  const modeLabel = mode === 'all' ? 'All' : mode === 'products' ? 'Products' : 'Services'
 
   // Categories with counts derived from actual businesses
   const categoryList = useMemo(() => {
@@ -1534,6 +1544,39 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
         {/* MAPLIBRE CANVAS */}
         <div ref={mapDivRef} className="absolute inset-0 z-0 h-full w-full" />
 
+        {/* DESKTOP FLOATING DISCOVERY MODE SWITCH (collapsible) */}
+        <div className="hidden md:block absolute top-4 left-1/2 -translate-x-1/2 z-[1000]">
+          {modeSwitchOpen ? (
+            <div className="flex items-center gap-1.5">
+              <DiscoveryModeSwitch
+                mode={mode}
+                allHref="/map"
+                productsHref="/map?mode=products"
+                servicesHref="/map?mode=services"
+              />
+              <button
+                onClick={() => setModeSwitchOpen(false)}
+                className="w-9 h-9 rounded-full bg-white/90 backdrop-blur-xl text-slate-600 hover:text-whatsapp-700 hover:bg-white border border-white/80 shadow-xl flex items-center justify-center transition-all active:scale-90"
+                title="Collapse filter switch"
+                aria-label="Collapse filter switch"
+              >
+                <ChevronDown className="w-4 h-4 rotate-180" />
+              </button>
+            </div>
+          ) : (
+            <button
+              onClick={() => setModeSwitchOpen(true)}
+              className="flex items-center gap-1.5 bg-white/90 backdrop-blur-xl hover:bg-white text-slate-800 hover:text-whatsapp-700 px-3.5 py-2 rounded-full shadow-xl border border-white/80 text-xs font-bold transition-all active:scale-95"
+              title="Open filter switch"
+              aria-label="Open filter switch"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 text-whatsapp-600" />
+              <span>{modeLabel}</span>
+              <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
+            </button>
+          )}
+        </div>
+
         {/* TOP FLOATING SEARCH & CONTROLS ON MOBILE */}
         <div className="md:hidden absolute top-2 left-2 right-2 z-[1000] space-y-2 pointer-events-none">
           <div className="bg-white/90 backdrop-blur-xl rounded-2xl shadow-xl border border-white/80 p-2 pointer-events-auto flex items-center gap-2">
@@ -1577,38 +1620,70 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
             </select>
           </div>
 
-          {/* Quick Category Pills on Mobile */}
-          <div className="flex items-center gap-1.5 overflow-x-auto map-scrollbar pointer-events-auto px-1 bg-white/50 backdrop-blur-sm rounded-xl p-1.5 border border-white/80">
-            {categoryList.slice(0, 10).map((cat) => {
-              const active = selectedCategory.toLowerCase() === cat.name.toLowerCase()
-              return (
-                <button
-                  key={cat.name}
-                  onClick={() => {
-                    setSelectedCategory(cat.name)
-                    setIsAreaFiltered(false)
-                  }}
-                  className={`px-3 py-1 rounded-full text-[10px] font-bold whitespace-nowrap shadow-md transition-all active:scale-95 flex items-center gap-1 backdrop-blur-md ${
-                    active
-                      ? 'bg-whatsapp-600 text-white ring-2 ring-white'
-                      : 'bg-white/90 text-slate-700 hover:bg-white'
-                  }`}
-                >
-                  {cat.name === 'All' ? (
-                    <LayoutGrid className="w-3 h-3" />
-                  ) : (
-                    <CategoryIcon categories={[cat.name]} className="w-3 h-3" />
-                  )}
-                  <span>{cat.name}</span>
-                </button>
-              )
-            })}
+          {/* Floating collapsible mode switch + Quick Category Pills on Mobile */}
+          <div className="flex items-center gap-1.5 pointer-events-auto">
+            <div className="relative shrink-0">
+              <button
+                onClick={() => setModeSwitchOpen((open) => !open)}
+                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[10px] font-bold shadow-md border transition-all active:scale-95 backdrop-blur-md ${
+                  modeSwitchOpen
+                    ? 'bg-whatsapp-600 text-white border-whatsapp-700'
+                    : 'bg-white/90 text-slate-700 border-white/80'
+                }`}
+                title={modeSwitchOpen ? 'Collapse filter switch' : 'Open filter switch'}
+                aria-label={modeSwitchOpen ? 'Collapse filter switch' : 'Open filter switch'}
+                aria-expanded={modeSwitchOpen}
+              >
+                <SlidersHorizontal className="w-3 h-3" />
+                <span>{modeLabel}</span>
+                <ChevronDown className={`w-3 h-3 transition-transform ${modeSwitchOpen ? 'rotate-180' : ''}`} />
+              </button>
+
+              {modeSwitchOpen && (
+                <div className="absolute top-full left-0 mt-1.5 z-[1100] bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-white/80 p-1.5 animate-slide-up">
+                  <DiscoveryModeSwitch
+                    mode={mode}
+                    allHref="/map"
+                    productsHref="/map?mode=products"
+                    servicesHref="/map?mode=services"
+                    className="!border-0 !shadow-none !bg-transparent !p-0 [&_a]:!px-3 [&_a]:!py-1.5 [&_a]:!text-xs"
+                  />
+                </div>
+              )}
+            </div>
+
+            <div className="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto map-scrollbar px-1 bg-white/50 backdrop-blur-sm rounded-xl p-1.5 border border-white/80">
+              {categoryList.slice(0, 10).map((cat) => {
+                const active = selectedCategory.toLowerCase() === cat.name.toLowerCase()
+                return (
+                  <button
+                    key={cat.name}
+                    onClick={() => {
+                      setSelectedCategory(cat.name)
+                      setIsAreaFiltered(false)
+                    }}
+                    className={`px-3 py-1 rounded-full text-[10px] font-bold whitespace-nowrap shadow-md transition-all active:scale-95 flex items-center gap-1 backdrop-blur-md ${
+                      active
+                        ? 'bg-whatsapp-600 text-white ring-2 ring-white'
+                        : 'bg-white/90 text-slate-700 hover:bg-white'
+                    }`}
+                  >
+                    {cat.name === 'All' ? (
+                      <LayoutGrid className="w-3 h-3" />
+                    ) : (
+                      <CategoryIcon categories={[cat.name]} className="w-3 h-3" />
+                    )}
+                    <span>{cat.name}</span>
+                  </button>
+                )
+              })}
+            </div>
           </div>
         </div>
 
         {/* FLOATING "SEARCH THIS AREA" PILL */}
         {showSearchAreaPill && !isAreaFiltered && (
-          <div className="absolute top-16 md:top-4 left-1/2 -translate-x-1/2 z-[1000] animate-slide-up">
+          <div className="absolute top-28 md:top-[4.5rem] left-1/2 -translate-x-1/2 z-[1000] animate-slide-up">
             <button
               onClick={handleSearchThisArea}
               disabled={isAreaFilteringLoading}
@@ -1621,7 +1696,7 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
         )}
 
         {/* TOP-RIGHT MAP CONTROLS CLUSTER */}
-        <div className="absolute top-16 md:top-4 right-3 z-[1000] flex flex-col gap-2 bg-white/90 backdrop-blur-xl rounded-2xl border border-white/80 shadow-xl p-1.5">
+        <div className="absolute top-28 md:top-4 right-3 z-[1000] flex flex-col gap-2 bg-white/90 backdrop-blur-xl rounded-2xl border border-white/80 shadow-xl p-1.5">
           {/* GPS Locate Me Button */}
           <button
             onClick={handleLocateMe}
@@ -1732,7 +1807,7 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
 
         {/* SELECTED BUSINESS PREVIEW CARD / MODAL (FLOATING) */}
         {selected && (
-          <div className="absolute bottom-4 left-4 right-4 md:left-6 md:right-auto md:w-[380px] z-[1000] animate-slide-up">
+          <div className="map-bottom-card-safe absolute left-4 right-4 md:left-6 md:right-auto md:w-[380px] z-[1000] animate-slide-up">
             <div className="bg-white/90 backdrop-blur-2xl rounded-3xl shadow-2xl border border-white/80 p-4 relative overflow-hidden ring-1 ring-black/5">
               {/* Top gradient accent */}
               <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-whatsapp-500 via-whatsapp-400 to-whatsapp-600" />
@@ -1988,7 +2063,7 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
         )}
 
         {/* MOBILE FLOATING ACTIONS PILL (HOME + LIST/MAP TOGGLE) */}
-        <div className="md:hidden absolute bottom-4 left-1/2 -translate-x-1/2 z-[1000] flex items-center gap-2">
+        <div className="map-bottom-safe md:hidden absolute left-1/2 -translate-x-1/2 z-[1000] flex items-center gap-2">
           <Link
             href="/"
             className="flex items-center gap-1.5 bg-slate-900/90 backdrop-blur-md hover:bg-slate-900 text-white px-4 py-2.5 rounded-full shadow-2xl border border-white/20 text-xs font-bold transition-all active:scale-95"

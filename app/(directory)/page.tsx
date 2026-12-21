@@ -196,7 +196,7 @@ export default async function HomePage() {
           className="absolute top-1/3 -right-20 w-72 h-72 bg-whatsapp-300/15 rounded-full blur-3xl pointer-events-none -z-10"
         />
 
-        <div className="relative z-10 max-w-4xl mx-auto px-4 text-center">
+        <div className="relative z-10 max-w-5xl mx-auto px-4 text-center">
           {/* Typing Headline */}
           <TypingHeadline />
 
@@ -206,8 +206,8 @@ export default async function HomePage() {
           </p>
 
           {/* Search Bar */}
-          <div className="max-w-2xl mx-auto relative z-20 mb-4">
-            <SearchBar large />
+          <div className="max-w-5xl mx-auto relative z-20 mb-4">
+            <SearchBar large live />
           </div>
 
           {/* Popular Category Chips */}

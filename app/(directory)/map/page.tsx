@@ -8,7 +8,6 @@ import { mapProductMap, showcaseProduct } from '@/lib/map-products'
 import type { Business, BusinessItem } from '@/types'
 
 const BusinessMap = dynamicImport(() => import('@/components/business-map'), { ssr: false })
-const MapTopBar = dynamicImport(() => import('@/components/map-top-bar'), { ssr: false })
 
 export const metadata: Metadata = {
   title: 'Interactive Zimbabwe Business Map | WA Directory',
@@ -122,11 +121,8 @@ export default async function MapPage({
   }
 
   return (
-    <div className="h-[calc(100dvh-3.5rem)] -mb-16 md:mb-0 w-full relative overflow-hidden bg-slate-900 flex flex-col pb-[env(safe-area-inset-bottom)]">
-      <MapTopBar mode={mode} />
-      <div className="flex-1 relative overflow-hidden">
-        <BusinessMap businesses={businesses} mode={mode} />
-      </div>
+    <div className="map-screen">
+      <BusinessMap businesses={businesses} mode={mode} />
     </div>
   )
 }

@@ -16,9 +16,15 @@ function isAdminRoute(pathname: string | null): boolean {
   return Boolean(pathname && pathname.startsWith('/admin'))
 }
 
+// The map owns the full screen on every device, so the global navbar and banner
+// would only steal map space and add white bars above/below it.
+function isMapRoute(pathname: string | null): boolean {
+  return pathname === '/map'
+}
+
 export function SiteChromeHeader() {
   const pathname = usePathname()
-  if (isAdminRoute(pathname)) return null
+  if (isAdminRoute(pathname) || isMapRoute(pathname)) return null
   return (
     <>
       <SiteSplash />
