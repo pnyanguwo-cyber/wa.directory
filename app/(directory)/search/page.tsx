@@ -13,7 +13,7 @@ import SkeletonCard from '@/components/skeleton-card'
 import DiscoveryModeSwitch from '@/components/discovery-mode-switch'
 import ProductResults from '@/components/product-results'
 import ProductSearchByImage from '@/components/product-search-by-image'
-import { categories, matchCategory } from '@/data/categories'
+import { categories, matchCategory, categoryHintsFor } from '@/data/categories'
 import { expandSearchQuery } from '@/lib/gemini'
 import { searchVariants, preferredVariant } from '@wa-directory/shared'
 import { orderSearchResults } from '@/lib/ranking'
@@ -56,45 +56,48 @@ async function SearchResults({ q, verified, sort, match }: { q: string; verified
   const variants = cleanQ ? searchVariants(cleanQ) : []
   const exactConditions: string[] = []
   let exactCount: number | null = null
+  const wantsRelated = match === 'related'
 
   if (cleanQ) {
+    const qLower = cleanQ.toLowerCase()
     exactConditions.push(`name.ilike.%${cleanQ}%`, `bio.ilike.%${cleanQ}%`)
-    const matchedCat = matchCategory(cleanQ)
-    // Only an actual category name counts as an exact hit — a keyword-guessed
-    // category (fertilizer → Farming & Agriculture) is a widening, so counting
-    // it here would hide the "showing results for fertiliser" correction.
-    if (matchedCat !== 'Other' && matchedCat.toLowerCase() === cleanQ.toLowerCase()) {
-      exactConditions.push(`category.cs.{${matchedCat}}`)
-    }
-    // The keyword-guessed category still widens the results — it just must not
-    // be counted as an exact-spelling hit.
-    if (matchedCat !== 'Other' && matchedCat.toLowerCase() !== cleanQ.toLowerCase()) {
-      conditions.push(`category.cs.{${matchedCat}}`)
+    const categoryHints = categoryHintsFor(cleanQ)
+    for (const cat of categoryHints) {
+      // Only an actual category name counts as an exact hit — a keyword-guessed
+      // category (fertilizer → Farming & Agriculture) is a widening, so counting
+      // it here would hide the "showing results for fertiliser" correction.
+      if (cat.toLowerCase() === qLower) {
+        exactConditions.push(`category.cs.{${cat}}`)
+      } else {
+        conditions.push(`category.cs.{${cat}}`)
+      }
     }
     conditions.push(...exactConditions)
 
     for (const variant of variants) {
       conditions.push(`name.ilike.%${variant}%`, `bio.ilike.%${variant}%`)
-      const variantCat = matchCategory(variant)
-      if (variantCat !== 'Other' && variantCat !== matchedCat) {
-        conditions.push(`category.cs.{${variantCat}}`)
+      for (const variantCat of categoryHintsFor(variant)) {
+        if (!categoryHints.has(variantCat)) conditions.push(`category.cs.{${variantCat}}`)
       }
     }
 
-    const related = await expandSearchQuery(cleanQ)
-    for (const term of related) {
-      const cat = matchCategory(term)
-      if (cat !== 'Other') relatedCats.add(cat)
+    // Related/expanded terms only run when the visitor asks for Similar
+    // categories, so a specific business search stays exact.
+    if (wantsRelated) {
+      const related = await expandSearchQuery(cleanQ)
+      for (const term of related) {
+        const cat = matchCategory(term)
+        if (cat !== 'Other') relatedCats.add(cat)
+      }
+      Array.from(relatedCats).forEach(cat => {
+        conditions.push(`category.cs.{${cat}}`)
+      })
+      // Synonyms the model suggested also match names/descriptions.
+      related.slice(0, 3).forEach(term => {
+        const t = term.toLowerCase().replace(/[,(){}%]/g, ' ').trim()
+        if (t.length >= 3 && t !== cleanQ) conditions.push(`name.ilike.%${t}%`)
+      })
     }
-    Array.from(relatedCats).forEach(cat => {
-      conditions.push(`category.cs.{${cat}}`)
-    })
-    // Synonyms the model suggested also match names/descriptions, not just
-    // their categories — that is the "Google intelligence" widening.
-    related.slice(0, 3).forEach(term => {
-      const t = term.toLowerCase().replace(/[,(){}%]/g, ' ').trim()
-      if (t.length >= 3 && t !== cleanQ) conditions.push(`name.ilike.%${t}%`)
-    })
   }
 
   let dataQuery = supabase.from('businesses').select(`${BUSINESS_CARD_COLUMNS}, site_content`).eq('payment_status', 'active')
@@ -166,11 +169,12 @@ async function SearchResults({ q, verified, sort, match }: { q: string; verified
   // (mirrors the .or() conditions above) and narrow the ranked list.
   const ql = q.toLowerCase()
   const matchFiltered = q && match !== 'all'
+  const allowedCategories = categoryHintsFor(q)
   const shown = matchFiltered
     ? businesses.filter(b => {
         if (match === 'name') return (b.name || '').toLowerCase().includes(ql)
         if (match === 'description') return (b.bio || '').toLowerCase().includes(ql)
-        if (match === 'category') return matchedCategory !== 'Other' && (b.category || []).includes(matchedCategory)
+        if (match === 'category') return (b.category || []).some(c => allowedCategories.has(c))
         if (match === 'related') return (b.category || []).some(c => relatedCats.has(c))
         return true
       })

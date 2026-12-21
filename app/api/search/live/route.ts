@@ -4,7 +4,7 @@ import { BUSINESS_CARD_COLUMNS } from '@/lib/business-select'
 import { FALLBACK_BUSINESS_COVER } from '@/lib/business-cover'
 import { parseSiteContent } from '@/lib/site-content'
 import { getCategoryImage } from '@/data/category-images'
-import { categories, matchCategory } from '@/data/categories'
+import { categoryHintsFor } from '@/data/categories'
 import type { Business, BusinessItem } from '@/types'
 
 export const dynamic = 'force-dynamic'
@@ -17,67 +17,6 @@ const ITEM_LIMIT = 6
 const CACHE_TTL_MS = 60_000
 const CACHE_MAX = 100
 const searchCache = new Map<string, { businesses: unknown[]; items: unknown[]; expires: number }>()
-
-// Filler words that do not narrow what the visitor is looking for.
-const STOP_WORDS = new Set([
-  'a', 'an', 'the', 'and', 'or', 'of', 'for', 'in', 'at', 'near', 'around', 'me',
-  'service', 'services', 'company', 'companies', 'shop', 'shops', 'business',
-  'businesses', 'provider', 'providers', 'best', 'top', 'cheap', 'affordable',
-])
-
-function meaningfulTokens(qLower: string): string[] {
-  return qLower
-    .split(/\s+/)
-    .map(t => t.trim())
-    .filter(t => t.length >= 2 && !STOP_WORDS.has(t))
-}
-
-function categoryMatchesTokens(cat: (typeof categories)[number], tokens: string[]): boolean {
-  if (tokens.length === 0) return false
-  const surfaces = [cat.name.toLowerCase(), ...cat.keywords.map(k => k.toLowerCase())]
-  return tokens.every(token =>
-    surfaces.some(surface => {
-      if (surface === token || surface.startsWith(token)) return true
-      // Whole-word start inside a phrase, e.g. "wash" in "car wash".
-      return new RegExp(`(^|[^a-z0-9])${token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(surface)
-    })
-  )
-}
-
-function categoryHintsFor(qLower: string): Set<string> {
-  const hints = new Set<string>()
-  const tokens = meaningfulTokens(qLower)
-  const matchedCat = matchCategory(qLower)
-
-  // Single-word searches can safely widen to the matched category and any
-  // partial category/keyword name (e.g. "elect" -> Electrician).
-  if (tokens.length <= 1) {
-    if (matchedCat !== 'Other') hints.add(matchedCat)
-    if (qLower.length >= 3) {
-      for (const cat of categories) {
-        if (cat.name === 'Other') continue
-        const nameLower = cat.name.toLowerCase()
-        if (nameLower.includes(qLower)) {
-          hints.add(cat.name)
-          continue
-        }
-        if (cat.keywords.some(k => k.toLowerCase().startsWith(qLower))) {
-          hints.add(cat.name)
-        }
-      }
-    }
-    return hints
-  }
-
-  // Multi-word searches: only widen to a category when every meaningful word
-  // fits that category. "driving school" must not return every school just
-  // because "school" appears in Education & Tutoring.
-  for (const cat of categories) {
-    if (cat.name === 'Other') continue
-    if (categoryMatchesTokens(cat, tokens)) hints.add(cat.name)
-  }
-  return hints
-}
 
 // Live home-page search: returns full company cards + matching products for the
 // search bar as the visitor types. Keep this endpoint cheap (no AI calls) so it

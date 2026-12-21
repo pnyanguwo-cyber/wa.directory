@@ -324,3 +324,71 @@ export function matchCategory(input: string): string {
   }
   return bestMatch
 }
+
+// Filler words that do not narrow what the visitor is looking for.
+const STOP_WORDS = new Set([
+  'a', 'an', 'the', 'and', 'or', 'of', 'for', 'in', 'at', 'near', 'around', 'me',
+  'service', 'services', 'company', 'companies', 'shop', 'shops', 'business',
+  'businesses', 'provider', 'providers', 'best', 'top', 'cheap', 'affordable',
+])
+
+export function meaningfulTokens(query: string): string[] {
+  return query
+    .toLowerCase()
+    .split(/\s+/)
+    .map(t => t.trim())
+    .filter(t => t.length >= 2 && !STOP_WORDS.has(t))
+}
+
+export function categoryMatchesTokens(cat: Category, tokens: string[]): boolean {
+  if (tokens.length === 0) return false
+  const surfaces = [cat.name.toLowerCase(), ...cat.keywords.map(k => k.toLowerCase())]
+  return tokens.every(token =>
+    surfaces.some(surface => {
+      if (surface === token || surface.startsWith(token)) return true
+      // Whole-word start inside a phrase, e.g. "wash" in "car wash".
+      return surface.split(/[^a-z0-9]+/).some(part => part.startsWith(token))
+    })
+  )
+}
+
+/**
+ * Categories that safely widen a search query.
+ *
+ * Single-word searches may widen to the matched category and any partial
+ * category/keyword name (e.g. "elect" -> Electrician). Multi-word searches
+ * only widen when every meaningful word fits that category, so "driving
+ * school" never returns every school just because "school" appears in
+ * Education & Tutoring.
+ */
+export function categoryHintsFor(input: string): Set<string> {
+  const qLower = input.toLowerCase().trim()
+  const hints = new Set<string>()
+  if (!qLower) return hints
+  const tokens = meaningfulTokens(qLower)
+  const matchedCat = matchCategory(qLower)
+
+  if (tokens.length <= 1) {
+    if (matchedCat !== 'Other') hints.add(matchedCat)
+    if (qLower.length >= 3) {
+      for (const cat of categories) {
+        if (cat.name === 'Other') continue
+        const nameLower = cat.name.toLowerCase()
+        if (nameLower.includes(qLower)) {
+          hints.add(cat.name)
+          continue
+        }
+        if (cat.keywords.some(k => k.toLowerCase().startsWith(qLower))) {
+          hints.add(cat.name)
+        }
+      }
+    }
+    return hints
+  }
+
+  for (const cat of categories) {
+    if (cat.name === 'Other') continue
+    if (categoryMatchesTokens(cat, tokens)) hints.add(cat.name)
+  }
+  return hints
+}
