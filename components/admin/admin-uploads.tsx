@@ -901,10 +901,12 @@ export default function AdminUploads() {
                       values={draft.categories}
                       onChange={categories => setDraft(current => (current ? { ...current, categories } : current))}
                       onRequestName={handleRequestCategory}
+                      preferCreate
+                      createLabel={name => `Add "${name}" as a new category`}
                       placeholder="Select categories"
                     />
                     <p className="mt-1 text-[10px] text-text-secondary">
-                      Can&apos;t find one? Type it and press Enter to add it as a new category.
+                      Can&apos;t find one? Type the category and press Enter to create it.
                     </p>
                   </div>
                   <div>

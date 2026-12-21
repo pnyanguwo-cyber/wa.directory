@@ -15,6 +15,10 @@ interface MultiSearchSelectProps {
   onEnterNext?: () => void
   inputRef?: React.Ref<HTMLInputElement>
   onRequestName?: (name: string) => void
+  // Admin pickers create the typed name even when it is a partial match for an
+  // existing option. Enter creates the new name; arrow keys pick a match.
+  preferCreate?: boolean
+  createLabel?: (name: string) => string
 }
 
 export default function MultiSearchSelect({
@@ -30,6 +34,8 @@ export default function MultiSearchSelect({
   onEnterNext,
   inputRef,
   onRequestName,
+  preferCreate = false,
+  createLabel,
 }: MultiSearchSelectProps) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -55,8 +61,11 @@ export default function MultiSearchSelect({
     ? options.filter(o => o.label.toLowerCase().includes(q))
     : options
 
-  const activeIndex = Math.min(Math.max(highlight, 0), Math.max(filtered.length - 1, 0))
-  const noMatch = q.length > 0 && filtered.length === 0
+  const exactMatch = q.length > 0 && options.some(o => o.value.toLowerCase() === q)
+  const canRequest = q.length > 0 && !!onRequestName && !exactMatch
+  const showRequest = canRequest && (preferCreate || filtered.length === 0)
+  const total = filtered.length + (showRequest ? 1 : 0)
+  const activeIndex = Math.min(Math.max(highlight, 0), Math.max(total - 1, 0))
   const primaryName = primary && values.length > 0 ? values[0] : null
 
   function addValue(value: string) {
@@ -94,17 +103,17 @@ export default function MultiSearchSelect({
         setOpen(true)
         return
       }
-      setHighlight(h => Math.min(h + 1, filtered.length - 1))
+      setHighlight(h => Math.min(h + 1, Math.max(total - 1, 0)))
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
       setHighlight(h => Math.max(h - 1, 0))
     } else if (e.key === 'Enter') {
-      if (open && filtered.length > 0) {
-        e.preventDefault()
-        pickOption(filtered[activeIndex])
-      } else if (open && noMatch && onRequestName) {
+      if (open && showRequest && activeIndex === 0) {
         e.preventDefault()
         handleRequest()
+      } else if (open && filtered.length > 0) {
+        e.preventDefault()
+        pickOption(filtered[showRequest ? activeIndex - 1 : activeIndex])
       } else if (!open) {
         e.preventDefault()
         onEnterNext?.()
@@ -184,17 +193,34 @@ export default function MultiSearchSelect({
       {hint && <p className="text-xs text-whatsapp-600 mt-1">{hint}</p>}
       {open && (
         <div id={listboxId} role="listbox" className="absolute z-50 top-full mt-1 left-0 right-0 bg-white border border-gray-200 rounded-xl shadow-dropdown max-h-52 overflow-y-auto">
-          {filtered.length > 0 ? (
-            filtered.map((o, i) => (
+          {showRequest && (
+            <button
+              type="button"
+              role="option"
+              aria-selected={activeIndex === 0}
+              onMouseEnter={() => setHighlight(0)}
+              onClick={handleRequest}
+              className={`w-full text-left px-4 py-2.5 text-sm text-whatsapp-700 font-medium transition-colors ${
+                activeIndex === 0 ? 'bg-surface' : 'hover:bg-surface'
+              }`}
+            >
+              {createLabel
+                ? createLabel(query.trim())
+                : `Request "${query.trim()}" as a new ${label ? 'item' : 'option'}`}
+            </button>
+          )}
+          {filtered.map((o, i) => {
+            const index = i + (showRequest ? 1 : 0)
+            return (
               <button
                 key={o.value}
                 type="button"
                 role="option"
                 aria-selected={values.includes(o.value)}
-                onMouseEnter={() => setHighlight(i)}
+                onMouseEnter={() => setHighlight(index)}
                 onClick={() => pickOption(o)}
                 className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${
-                  i === activeIndex ? 'bg-surface' : 'hover:bg-surface'
+                  index === activeIndex ? 'bg-surface' : 'hover:bg-surface'
                 } ${values.includes(o.value) ? 'text-whatsapp-700 font-medium' : 'text-text-primary'}`}
               >
                 {o.label}
@@ -202,16 +228,9 @@ export default function MultiSearchSelect({
                   <span className="ml-2 text-xs text-whatsapp-600 font-medium">selected</span>
                 )}
               </button>
-            ))
-          ) : noMatch && onRequestName ? (
-            <button
-              type="button"
-              onClick={handleRequest}
-              className="w-full text-left px-4 py-2.5 text-sm text-whatsapp-700 font-medium hover:bg-surface transition-colors"
-            >
-              Request &quot;{query.trim()}&quot; as a new {label ? 'item' : 'option'}
-            </button>
-          ) : (
+            )
+          })}
+          {filtered.length === 0 && !showRequest && (
             <div className="p-4 text-center text-text-secondary text-sm">No matches found</div>
           )}
         </div>
