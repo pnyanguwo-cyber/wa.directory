@@ -10,7 +10,7 @@
 
 import type { StyleSpecification } from 'maplibre-gl'
 
-export type MapStylePreset = 'light' | 'satellite'
+export type MapStylePreset = 'light' | 'satellite' | 'hybrid'
 
 // Palette for the light cartographic style - tuned for a clean, calm,
 // commercial discovery map: pale blue water, warm-neutral land, quiet roads.
@@ -317,6 +317,115 @@ export function buildSatelliteStyle(
       paint: {},
     },
     ...spec.layers.filter((l) => l.id !== 'wa-road-labels'),
+  ]
+  return spec
+}
+
+/**
+ * Hybrid style: Esri aerial imagery with vector roads, boundaries and labels
+ * drawn on top, so streets and place names stay readable over the photo.
+ */
+export function buildHybridStyle(
+  tilesUrl: string,
+  esriTileUrl: string,
+  fontsUrl: string
+): StyleSpecification {
+  const spec = baseSpec(glyphsUrlFor(fontsUrl))
+  spec.sources = {
+    ...esriRasterSource(esriTileUrl),
+    ...vectorTilesSource(tilesUrl),
+  } as StyleSpecification['sources']
+
+  const hybridRoad = (
+    id: string,
+    classes: string[],
+    color: string,
+    width: number,
+    stops: number[],
+    opacity: number
+  ): StyleSpecification['layers'][number] => ({
+    id,
+    type: 'line',
+    source: 'wa-openmaptiles',
+    'source-layer': 'transportation',
+    minzoom: stops[0],
+    filter: ['in', ['get', 'class'], ['literal', classes]],
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: {
+      'line-color': color,
+      'line-width': ['interpolate', ['linear'], ['zoom'], ...stops],
+      'line-opacity': opacity,
+    },
+  })
+
+  const hybridRoadCasing = (id: string, classes: string[], stops: number[]): StyleSpecification['layers'][number] => ({
+    id,
+    type: 'line',
+    source: 'wa-openmaptiles',
+    'source-layer': 'transportation',
+    minzoom: stops[0],
+    filter: ['in', ['get', 'class'], ['literal', classes]],
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: {
+      'line-color': 'rgba(15, 23, 42, 0.55)',
+      'line-width': ['interpolate', ['linear'], ['zoom'], ...stops],
+      'line-opacity': 0.6,
+    },
+  })
+
+  const placeLayers = placeLabelLayers({
+    dark: '#FFFFFF',
+    light: '#F8FAFC',
+    halo: 'rgba(15, 23, 42, 0.9)',
+    haloWidth: 1.8,
+  })
+
+  spec.layers = [
+    {
+      id: 'wa-hybrid-imagery',
+      type: 'raster',
+      source: 'wa-esri-imagery',
+      paint: {},
+    },
+    // Road casings first, then the brighter road fill on top.
+    hybridRoadCasing('wa-hybrid-road-casing-minor', ['residential', 'service', 'track', 'pedestrian', 'living_street'], [12, 1.4, 14, 2.2, 19, 9]),
+    hybridRoadCasing('wa-hybrid-road-casing-major', ['secondary', 'tertiary', 'primary', 'trunk', 'motorway'], [8, 1.6, 14, 5, 19, 14]),
+    hybridRoad('wa-hybrid-road-minor', ['residential', 'service', 'track', 'pedestrian', 'living_street'], '#FFFFFF', 1, [12, 0.7, 14, 1.1, 19, 6.5], 0.75),
+    hybridRoad('wa-hybrid-road-secondary', ['secondary', 'tertiary'], '#FFFFFF', 1, [8, 0.9, 14, 3.4, 19, 8.5], 0.85),
+    hybridRoad('wa-hybrid-road-primary', ['primary', 'trunk'], '#FDE68A', 1, [6, 1.1, 14, 4.2, 19, 10.5], 0.95),
+    hybridRoad('wa-hybrid-road-motorway', ['motorway'], '#FBBF24', 1, [5, 1.3, 14, 5.4, 19, 13.5], 0.95),
+    {
+      id: 'wa-hybrid-boundary',
+      type: 'line',
+      source: 'wa-openmaptiles',
+      'source-layer': 'boundary',
+      filter: ['<=', ['get', 'admin_level'], 4],
+      paint: {
+        'line-color': 'rgba(255, 255, 255, 0.7)',
+        'line-width': ['interpolate', ['linear'], ['zoom'], 5, 0.6, 12, 1.2],
+        'line-dasharray': [3, 2],
+      },
+    },
+    ...placeLayers.filter((l) => l.id !== 'wa-road-labels'),
+    {
+      id: 'wa-hybrid-road-labels',
+      type: 'symbol',
+      source: 'wa-openmaptiles',
+      'source-layer': 'transportation_name',
+      minzoom: 14,
+      layout: {
+        'symbol-placement': 'line',
+        'text-field': ['coalesce', ['get', 'name_en'], ['get', 'name']],
+        'text-size': 9.5,
+        'text-font': [FONT_STACK_REGULAR],
+        'text-max-angle': 45,
+      },
+      paint: {
+        'text-color': '#FFFFFF',
+        'text-halo-color': 'rgba(15, 23, 42, 0.9)',
+        'text-halo-width': 1.4,
+      },
+    },
   ]
   return spec
 }

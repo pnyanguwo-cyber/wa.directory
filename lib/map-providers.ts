@@ -7,9 +7,9 @@
 // the contract - never ship a provider without its required credit.
 
 import type { StyleSpecification } from 'maplibre-gl'
-import { buildLightStyle, buildSatelliteStyle } from './map-styles'
+import { buildLightStyle, buildSatelliteStyle, buildHybridStyle } from './map-styles'
 
-export type MapProviderId = 'light' | 'satellite'
+export type MapProviderId = 'light' | 'satellite' | 'hybrid'
 
 // OpenFreeMap: free vector tiles, OpenMapTiles schema, no API key.
 // Esri World_Imagery: raster aerial tiles (satellite basemap).
@@ -48,6 +48,15 @@ export const MAP_PROVIDERS: MapProviderConfig[] = [
       'Imagery &copy; <a href="https://www.esri.com/" target="_blank" rel="noopener">Esri</a>, Earthstar Geographics &middot; Labels &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
     maxZoom: 18,
     buildStyle: () => buildSatelliteStyle(TILES_URL, ESRI_URL, FONTS_URL),
+  },
+  {
+    id: 'hybrid',
+    name: 'Hybrid',
+    description: 'Satellite imagery with roads and labels',
+    attribution:
+      'Imagery &copy; <a href="https://www.esri.com/" target="_blank" rel="noopener">Esri</a>, Earthstar Geographics &middot; Roads &amp; Labels &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
+    maxZoom: 18,
+    buildStyle: () => buildHybridStyle(TILES_URL, ESRI_URL, FONTS_URL),
   },
 ]
 

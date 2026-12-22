@@ -13,6 +13,7 @@ import {
 } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import {
   Search,
   MapPin,
@@ -51,6 +52,8 @@ import {
   CheckCircle2,
   AlertCircle,
   Grid,
+  Camera,
+  EyeOff,
 } from 'lucide-react'
 
 import { categories } from '@/data/categories'
@@ -77,6 +80,7 @@ import {
   type MapProviderId,
 } from '@/lib/map-providers'
 import CategoryIcon from '@/components/map/category-icon'
+import CategoryBadge from '@/components/map/category-badge'
 import DiscoveryModeSwitch from '@/components/discovery-mode-switch'
 import { formatMoney } from '@/lib/product-format'
 import { doodleFor } from '@/lib/category-style'
@@ -175,6 +179,58 @@ function showcaseProductFor(seller: Business): BusinessItem | null {
   if (!products || products.length === 0) return null
   const withPhoto = products.find((p) => !!p?.image_url && String(p.image_url).trim() !== '')
   return withPhoto || products[0] || null
+}
+
+// Category list used for the list-row badge, so it matches the map pin
+// (products mode uses the product category when one is set).
+function listAccentCategories(b: Business, mode: 'all' | 'products' | 'services'): string[] {
+  if (mode === 'products') {
+    const productCategory = (b as Business & { productCategory?: string }).productCategory
+    if (productCategory && productCategory.trim()) {
+      return [doodleFor([productCategory])?.name || 'Other']
+    }
+  }
+  return b.category || []
+}
+
+// List-row icon that matches the map pin: the showcase product photo when
+// the pin shows a photo, otherwise the coloured category badge.
+function ListPinIcon({
+  business,
+  mode,
+  selected = false,
+}: {
+  business: Business
+  mode: 'all' | 'products' | 'services'
+  selected?: boolean
+}) {
+  const product = showcaseProductFor(business)
+  const photoUrl =
+    product?.image_url && String(product.image_url).trim() ? String(product.image_url) : ''
+  if (photoUrl) {
+    return (
+      <span
+        className={`w-10 h-10 rounded-full overflow-hidden shrink-0 bg-white shadow-md border-2 ${
+          selected ? 'border-whatsapp-600 ring-2 ring-whatsapp-500/40' : 'border-white'
+        }`}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={photoUrl}
+          alt={product?.name || business.name || ''}
+          className="w-full h-full object-cover"
+        />
+      </span>
+    )
+  }
+  return (
+    <CategoryBadge
+      categories={listAccentCategories(business, mode)}
+      selected={selected}
+      className="w-10 h-10 rounded-2xl"
+      iconClassName="w-5 h-5"
+    />
+  )
 }
 
 // Compact price for the floating label: "$120" instead of "$120.00".
@@ -520,9 +576,11 @@ function ensureSourcesAndLayers(map: MlMap, mode: 'all' | 'products' | 'services
 }
 
 export default function BusinessMap({ businesses = [], mode = 'services' }: BusinessMapProps) {
-  // Auto-refresh removed: map now updates only on manual page reload to avoid
-  // flashing. Users can refresh manually via browser reload or the search area button.
+  const router = useRouter()
   const [mounted, setMounted] = useState(false)
+  // "Clean view" hides every overlay so the map can be screenshotted alone.
+  const [cleanView, setCleanView] = useState(false)
+  const lastDataRefreshRef = useRef(Date.now())
 
   // Selection & Hover
   const [selected, setSelected] = useState<Business | null>(null)
@@ -598,6 +656,46 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
   useEffect(() => {
     setMounted(true)
   }, [])
+
+  // The map data must come from the database, not from a cached page. Refresh
+  // the server data when the page opens and again every hour, plus when the
+  // tab comes back after an hour in the background.
+  useEffect(() => {
+    const HOUR_MS = 60 * 60 * 1000
+    router.refresh()
+    const maybeRefresh = () => {
+      if (Date.now() - lastDataRefreshRef.current >= HOUR_MS) {
+        lastDataRefreshRef.current = Date.now()
+        router.refresh()
+      }
+    }
+    const timer = window.setInterval(maybeRefresh, 60 * 1000)
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') maybeRefresh()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [router])
+
+  // A new businesses prop means fresh data landed (including hourly refresh).
+  useEffect(() => {
+    lastDataRefreshRef.current = Date.now()
+  }, [businesses])
+
+  // The map canvas must resize when clean view hides or restores the sidebar.
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        mapRef.current?.resize()
+      } catch {
+        /* ignore */
+      }
+    }, 320)
+    return () => window.clearTimeout(timer)
+  }, [cleanView])
 
   // Show the desktop mode switch open by default; on a phone start collapsed
   // so the map keeps as much space as possible.
@@ -1238,7 +1336,7 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
       className="relative w-full h-full flex flex-col md:flex-row overflow-hidden bg-slate-100 font-sans select-none"
     >
       {/* TOAST NOTIFICATION */}
-      {toast && (
+      {toast && !cleanView && (
         <div className="absolute top-4 left-1/2 -translate-x-1/2 z-[2000] animate-slide-up pointer-events-none">
           <div
             className={`flex items-center gap-2.5 px-4 py-2.5 rounded-2xl shadow-2xl backdrop-blur-xl border text-xs sm:text-sm font-semibold transition-all ${
@@ -1259,7 +1357,7 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
 
       {/* DESKTOP SIDEBAR EXPLORER PANEL */}
       <aside
-        className={`hidden md:flex flex-col shrink-0 bg-white/90 backdrop-blur-xl border-r border-white/80 transition-all duration-300 z-20 shadow-xl relative ${
+        className={`${cleanView ? 'hidden' : 'hidden md:flex'} flex-col shrink-0 bg-white/90 backdrop-blur-xl border-r border-white/80 transition-all duration-300 z-20 shadow-xl relative ${
           isSidebarOpen ? 'w-96 lg:w-[420px]' : 'w-0 overflow-hidden border-none'
         }`}
       >
@@ -1425,15 +1523,7 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
                   }`}
                 >
                   <div className="flex items-start gap-3">
-                    <div
-                      className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 shadow-sm transition-all ${
-                        isSelected
-                          ? 'bg-gradient-to-br from-whatsapp-600 to-whatsapp-800 text-white ring-2 ring-whatsapp-500'
-                          : 'bg-white/80 backdrop-blur-sm text-slate-600 border border-white/80'
-                      }`}
-                    >
-                      <CategoryIcon categories={b.category || []} className="w-5 h-5" />
-                    </div>
+                    <ListPinIcon business={b} mode={mode} selected={isSelected} />
 
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1.5">
@@ -1516,7 +1606,7 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
 
       {/* DESKTOP SIDEBAR TOGGLE & HOME BUTTON */}
       <div
-        className="hidden md:flex items-center gap-2 absolute top-4 z-[1000] transition-all duration-300"
+        className={`${cleanView ? 'hidden' : 'hidden md:flex'} items-center gap-2 absolute top-4 z-[1000] transition-all duration-300`}
         style={{ left: isSidebarOpen ? 'calc(420px + 12px)' : '16px' }}
       >
         <button
@@ -1545,7 +1635,7 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
         <div ref={mapDivRef} className="absolute inset-0 z-0 h-full w-full" />
 
         {/* DESKTOP FLOATING DISCOVERY MODE SWITCH (collapsible) */}
-        <div className="hidden md:block absolute top-4 left-1/2 -translate-x-1/2 z-[1000]">
+        <div className={`${cleanView ? 'hidden' : 'hidden md:block'} absolute top-4 left-1/2 -translate-x-1/2 z-[1000]`}>
           {modeSwitchOpen ? (
             <div className="flex items-center gap-1.5">
               <DiscoveryModeSwitch
@@ -1578,7 +1668,7 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
         </div>
 
         {/* TOP FLOATING SEARCH & CONTROLS ON MOBILE */}
-        <div className="md:hidden absolute top-2 left-2 right-2 z-[1000] space-y-2 pointer-events-none">
+        <div className={`${cleanView ? 'hidden' : 'md:hidden'} absolute top-2 left-2 right-2 z-[1000] space-y-2 pointer-events-none`}>
           <div className="bg-white/90 backdrop-blur-xl rounded-2xl shadow-xl border border-white/80 p-2 pointer-events-auto flex items-center gap-2">
             <Link
               href="/"
@@ -1682,7 +1772,7 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
         </div>
 
         {/* FLOATING "SEARCH THIS AREA" PILL */}
-        {showSearchAreaPill && !isAreaFiltered && (
+        {showSearchAreaPill && !isAreaFiltered && !cleanView && (
           <div className="absolute top-28 md:top-[4.5rem] left-1/2 -translate-x-1/2 z-[1000] animate-slide-up">
             <button
               onClick={handleSearchThisArea}
@@ -1696,7 +1786,7 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
         )}
 
         {/* TOP-RIGHT MAP CONTROLS CLUSTER */}
-        <div className="absolute top-28 md:top-4 right-3 z-[1000] flex flex-col gap-2 bg-white/90 backdrop-blur-xl rounded-2xl border border-white/80 shadow-xl p-1.5">
+        <div className={`${cleanView ? 'hidden' : 'flex'} absolute top-28 md:top-4 right-3 z-[1000] flex-col gap-2 bg-white/90 backdrop-blur-xl rounded-2xl border border-white/80 shadow-xl p-1.5`}>
           {/* GPS Locate Me Button */}
           <button
             onClick={handleLocateMe}
@@ -1791,6 +1881,20 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
             {isFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
           </button>
 
+          {/* Clean View Button (hide all controls for a clean screenshot) */}
+          <button
+            onClick={() => {
+              setCleanView(true)
+              setSelected(null)
+              setMobileTab('map')
+            }}
+            className="w-10 h-10 bg-white/80 hover:bg-white text-slate-700 hover:text-whatsapp-700 rounded-xl shadow-lg border border-white/80 flex items-center justify-center transition-all active:scale-90"
+            title="Clean view (hide controls for a screenshot)"
+            aria-label="Clean view"
+          >
+            <Camera className="w-4 h-4" />
+          </button>
+
           {/* Clustering Toggle Button */}
           <button
             onClick={() => setClusteringEnabled(!clusteringEnabled)}
@@ -1805,8 +1909,21 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
           </button>
         </div>
 
+        {/* CLEAN VIEW EXIT BUTTON */}
+        {cleanView && (
+          <button
+            onClick={() => setCleanView(false)}
+            className="absolute top-3 right-3 z-[1200] flex items-center gap-1.5 px-3 py-2 rounded-full bg-slate-900/60 hover:bg-slate-900/80 backdrop-blur-md text-white/90 border border-white/20 shadow-lg text-[11px] font-semibold transition-all active:scale-95"
+            title="Show controls"
+            aria-label="Exit clean view"
+          >
+            <EyeOff className="w-3.5 h-3.5" />
+            <span>Show controls</span>
+          </button>
+        )}
+
         {/* SELECTED BUSINESS PREVIEW CARD / MODAL (FLOATING) */}
-        {selected && (
+        {selected && !cleanView && (
           <div className="map-bottom-card-safe absolute left-4 right-4 md:left-6 md:right-auto md:w-[380px] z-[1000] animate-slide-up">
             <div className="bg-white/90 backdrop-blur-2xl rounded-3xl shadow-2xl border border-white/80 p-4 relative overflow-hidden ring-1 ring-black/5">
               {/* Top gradient accent */}
@@ -1828,9 +1945,13 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
                     <img src={selectedShowcase.image_url} alt={selectedShowcase.name} className="w-full h-full object-cover" />
                   </div>
                 ) : (
-                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-whatsapp-600 to-whatsapp-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-whatsapp-600/30">
-                    <CategoryIcon categories={selected.category || []} className="w-6 h-6" strokeWidth={2.2} />
-                  </div>
+                  <CategoryBadge
+                    categories={listAccentCategories(selected, mode)}
+                    selected
+                    className="w-12 h-12 rounded-2xl"
+                    iconClassName="w-6 h-6"
+                    strokeWidth={2.2}
+                  />
                 )}
 
                 <div className="flex-1 min-w-0 pr-6">
@@ -1902,15 +2023,34 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
                     {selected.productCount || selected.products!.length} matching{' '}
                     {(selected.productCount || selected.products!.length) === 1 ? 'product' : 'products'}
                   </p>
-                  <ul className="space-y-1">
-                    {selected.products!.map((product) => (
-                      <li key={product.id} className="flex items-center justify-between gap-2 text-xs">
-                        <span className="truncate text-slate-700">{product.name}</span>
-                        <span className="shrink-0 font-bold text-whatsapp-700">
-                          {formatMoney(product.price, product.currency_code, product.price_type)}
-                        </span>
-                      </li>
-                    ))}
+                  <ul className="space-y-1.5">
+                    {selected.products!.map((product) => {
+                      const productCats = product.category ? [product.category] : listAccentCategories(selected, mode)
+                      return (
+                        <li key={product.id} className="flex items-center gap-2 text-xs">
+                          {product.image_url ? (
+                            <span className="w-7 h-7 rounded-full overflow-hidden shrink-0 bg-white border border-white shadow-sm">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={product.image_url}
+                                alt={product.name}
+                                className="w-full h-full object-cover"
+                              />
+                            </span>
+                          ) : (
+                            <CategoryBadge
+                              categories={productCats}
+                              className="w-7 h-7 rounded-lg"
+                              iconClassName="w-3.5 h-3.5"
+                            />
+                          )}
+                          <span className="truncate text-slate-700 flex-1">{product.name}</span>
+                          <span className="shrink-0 font-bold text-whatsapp-700">
+                            {formatMoney(product.price, product.currency_code, product.price_type)}
+                          </span>
+                        </li>
+                      )
+                    })}
                   </ul>
                   {(selected.productCount || 0) > selected.products!.length && (
                     <p className="mt-1 text-[11px] text-slate-500">
@@ -1992,7 +2132,7 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
         )}
 
         {/* MOBILE LIST BOTTOM SHEET / DRAWER */}
-        {mobileTab === 'list' && (
+        {mobileTab === 'list' && !cleanView && (
           <div className="md:hidden absolute inset-0 z-[1500] bg-white flex flex-col animate-slide-up">
             {/* Sheet Header */}
             <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
@@ -2038,9 +2178,7 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
                   className="p-3 hover:bg-slate-50 rounded-xl transition-colors cursor-pointer"
                 >
                   <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-whatsapp-100 text-whatsapp-800 flex items-center justify-center shrink-0">
-                      <CategoryIcon categories={b.category || []} className="w-5 h-5" />
-                    </div>
+                    <ListPinIcon business={b} mode={mode} />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1">
                         <p className="font-bold text-sm text-slate-900 truncate">{b.name}</p>
@@ -2062,34 +2200,29 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
           </div>
         )}
 
-        {/* MOBILE FLOATING ACTIONS PILL (HOME + LIST/MAP TOGGLE) */}
-        <div className="map-bottom-safe md:hidden absolute left-1/2 -translate-x-1/2 z-[1000] flex items-center gap-2">
-          <Link
-            href="/"
-            className="flex items-center gap-1.5 bg-slate-900/90 backdrop-blur-md hover:bg-slate-900 text-white px-4 py-2.5 rounded-full shadow-2xl border border-white/20 text-xs font-bold transition-all active:scale-95"
-            title="Go back to Home screen"
-          >
-            <ArrowLeft className="w-3.5 h-3.5 text-whatsapp-400" />
-            <span>Home</span>
-          </Link>
-
-          <button
-            onClick={() => setMobileTab(mobileTab === 'map' ? 'list' : 'map')}
-            className="flex items-center gap-2 bg-slate-900/90 backdrop-blur-md hover:bg-slate-900 text-white px-5 py-2.5 rounded-full shadow-2xl border border-white/20 text-xs font-bold transition-all active:scale-95"
-          >
-            {mobileTab === 'map' ? (
-              <>
-                <List className="w-4 h-4 text-whatsapp-400" />
-                <span>List ({filteredBusinesses.length})</span>
-              </>
-            ) : (
-              <>
-                <MapIcon className="w-4 h-4 text-whatsapp-400" />
-                <span>Map</span>
-              </>
-            )}
-          </button>
-        </div>
+        {/* MOBILE FLOATING LIST/MAP TOGGLE (glass, wide and thin) */}
+        {!cleanView && (
+          <div className="map-bottom-safe md:hidden absolute left-4 right-4 z-[1000] flex justify-center pointer-events-none">
+            <button
+              onClick={() => setMobileTab(mobileTab === 'map' ? 'list' : 'map')}
+              className="map-glass-pill pointer-events-auto w-full max-w-[520px] h-10 px-5 rounded-full flex items-center justify-between gap-3 text-xs font-bold tracking-wide"
+              title={mobileTab === 'map' ? 'Open business list' : 'Show map'}
+            >
+              <span className="relative flex items-center gap-2">
+                {mobileTab === 'map' ? (
+                  <List className="w-4 h-4 text-whatsapp-300" />
+                ) : (
+                  <MapIcon className="w-4 h-4 text-whatsapp-300" />
+                )}
+                <span>{mobileTab === 'map' ? `Browse list · ${filteredBusinesses.length}` : 'Show map'}</span>
+              </span>
+              <span className="relative flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/70">
+                <span>{mobileTab === 'map' ? `${filteredBusinesses.length} places` : 'Map'}</span>
+                <ChevronRight className={`w-3.5 h-3.5 text-whatsapp-300 transition-transform ${mobileTab === 'map' ? '' : 'rotate-180'}`} />
+              </span>
+            </button>
+          </div>
+        )}
       </main>
     </div>
   )
