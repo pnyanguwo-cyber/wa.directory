@@ -6,11 +6,13 @@ import { dedupeCategories } from '@/lib/utils'
 import { logAdminAction } from '@/lib/verification-log'
 import { actingAdminPhone } from '@/lib/admin-actor'
 import { logActivity } from '@/lib/activity-log'
+import { normalizeVoicePhone } from '@/lib/phone'
 
 // Readable field names for the audit line ("website: — → https://…").
 const FIELD_LABELS: Record<string, string> = {
   name: 'name',
   phone: 'phone',
+  voice_phone: 'number for calls',
   whatsapp_username: 'WhatsApp username',
   category: 'categories',
   areas: 'areas',
@@ -41,7 +43,7 @@ export async function POST(request: Request) {
 
   try {
     const body = await request.json()
-    const { id, name, phone, country_code, whatsapp_username, category, areas, city, area, bio, price_range, catalog_link, logo_url, website, website_short_url, verified, payment_status, address, show_location, featured_eligible, requested_category, email } = body
+    const { id, name, phone, voice_phone, country_code, whatsapp_username, category, areas, city, area, bio, price_range, catalog_link, logo_url, website, website_short_url, verified, payment_status, address, show_location, featured_eligible, requested_category, email } = body
 
     if (!id || !name || !phone) {
       return NextResponse.json({ error: 'Name and phone are required' }, { status: 400 })
@@ -57,7 +59,7 @@ export async function POST(request: Request) {
     // below, and the before/after line the audit log keeps for every edit.
     const { data: current } = await supabase
       .from('businesses')
-      .select('name, phone, whatsapp_username, category, areas, city, bio, price_range, catalog_link, logo_url, website, website_short_url, verified, payment_status, address, requested_category, email')
+      .select('name, phone, voice_phone, whatsapp_username, category, areas, city, bio, price_range, catalog_link, logo_url, website, website_short_url, verified, payment_status, address, requested_category, email')
       .eq('id', id)
       .maybeSingle()
     const before = (current || {}) as Record<string, unknown>
@@ -79,6 +81,7 @@ export async function POST(request: Request) {
       .update({
         name: name.trim(),
         phone: fullPhone,
+        ...(typeof voice_phone === 'string' ? { voice_phone: normalizeVoicePhone(voice_phone) || null } : {}),
         country_code: country_code || '+263',
         whatsapp_username: whatsapp_username || null,
         // Only touch categories when the caller actually sent them — a partial
@@ -116,6 +119,7 @@ export async function POST(request: Request) {
     const after: Record<string, unknown> = {
       name: String(name).trim(),
       phone: fullPhone,
+      voice_phone: typeof voice_phone === 'string' ? normalizeVoicePhone(voice_phone) : (before.voice_phone || ''),
       whatsapp_username: whatsapp_username || '',
       category: dedupeCategories(category ?? before.category),
       areas: areaList,

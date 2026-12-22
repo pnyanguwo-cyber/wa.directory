@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
+import CityPicker from '@/components/city-picker'
 import { adminFetch, AdminSectionHeader, ConfirmDialog } from './shared'
 
 interface OrgBranch {
@@ -45,6 +46,11 @@ export default function AdminOrganizations() {
   const [showCreate, setShowCreate] = useState(false)
   const [newName, setNewName] = useState('')
   const [hqId, setHqId] = useState('')
+  const [createCities, setCreateCities] = useState<string[]>([])
+
+  // quick "create branches in cities" panel per org
+  const [branchOrgId, setBranchOrgId] = useState<string | null>(null)
+  const [branchCities, setBranchCities] = useState<string[]>([])
 
   // link form (per-org)
   const [linkingOrg, setLinkingOrg] = useState<string | null>(null)
@@ -99,15 +105,38 @@ export default function AdminOrganizations() {
     }
     setMessage(successMsg)
     await load()
-    return true
+    return data || true
   }
 
   async function createOrg(e: React.FormEvent) {
     e.preventDefault()
-    if (await act({ action: 'create', name: newName.trim(), hqBusinessId: hqId }, 'Organization created')) {
+    const res = await act(
+      { action: 'create', name: newName.trim(), hqBusinessId: hqId, cities: createCities },
+      'Organization created'
+    )
+    if (res) {
+      const count = Number(res?.branches_created) || 0
+      if (count > 0) setMessage(`Organization created with ${count} branch${count === 1 ? '' : 'es'}.`)
       setShowCreate(false)
       setNewName('')
       setHqId('')
+      setCreateCities([])
+    }
+  }
+
+  async function createBranches(orgId: string) {
+    const res = await act(
+      { action: 'create-branches', orgId, cities: branchCities },
+      'Branches created'
+    )
+    if (res) {
+      const count = Number(res?.created?.length) || 0
+      const skipped = Array.isArray(res?.skipped) ? res.skipped.length : 0
+      setMessage(
+        `Created ${count} branch${count === 1 ? '' : 'es'}${skipped ? ` · skipped ${skipped} city${skipped === 1 ? '' : 'ies'} already in the organization` : ''}.`
+      )
+      setBranchOrgId(null)
+      setBranchCities([])
     }
   }
 
@@ -157,6 +186,12 @@ export default function AdminOrganizations() {
               The HQ listing keeps its own portal login — that account becomes the org control center.
             </p>
           </div>
+          <CityPicker
+            selected={createCities}
+            onChange={setCreateCities}
+            label="Create branches in these cities (optional)"
+            hint="Each picked city gets a branch listing copied from the HQ: same number, categories, description and logo. You can edit each branch later in Listings."
+          />
           <button type="submit" disabled={busy} className="btn-primary h-10 px-5 text-xs font-semibold">
             {busy ? 'Creating…' : 'Create organization'}
           </button>
@@ -178,12 +213,22 @@ export default function AdminOrganizations() {
                     {org.branches.length} location{org.branches.length === 1 ? '' : 's'} · slug: {org.slug || '—'}
                   </p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <button
-                    onClick={() => { setLinkingOrg(linkingOrg === org.id ? null : org.id); setLinkBusinessId(''); setLinkLabel('') }}
+                    onClick={() => {
+                      setBranchOrgId(branchOrgId === org.id ? null : org.id)
+                      setBranchCities([])
+                      setLinkingOrg(null)
+                    }}
                     className="h-8 px-3 rounded-xl text-[11px] font-semibold bg-whatsapp-500 text-white hover:bg-whatsapp-600"
                   >
-                    + Link branch
+                    + Branches in cities
+                  </button>
+                  <button
+                    onClick={() => { setLinkingOrg(linkingOrg === org.id ? null : org.id); setLinkBusinessId(''); setLinkLabel(''); setBranchOrgId(null) }}
+                    className="h-8 px-3 rounded-xl text-[11px] font-semibold bg-white border border-gray-200 text-text-secondary hover:bg-surface"
+                  >
+                    + Link existing listing
                   </button>
                   <button
                     onClick={() => setConfirmDelete(org.id)}
@@ -193,6 +238,25 @@ export default function AdminOrganizations() {
                   </button>
                 </div>
               </div>
+
+              {branchOrgId === org.id && (
+                <div className="space-y-2 border-b border-gray-100 bg-whatsapp-50/50 px-4 py-3">
+                  <CityPicker
+                    selected={branchCities}
+                    onChange={setBranchCities}
+                    exclude={org.branches.map(b => b.city).filter(Boolean)}
+                    label="Pick cities for new branches"
+                    hint="Each city gets a listing copied from the HQ: same number, categories, description and logo. Edit any branch later in Listings."
+                  />
+                  <button
+                    disabled={busy || branchCities.length === 0}
+                    onClick={() => createBranches(org.id)}
+                    className="h-9 rounded-xl bg-whatsapp-500 px-4 text-[11px] font-semibold text-white hover:bg-whatsapp-600 disabled:opacity-50"
+                  >
+                    {busy ? 'Creating…' : `Create ${branchCities.length || ''} branch${branchCities.length === 1 ? '' : 'es'}`}
+                  </button>
+                </div>
+              )}
 
               {linkingOrg === org.id && (
                 <div className="px-4 py-3 bg-whatsapp-50/50 border-b border-gray-100 space-y-2">
@@ -285,6 +349,11 @@ export default function AdminOrganizations() {
                   <p className="text-[11px] text-text-secondary px-4 py-3">No branches linked yet.</p>
                 )}
               </div>
+              <p className="border-t border-gray-100 px-4 py-2 text-[10.5px] text-text-secondary">
+                To change a branch&apos;s phone, WhatsApp username, call line, city or description, open{' '}
+                <a href="/admin?tab=listings" className="font-semibold text-whatsapp-700 hover:underline">Listings</a>{' '}
+                and edit that branch.
+              </p>
             </div>
           ))}
         </div>

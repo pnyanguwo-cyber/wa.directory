@@ -499,6 +499,39 @@ function ensureSourcesAndLayers(map: MlMap, mode: 'all' | 'products' | 'services
       },
     } as unknown as LayerSpecification)
   }
+  // Company name floats above plain category pins too (not only product-photo
+  // pins), so every business is labelled on the map at street zoom.
+  if (!map.getLayer('wa-pin-name-glyph')) {
+    map.addLayer({
+      id: 'wa-pin-name-glyph',
+      type: 'symbol',
+      source: BUSINESS_SOURCE,
+      minzoom: 11,
+      filter: [
+        'all',
+        ['!', ['has', 'point_count']],
+        ['==', ['get', 'productImage'], ''],
+        ['!=', ['get', 'name'], ''],
+      ],
+      layout: {
+        'text-field': ['get', 'name'],
+        'text-font': ['Noto Sans Bold'],
+        'text-size': 10.5,
+        'text-anchor': 'bottom',
+        // Clears the top of the 50px-tall category pin.
+        'text-offset': [0, -5.0],
+        'text-max-width': 11,
+        'text-line-height': 1.05,
+        'text-allow-overlap': true,
+        'text-ignore-placement': true,
+      },
+      paint: {
+        'text-color': '#0F172A',
+        'text-halo-color': '#FFFFFF',
+        'text-halo-width': 2.2,
+      },
+    } as unknown as LayerSpecification)
+  }
   if (!map.getLayer('wa-pin-price')) {
     map.addLayer({
       id: 'wa-pin-price',
@@ -606,6 +639,10 @@ function applyPinTheme(map: MlMap, dark: boolean): void {
     'text-color': dark ? '#F8FAFC' : '#0F172A',
     'text-halo-color': dark ? '#0B1220' : '#FFFFFF',
   })
+  paint('wa-pin-name-glyph', {
+    'text-color': dark ? '#F8FAFC' : '#0F172A',
+    'text-halo-color': dark ? '#0B1220' : '#FFFFFF',
+  })
   paint('wa-pin-price', {
     'text-color': dark ? '#6EE7B7' : '#0B7A55',
     'text-halo-color': dark ? '#0B1220' : '#FFFFFF',
@@ -639,6 +676,7 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
     return MAP_DEFAULT_PROVIDER
   })
   const darkModeRef = useRef(activeProviderId === 'dark')
+  const appliedProviderRef = useRef<MapProviderId | null>(null)
   const [showLayerMenu, setShowLayerMenu] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
 
@@ -708,7 +746,15 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
   useEffect(() => {
     document.documentElement.classList.add('map-route')
     document.body.classList.add('map-route')
+    const timer = window.setTimeout(() => {
+      try {
+        mapRef.current?.resize()
+      } catch {
+        /* ignore */
+      }
+    }, 120)
     return () => {
+      window.clearTimeout(timer)
       document.documentElement.classList.remove('map-route')
       document.body.classList.remove('map-route')
     }
@@ -1065,6 +1111,7 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
       attributionControl: false,
     })
     mapRef.current = map
+    appliedProviderRef.current = activeProviderId
 
     map.addControl(new AttributionControl({ compact: true }), 'bottom-right')
     try {
@@ -1169,6 +1216,13 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
           const src = map.getSource(BUSINESS_SOURCE) as GeoJSONSource | undefined
           if (src) src.setData(toFeatureCollection(filteredRef.current, mode, ready) as never)
           setInstallTick((v) => v + 1)
+          requestAnimationFrame(() => {
+            try {
+              map.resize()
+            } catch {
+              /* ignore */
+            }
+          })
         })
         .catch(() => {})
     }
@@ -1180,6 +1234,11 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
     map.on('style.load', onStyleLoad)
     map.on('load', () => {
       setMapReady(true)
+      try {
+        map.resize()
+      } catch {
+        /* ignore */
+      }
       onBoundsEvent() // parity: Leaflet fired bounds once on mount
     })
 
@@ -1353,6 +1412,11 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
     const map = mapRef.current
     if (!mapReady || !map) return
     darkModeRef.current = isDarkProvider(activeProviderId)
+    // The map is already built with this provider on first load. Calling
+    // setStyle again here used to race the vector tiles on slower phones and
+    // leave the light/dark map blank; only swap when the user picks a new one.
+    if (appliedProviderRef.current === activeProviderId) return
+    appliedProviderRef.current = activeProviderId
     map.setStyle(getMapProvider(activeProviderId).buildStyle() as StyleSpecification)
     setInstallTick((v) => v + 1) // style.load continues the reinstall
   }, [activeProviderId, mapReady])

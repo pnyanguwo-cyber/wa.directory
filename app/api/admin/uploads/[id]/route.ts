@@ -17,6 +17,7 @@ import {
   sanitizeUploadFields,
   type UploadFields,
 } from '@/lib/admin-upload-fields'
+import { createOrgBranchesInCities, uniqueOrgSlug } from '@/lib/org-branches'
 
 // Admin mass upload, part 2: review one entry.
 //
@@ -156,9 +157,23 @@ export async function PATCH(
   const listingNational = (listingDigits.startsWith('263') ? listingDigits.slice(3) : listingDigits).replace(/^0+/, '')
   const listingIsMobile = /^7\d{8}$/.test(listingNational)
 
+  const makeOrg = body?.makeOrg === true
+  const orgName = String(body?.orgName || '').trim() || fields.name.trim()
+  const branchCities = Array.isArray(body?.branchCities)
+    ? [...new Set(
+        (body.branchCities as unknown[])
+          .filter((c): c is string => typeof c === 'string')
+          .map(c => c.trim())
+          .filter(Boolean)
+      )].slice(0, 40)
+    : []
+
   const duplicates = await findListingsByPhone(listingPhone)
   if (duplicates.length > 0) {
-    return NextResponse.json({ error: duplicateMessage(duplicates), duplicates }, { status: 409 })
+    const hint = makeOrg
+      ? ` This number is already on the directory as “${duplicates[0].name}”. Open the Organizations tab, create the organization from that HQ listing, and pick the branch cities there.`
+      : ''
+    return NextResponse.json({ error: duplicateMessage(duplicates) + hint, duplicates }, { status: 409 })
   }
 
   const slug = await uniqueSlug(supabase, fields.name)
@@ -232,6 +247,43 @@ export async function PATCH(
 
   if (insertError) {
     return NextResponse.json({ error: insertError.message }, { status: 500 })
+  }
+
+  // Organisation mode: the approved listing becomes the HQ and each picked
+  // city gets a branch listing with the same number and details. Each branch
+  // is a normal listing, so its contacts and details can be edited later.
+  let orgCreated = false
+  let branchesCreated = 0
+  let orgError = ''
+  if (makeOrg) {
+    const orgSlug = await uniqueOrgSlug(supabase, orgName)
+    const { data: org, error: orgErr } = await supabase
+      .from('organizations')
+      .insert({ name: orgName, slug: orgSlug })
+      .select('id, name')
+      .single()
+    if (orgErr || !org) {
+      orgError = orgErr?.message || 'Could not create organization'
+    } else {
+      const { error: hqErr } = await supabase
+        .from('businesses')
+        .update({ org_id: org.id, is_hq: true })
+        .eq('id', created.id)
+      if (hqErr) {
+        orgError = hqErr.message
+      } else {
+        orgCreated = true
+        const result = await createOrgBranchesInCities({
+          orgId: org.id,
+          orgName,
+          sourceBusinessId: created.id,
+          cities: branchCities,
+          verified: true,
+        })
+        branchesCreated = result.created.length
+        if (result.error) orgError = result.error
+      }
+    }
   }
 
   // Attribution is written separately and best-effort: the listing itself must
@@ -330,7 +382,9 @@ export async function PATCH(
     actorPhone: reviewedBy,
     businessId: created.id,
     businessName: fields.name,
-    detail: `Approved from the mass-upload queue. ${notifyDetail}`,
+    detail: `Approved from the mass-upload queue. ${notifyDetail}${
+      orgCreated ? ` Organization created with ${branchesCreated} branch${branchesCreated === 1 ? '' : 'es'}.` : ''
+    }${orgError ? ` Organization error: ${orgError}` : ''}`,
   })
 
   try {
@@ -353,5 +407,8 @@ export async function PATCH(
     products_created: productsCreated,
     owner_notified: ownerNotified,
     notify_detail: notifyDetail,
+    org_created: orgCreated,
+    branches_created: branchesCreated,
+    org_error: orgError,
   })
 }

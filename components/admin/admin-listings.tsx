@@ -77,6 +77,7 @@ function shortDate(iso: string): string {
 interface EditForm {
   name: string
   phone: string
+  voice_phone: string
   country_code: string
   whatsapp_username: string
   categories: string[]
@@ -579,6 +580,7 @@ export default function AdminListings() {
     setEditForm({
       name: b.name,
       phone: b.phone,
+      voice_phone: b.voice_phone || '',
       country_code: b.country_code || '+263',
       whatsapp_username: b.whatsapp_username || '',
       categories: b.category || [],
@@ -1143,6 +1145,10 @@ export default function AdminListings() {
                 <div>
                   <label className="text-xs font-medium text-text-secondary mb-1 block">Phone *</label>
                   <input type="text" required value={editForm.phone} onChange={e => setEditForm(f => ({ ...f!, phone: e.target.value }))} className="input-field text-sm" />
+                </div>
+                <div>
+                  <label className="text-xs font-medium text-text-secondary mb-1 block">Number for calls</label>
+                  <input type="text" value={editForm.voice_phone} onChange={e => setEditForm(f => ({ ...f!, voice_phone: e.target.value }))} className="input-field text-sm" placeholder="Optional landline / hotline" />
                 </div>
                 <div>
                   <label className="text-xs font-medium text-text-secondary mb-1 block">WhatsApp Username</label>

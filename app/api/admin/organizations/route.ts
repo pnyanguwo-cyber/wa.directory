@@ -1,7 +1,17 @@
 import { NextResponse } from 'next/server'
 import { adminGuard } from '@/lib/admin-auth'
 import { getSupabase } from '@/lib/supabase-server'
-import { slugify } from '@/lib/utils'
+import { createOrgBranchesInCities, uniqueOrgSlug } from '@/lib/org-branches'
+
+function cityList(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  return [...new Set(
+    value
+      .filter((c): c is string => typeof c === 'string')
+      .map(c => c.trim())
+      .filter(Boolean)
+  )].slice(0, 40)
+}
 
 // Admin-only management of organizations (HQ + branches).
 // Actions:
@@ -59,7 +69,7 @@ export async function POST(request: Request) {
     if (!hq) return NextResponse.json({ error: 'HQ listing not found' }, { status: 404 })
     if (hq.org_id) return NextResponse.json({ error: 'That listing is already part of an organization' }, { status: 400 })
 
-    const slug = slugify(name)
+    const slug = await uniqueOrgSlug(supabase, name)
 
     const { data: org, error } = await supabase
       .from('organizations')
@@ -74,7 +84,53 @@ export async function POST(request: Request) {
       .eq('id', hq.id)
     if (hqErr) return NextResponse.json({ error: hqErr.message }, { status: 500 })
 
-    return NextResponse.json({ success: true, org })
+    const cities = cityList(body?.cities)
+    let branches: unknown[] = []
+    if (cities.length) {
+      const result = await createOrgBranchesInCities({
+        orgId: org.id,
+        orgName: name,
+        sourceBusinessId: hq.id,
+        cities,
+        verified: true,
+      })
+      branches = result.created
+    }
+
+    return NextResponse.json({ success: true, org, branches, branches_created: branches.length })
+  }
+
+  if (action === 'create-branches') {
+    const orgId = String(body?.orgId || '').trim()
+    const cities = cityList(body?.cities)
+    if (!orgId) return NextResponse.json({ error: 'orgId is required' }, { status: 400 })
+    if (!cities.length) return NextResponse.json({ error: 'Pick at least one city' }, { status: 400 })
+
+    const { data: org } = await supabase
+      .from('organizations')
+      .select('id, name')
+      .eq('id', orgId)
+      .maybeSingle()
+    if (!org) return NextResponse.json({ error: 'Organization not found' }, { status: 404 })
+
+    const { data: hq } = await supabase
+      .from('businesses')
+      .select('id, name')
+      .eq('org_id', orgId)
+      .eq('is_hq', true)
+      .maybeSingle()
+    if (!hq) return NextResponse.json({ error: 'This organization has no HQ listing to copy from' }, { status: 400 })
+
+    const result = await createOrgBranchesInCities({
+      orgId,
+      orgName: org.name,
+      sourceBusinessId: hq.id,
+      cities,
+      verified: true,
+    })
+    if (result.error) return NextResponse.json({ error: result.error }, { status: 500 })
+
+    return NextResponse.json({ success: true, ...result })
   }
 
   if (action === 'link') {

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { categories as staticCategories } from '@/data/categories'
 import { zimbabweCities } from '@/data/zimbabwe-locations'
 import MultiSearchSelect from '@/components/multi-search-select'
+import CityPicker from '@/components/city-picker'
 import { AdminSectionHeader, adminFetch } from './shared'
 
 // Admin mass upload: paste many businesses at once, then review the queue one
@@ -66,6 +67,11 @@ interface Draft {
   // Photos named here become shop products on approval; empty names stay as
   // gallery images.
   products: { image_url: string; name: string; price: string }[]
+  // Optional organisation setup: this entry becomes the HQ and each picked
+  // city gets a branch listing with the same number and details.
+  makeOrg: boolean
+  orgName: string
+  branchCities: string[]
 }
 
 interface Counts {
@@ -115,6 +121,9 @@ function draftFrom(item: QueueItem): Draft {
     logo_url: item.logo_url || '',
     images: Array.isArray(item.images) ? item.images : [],
     products: [],
+    makeOrg: false,
+    orgName: '',
+    branchCities: [],
   }
 }
 
@@ -335,6 +344,8 @@ export default function AdminUploads() {
     setNote(
       `Approved ${name}${productsCreated ? ` with ${productsCreated} product${productsCreated === 1 ? '' : 's'}` : ''}. ${
         data?.notify_detail || ''
+      }${data?.org_created ? ` Organization created with ${Number(data?.branches_created) || 0} branch${Number(data?.branches_created) === 1 ? '' : 'es'}.` : ''}${
+        data?.org_error ? ` Organization error: ${data.org_error}` : ''
       }`.trim()
     )
     const next = await load()
@@ -941,6 +952,61 @@ export default function AdminUploads() {
                       ))}
                     </datalist>
                   </div>
+                  <div className="sm:col-span-2 rounded-2xl border border-whatsapp-200/80 bg-whatsapp-50/40 p-3">
+                    <label className="flex items-start gap-2 text-xs font-semibold text-text-primary">
+                      <input
+                        type="checkbox"
+                        checked={draft.makeOrg}
+                        onChange={event =>
+                          setDraft(current => {
+                            if (!current) return current
+                            const makeOrg = event.target.checked
+                            return {
+                              ...current,
+                              makeOrg,
+                              orgName: current.orgName || current.name,
+                              branchCities: makeOrg ? current.branchCities : [],
+                            }
+                          })
+                        }
+                        className="mt-0.5"
+                      />
+                      <span>
+                        Make this an organisation
+                        <span className="block text-[10px] font-normal text-text-secondary">
+                          This entry becomes the HQ. Pick other cities below and we copy its number, categories, description and logo into one branch for each city. You can edit each branch later in Listings.
+                        </span>
+                      </span>
+                    </label>
+                    {draft.makeOrg && (
+                      <div className="mt-3 space-y-3">
+                        <div>
+                          <label className="mb-1 block text-xs font-medium text-text-secondary">Organisation name</label>
+                          <input
+                            value={draft.orgName}
+                            onChange={event =>
+                              setDraft(current => (current ? { ...current, orgName: event.target.value } : current))
+                            }
+                            className="input-field text-sm"
+                            placeholder={draft.name || 'Organisation name'}
+                          />
+                        </div>
+                        <CityPicker
+                          selected={draft.branchCities}
+                          onChange={branchCities =>
+                            setDraft(current => (current ? { ...current, branchCities } : current))
+                          }
+                          exclude={draft.city ? [draft.city] : []}
+                          label="Branches in other cities"
+                          hint={
+                            draft.city
+                              ? `${draft.city} is the HQ. Pick any other cities that should get a branch.`
+                              : 'Pick every other city that should get a branch. Set the HQ city above first if you want to exclude it.'
+                          }
+                        />
+                      </div>
+                    )}
+                  </div>
                   <div className="sm:col-span-2">
                     <label className="mb-1 block text-xs font-medium text-text-secondary">Bio</label>
                     <textarea
@@ -1102,6 +1168,7 @@ export default function AdminUploads() {
                     </ul>
                     <p className="mt-1.5">
                       Approving would fork that listing&apos;s reviews and orders. Skip this entry or correct the number.
+                      {draft.makeOrg && ' To add city branches for this existing number, open the Organizations tab, create the organization from that HQ listing, and pick the cities there.'}
                     </p>
                   </div>
                 )}
