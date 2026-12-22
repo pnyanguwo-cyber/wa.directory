@@ -54,6 +54,9 @@ export const CITY_COORDS: Record<string, [number, number]> = {
   nyanga: [-18.2167, 32.7333],
   ruwa: [-17.8833, 31.25],
   redcliff: [-18.0333, 29.95],
+  nyabira: [-17.7167, 30.7333],
+  umguza: [-19.95, 28.45],
+  umzingwane: [-20.8, 28.95],
 }
 
 export function calculateDistanceKm(

@@ -10,11 +10,27 @@
 
 import type { StyleSpecification } from 'maplibre-gl'
 
-export type MapStylePreset = 'light' | 'satellite' | 'hybrid'
+export type MapStylePreset = 'light' | 'dark' | 'satellite' | 'hybrid'
+
+interface MapPalette {
+  background: string
+  landcover: string
+  water: string
+  waterway: string
+  building: string
+  buildingStroke: string
+  roadMinor: string
+  road: string
+  roadMajor: string
+  boundary: string
+  labelDark: string
+  labelLight: string
+  labelHalo: string
+}
 
 // Palette for the light cartographic style - tuned for a clean, calm,
 // commercial discovery map: pale blue water, warm-neutral land, quiet roads.
-const LIGHT = {
+const LIGHT: MapPalette = {
   background: '#F7F9FB',
   landcover: 'rgba(226, 240, 225, 0.55)',
   water: '#C7DCEB',
@@ -28,6 +44,24 @@ const LIGHT = {
   labelDark: '#3F5068', // city / place labels
   labelLight: '#5B6B80', // neighbourhood + road labels
   labelHalo: 'rgba(255, 255, 255, 0.85)',
+}
+
+// Dark cartographic palette: deep navy land, muted teal water, slate roads
+// and light labels so the map stays readable at night.
+const DARK: MapPalette = {
+  background: '#0B1220',
+  landcover: 'rgba(22, 50, 44, 0.65)',
+  water: '#0F2A3F',
+  waterway: '#16405B',
+  building: '#162033',
+  buildingStroke: 'rgba(148, 163, 184, 0.18)',
+  roadMinor: '#1E293B',
+  road: '#2B3A4F',
+  roadMajor: '#44556D',
+  boundary: 'rgba(148, 163, 184, 0.45)',
+  labelDark: '#E2E8F0',
+  labelLight: '#CBD5E1',
+  labelHalo: 'rgba(2, 6, 23, 0.85)',
 }
 
 const FONT_STACK_REGULAR = 'Noto Sans Regular'
@@ -80,12 +114,12 @@ function esriRasterSource(tileUrl: string) {
   }
 }
 
-function lightFillLayers(): StyleSpecification['layers'] {
+function lightFillLayers(palette: MapPalette = LIGHT): StyleSpecification['layers'] {
   return [
     {
       id: 'wa-bg-light',
       type: 'background',
-      paint: { 'background-color': LIGHT.background },
+      paint: { 'background-color': palette.background },
     },
     // Parks / green landcover - whisper subtle, only deep enough to read.
     {
@@ -95,7 +129,7 @@ function lightFillLayers(): StyleSpecification['layers'] {
       'source-layer': 'landcover',
       filter: ['in', ['get', 'class'], ['literal', ['wood', 'grass', 'park', 'forest']]],
       paint: {
-        'fill-color': LIGHT.landcover,
+        'fill-color': palette.landcover,
         'fill-antialias': true,
       },
     },
@@ -105,14 +139,14 @@ function lightFillLayers(): StyleSpecification['layers'] {
       source: 'wa-openmaptiles',
       'source-layer': 'park',
       minzoom: 6,
-      paint: { 'fill-color': LIGHT.landcover },
+      paint: { 'fill-color': palette.landcover },
     },
     {
       id: 'wa-water',
       type: 'fill',
       source: 'wa-openmaptiles',
       'source-layer': 'water',
-      paint: { 'fill-color': LIGHT.water },
+      paint: { 'fill-color': palette.water },
     },
     {
       id: 'wa-waterway',
@@ -121,7 +155,7 @@ function lightFillLayers(): StyleSpecification['layers'] {
       'source-layer': 'waterway',
       minzoom: 9,
       paint: {
-        'line-color': LIGHT.waterway,
+        'line-color': palette.waterway,
         'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.8, 14, 2.4],
         'line-opacity': 0.9,
       },
@@ -134,14 +168,14 @@ function lightFillLayers(): StyleSpecification['layers'] {
       'source-layer': 'building',
       minzoom: 14,
       paint: {
-        'fill-color': LIGHT.building,
-        'fill-outline-color': LIGHT.buildingStroke,
+        'fill-color': palette.building,
+        'fill-outline-color': palette.buildingStroke,
       },
     },
   ]
 }
 
-function lightRoadLayers(): StyleSpecification['layers'] {
+function lightRoadLayers(palette: MapPalette = LIGHT): StyleSpecification['layers'] {
   const roadLine = (
     id: string,
     classes: string[],
@@ -165,12 +199,12 @@ function lightRoadLayers(): StyleSpecification['layers'] {
     roadLine(
       'wa-road-minor',
       ['residential', 'service', 'track', 'pedestrian', 'living_street'],
-      LIGHT.roadMinor,
+      palette.roadMinor,
       [12, 0.6, 14, 0.8, 19, 6]
     ),
-    roadLine('wa-road-secondary', ['secondary', 'tertiary'], LIGHT.road, [8, 0.8, 14, 3, 19, 8]),
-    roadLine('wa-road-primary', ['primary', 'trunk'], LIGHT.roadMajor, [6, 1, 14, 3.8, 19, 10]),
-    roadLine('wa-road-motorway', ['motorway'], LIGHT.roadMajor, [5, 1.2, 14, 5, 19, 13]),
+    roadLine('wa-road-secondary', ['secondary', 'tertiary'], palette.road, [8, 0.8, 14, 3, 19, 8]),
+    roadLine('wa-road-primary', ['primary', 'trunk'], palette.roadMajor, [6, 1, 14, 3.8, 19, 10]),
+    roadLine('wa-road-motorway', ['motorway'], palette.roadMajor, [5, 1.2, 14, 5, 19, 13]),
   ]
 }
 
@@ -254,15 +288,15 @@ function placeLabelLayers(
         'text-max-angle': 45,
       },
       paint: {
-        'text-color': LIGHT.labelLight,
-        'text-halo-color': LIGHT.labelHalo,
+        'text-color': colorOverride?.light ?? LIGHT.labelLight,
+        'text-halo-color': colorOverride?.halo ?? LIGHT.labelHalo,
         'text-halo-width': 1.2,
       },
     },
   ]
 }
 
-function boundaryLayer(): StyleSpecification['layers'][number] {
+function boundaryLayer(palette: MapPalette = LIGHT): StyleSpecification['layers'][number] {
   return {
     id: 'wa-boundary',
     type: 'line',
@@ -270,7 +304,7 @@ function boundaryLayer(): StyleSpecification['layers'][number] {
     'source-layer': 'boundary',
     filter: ['<=', ['get', 'admin_level'], 4],
     paint: {
-      'line-color': LIGHT.boundary,
+      'line-color': palette.boundary,
       'line-width': ['interpolate', ['linear'], ['zoom'], 5, 0.6, 12, 1.2],
       'line-dasharray': [3, 2],
     },
@@ -286,6 +320,24 @@ export function buildLightStyle(tilesUrl: string, fontsUrl: string): StyleSpecif
     ...lightRoadLayers(),
     boundaryLayer(),
     ...placeLabelLayers(),
+  ]
+  return spec
+}
+
+/** Dark cartographic style over OpenFreeMap vector tiles. */
+export function buildDarkStyle(tilesUrl: string, fontsUrl: string): StyleSpecification {
+  const spec = baseSpec(glyphsUrlFor(fontsUrl))
+  spec.sources = vectorTilesSource(tilesUrl) as StyleSpecification['sources']
+  spec.layers = [
+    ...lightFillLayers(DARK),
+    ...lightRoadLayers(DARK),
+    boundaryLayer(DARK),
+    ...placeLabelLayers({
+      dark: DARK.labelDark,
+      light: DARK.labelLight,
+      halo: DARK.labelHalo,
+      haloWidth: 1.5,
+    }),
   ]
   return spec
 }

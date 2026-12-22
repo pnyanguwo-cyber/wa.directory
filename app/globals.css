@@ -612,22 +612,28 @@ html.admin-dark .lg\:text-text-secondary { color: #9ca3af !important; }
 /* Full-screen map: extend the map under the mobile browser bars (including the
    iOS bottom URL pill) so no white page background or gap shows around it. */
 html:has(.map-screen),
-body:has(.map-screen) {
+body:has(.map-screen),
+html.map-route,
+body.map-route {
   background-color: #0b1220;
   overflow: hidden;
   overscroll-behavior: none;
+  height: 100%;
 }
 
+/* The -webkit-fill-available and 100lvh pair keeps the map under the iOS
+   bottom URL pill, so the URL bar floats on top of the map instead of a page
+   strip showing below it. */
 .map-screen {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
+  inset: 0;
   z-index: 30;
   width: 100%;
   height: 100vh;
+  height: -webkit-fill-available;
   height: 100dvh;
   height: 100lvh;
+  min-height: 100lvh;
   overflow: hidden;
   background-color: #0b1220;
 }

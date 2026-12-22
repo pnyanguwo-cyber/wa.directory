@@ -77,6 +77,7 @@ import {
   MAP_PROVIDERS,
   MAP_DEFAULT_PROVIDER,
   getMapProvider,
+  isDarkProvider,
   type MapProviderId,
 } from '@/lib/map-providers'
 import CategoryIcon from '@/components/map/category-icon'
@@ -575,6 +576,45 @@ function ensureSourcesAndLayers(map: MlMap, mode: 'all' | 'products' | 'services
   }
 }
 
+// Pin labels, clusters and shadows need different paint colours on the dark
+// basemap so they stay readable.
+function applyPinTheme(map: MlMap, dark: boolean): void {
+  if (!map || !map.isStyleLoaded()) return
+  const paint = (layer: string, props: Record<string, unknown>) => {
+    if (!map.getLayer(layer)) return
+    for (const [key, value] of Object.entries(props)) {
+      try {
+        map.setPaintProperty(layer, key as never, value as never)
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+  paint('wa-clusters-halo', {
+    'circle-color': dark ? '#0B1220' : '#FFFFFF',
+    'circle-stroke-color': dark ? '#0B1220' : '#FFFFFF',
+  })
+  paint('wa-clusters', {
+    'circle-color': dark ? '#1E293B' : '#FFFFFF',
+    'circle-stroke-color': dark ? 'rgba(148, 163, 184, 0.4)' : 'rgba(100, 116, 139, 0.3)',
+  })
+  paint('wa-cluster-count', {
+    'text-color': dark ? '#E2E8F0' : '#334155',
+    'text-halo-color': dark ? 'rgba(11, 18, 32, 0.9)' : 'rgba(255, 255, 255, 0.9)',
+  })
+  paint('wa-pin-name', {
+    'text-color': dark ? '#F8FAFC' : '#0F172A',
+    'text-halo-color': dark ? '#0B1220' : '#FFFFFF',
+  })
+  paint('wa-pin-price', {
+    'text-color': dark ? '#6EE7B7' : '#0B7A55',
+    'text-halo-color': dark ? '#0B1220' : '#FFFFFF',
+  })
+  paint('wa-product-pin-shadow', {
+    'circle-color': dark ? 'rgba(0, 0, 0, 0.5)' : 'rgba(15, 23, 42, 0.22)',
+  })
+}
+
 export default function BusinessMap({ businesses = [], mode = 'services' }: BusinessMapProps) {
   const router = useRouter()
   const [mounted, setMounted] = useState(false)
@@ -592,7 +632,13 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
   const mapRef = useRef<MlMap | null>(null)
   const mapDivRef = useRef<HTMLDivElement>(null)
   const mapContainerRef = useRef<HTMLDivElement>(null)
-  const [activeProviderId, setActiveProviderId] = useState<MapProviderId>(MAP_DEFAULT_PROVIDER)
+  const [activeProviderId, setActiveProviderId] = useState<MapProviderId>(() => {
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      return 'dark'
+    }
+    return MAP_DEFAULT_PROVIDER
+  })
+  const darkModeRef = useRef(activeProviderId === 'dark')
   const [showLayerMenu, setShowLayerMenu] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
 
@@ -657,14 +703,25 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
     setMounted(true)
   }, [])
 
-  // The map data must come from the database, not from a cached page. Refresh
-  // the server data when the page opens and again every hour, plus when the
-  // tab comes back after an hour in the background.
+  // Mark the document so the map can cover the full screen on every browser
+  // (including older iOS Safari that does not support :has()).
   useEffect(() => {
-    const HOUR_MS = 60 * 60 * 1000
+    document.documentElement.classList.add('map-route')
+    document.body.classList.add('map-route')
+    return () => {
+      document.documentElement.classList.remove('map-route')
+      document.body.classList.remove('map-route')
+    }
+  }, [])
+
+  // The map data must come from the database, not from a cached page. Refresh
+  // the server data as soon as the page opens, then again every 10 minutes,
+  // and when the tab comes back after 10 minutes in the background.
+  useEffect(() => {
+    const REFRESH_MS = 10 * 60 * 1000
     router.refresh()
     const maybeRefresh = () => {
-      if (Date.now() - lastDataRefreshRef.current >= HOUR_MS) {
+      if (Date.now() - lastDataRefreshRef.current >= REFRESH_MS) {
         lastDataRefreshRef.current = Date.now()
         router.refresh()
       }
@@ -679,6 +736,10 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
       document.removeEventListener('visibilitychange', onVisible)
     }
   }, [router])
+
+  useEffect(() => {
+    darkModeRef.current = isDarkProvider(activeProviderId)
+  }, [activeProviderId])
 
   // A new businesses prop means fresh data landed (including hourly refresh).
   useEffect(() => {
@@ -997,7 +1058,7 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
 
     const map = new MaplibreMap({
       container,
-      style: getMapProvider(MAP_DEFAULT_PROVIDER).buildStyle() as StyleSpecification,
+      style: getMapProvider(activeProviderId).buildStyle() as StyleSpecification,
       center: [ZIMBABWE_CENTER[1], ZIMBABWE_CENTER[0]],
       zoom: ZIMBABWE_DEFAULT_ZOOM,
       maxZoom: 19,
@@ -1104,6 +1165,7 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
               : filteredRef.current.map(b => showcaseProductFor(b)?.image_url || '')
           )
           ensureSourcesAndLayers(map, mode, clusteringEnabled)
+          applyPinTheme(map, darkModeRef.current)
           const src = map.getSource(BUSINESS_SOURCE) as GeoJSONSource | undefined
           if (src) src.setData(toFeatureCollection(filteredRef.current, mode, ready) as never)
           setInstallTick((v) => v + 1)
@@ -1170,6 +1232,7 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
         const ready = await ensureProductPinImages(map, showcaseUrls)
         if (cancelled) return
         ensureSourcesAndLayers(map, mode, clusteringEnabled)
+        applyPinTheme(map, darkModeRef.current)
         const src = map.getSource(BUSINESS_SOURCE) as GeoJSONSource | undefined
         if (src) src.setData(toFeatureCollection(filteredBusinesses, mode, ready) as never)
         setInstallTick((v) => v + 1)
@@ -1289,6 +1352,7 @@ export default function BusinessMap({ businesses = [], mode = 'services' }: Busi
   useEffect(() => {
     const map = mapRef.current
     if (!mapReady || !map) return
+    darkModeRef.current = isDarkProvider(activeProviderId)
     map.setStyle(getMapProvider(activeProviderId).buildStyle() as StyleSpecification)
     setInstallTick((v) => v + 1) // style.load continues the reinstall
   }, [activeProviderId, mapReady])

@@ -7,9 +7,9 @@
 // the contract - never ship a provider without its required credit.
 
 import type { StyleSpecification } from 'maplibre-gl'
-import { buildLightStyle, buildSatelliteStyle, buildHybridStyle } from './map-styles'
+import { buildLightStyle, buildDarkStyle, buildSatelliteStyle, buildHybridStyle } from './map-styles'
 
-export type MapProviderId = 'light' | 'satellite' | 'hybrid'
+export type MapProviderId = 'light' | 'dark' | 'satellite' | 'hybrid'
 
 // OpenFreeMap: free vector tiles, OpenMapTiles schema, no API key.
 // Esri World_Imagery: raster aerial tiles (satellite basemap).
@@ -41,6 +41,15 @@ export const MAP_PROVIDERS: MapProviderConfig[] = [
     buildStyle: () => buildLightStyle(TILES_URL, FONTS_URL),
   },
   {
+    id: 'dark',
+    name: 'Dark',
+    description: 'Night-friendly dark cartography',
+    attribution:
+      '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors &middot; <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>',
+    maxZoom: 19,
+    buildStyle: () => buildDarkStyle(TILES_URL, FONTS_URL),
+  },
+  {
     id: 'satellite',
     name: 'Satellite',
     description: 'Esri aerial imagery',
@@ -61,6 +70,10 @@ export const MAP_PROVIDERS: MapProviderConfig[] = [
 ]
 
 export const MAP_DEFAULT_PROVIDER: MapProviderId = 'light'
+
+export function isDarkProvider(id: MapProviderId): boolean {
+  return id === 'dark'
+}
 
 export function getMapProvider(id: MapProviderId): MapProviderConfig {
   return MAP_PROVIDERS.find((p) => p.id === id) || MAP_PROVIDERS[0]

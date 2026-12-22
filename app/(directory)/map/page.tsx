@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import dynamicImport from 'next/dynamic'
 import { getSupabase } from '@/lib/supabase-server'
 import { BUSINESS_CARD_COLUMNS } from '@/lib/business-select'
-import { CITY_COORDS } from '@/lib/map-locations'
+import { CITY_COORDS, ZIMBABWE_CENTER } from '@/lib/map-locations'
 import { searchSellersWithProducts, type SellerWithProducts, resolveProductCategory } from '@/lib/products'
 import { mapProductMap, showcaseProduct } from '@/lib/map-products'
 import type { Business, BusinessItem } from '@/types'
@@ -28,18 +28,24 @@ function withCoordinates(rows: Record<string, unknown>[]): Business[] {
       let lat = typeof b.lat === 'number' ? b.lat : Number(b.lat)
       let lng = typeof b.lng === 'number' ? b.lng : Number(b.lng)
 
-      if ((!lat || !lng || isNaN(lat) || isNaN(lng)) && b.city) {
-        const cityKey = String(b.city).toLowerCase().trim()
-        const coords = CITY_COORDS[cityKey]
-        if (coords) {
-          const hash = String(b.id || b.name)
-            .split('')
-            .reduce((acc, char) => acc + char.charCodeAt(0), 0)
-          const offsetLat = ((hash % 100) / 100 - 0.5) * 0.03
-          const offsetLng = (((hash * 17) % 100) / 100 - 0.5) * 0.03
-          lat = coords[0] + offsetLat
-          lng = coords[1] + offsetLng
-        }
+      if (!lat || !lng || isNaN(lat) || isNaN(lng)) {
+        const cityKey = String(b.city || '').toLowerCase().trim()
+        const areaKey = String(b.area || '').toLowerCase().trim()
+        const locationKey = String(b.location || '').toLowerCase().trim()
+        const coords =
+          CITY_COORDS[cityKey] ||
+          CITY_COORDS[areaKey] ||
+          Object.entries(CITY_COORDS).find(([name]) => locationKey.includes(name))?.[1] ||
+          // No known city: keep the business on the map near the country centre.
+          ZIMBABWE_CENTER
+        const hash = String(b.id || b.name)
+          .split('')
+          .reduce((acc, char) => acc + char.charCodeAt(0), 0)
+        const spread = coords === ZIMBABWE_CENTER ? 0.35 : 0.03
+        const offsetLat = ((hash % 100) / 100 - 0.5) * spread
+        const offsetLng = (((hash * 17) % 100) / 100 - 0.5) * spread
+        lat = coords[0] + offsetLat
+        lng = coords[1] + offsetLng
       }
 
       const result = {
@@ -98,7 +104,7 @@ export default async function MapPage({
         .select(BUSINESS_CARD_COLUMNS)
         .eq('verified', true)
         .order('rating', { ascending: false })
-        .limit(350)
+        .limit(1000)
       businesses = withCoordinates((data || []) as unknown as Record<string, unknown>[])
 
       // Default map: a business that has uploaded a product shows that product

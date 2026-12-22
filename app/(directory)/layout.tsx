@@ -1,5 +1,8 @@
+'use client'
+
 import type { ReactNode } from 'react'
 import dynamic from 'next/dynamic'
+import { usePathname } from 'next/navigation'
 import { SiteChromeFooter, SiteChromeHeader } from '@/components/site-chrome'
 import OfflineBanner from '@/components/offline-banner'
 import { SITE_URL } from '@/lib/site-url'
@@ -40,6 +43,10 @@ const siteJsonLd = {
 }
 
 export default function DirectoryLayout({ children }: { children: ReactNode }) {
+  const pathname = usePathname()
+  // The map owns the full screen: no page padding and no floating install or
+  // offline bars over it, so the map reaches under the phone browser bars.
+  const isMap = pathname === '/map'
   return (
     <>
       <script
@@ -47,10 +54,10 @@ export default function DirectoryLayout({ children }: { children: ReactNode }) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd) }}
       />
       <SiteChromeHeader />
-      <OfflineBanner />
+      {!isMap && <OfflineBanner />}
       <PWARegistration />
-      <InstallPWA />
-      <main className="relative pb-16 md:pb-0">{children}</main>
+      {!isMap && <InstallPWA />}
+      <main className={isMap ? 'relative' : 'relative pb-16 md:pb-0'}>{children}</main>
       <SiteChromeFooter />
     </>
   )
